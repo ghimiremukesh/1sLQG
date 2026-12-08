@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#122621" />
+    <meta
+      name="description"
+      content="Play as the uninformed player against trained navigation policies for games with one-sided information."
+    />
+    <title>Hidden goal · One-sided games</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <a class="brand" href="./"
+          ><i class="brandmark" aria-hidden="true"></i>One-sided games</a
+        >
+        <nav>
+          <a href="https://arxiv.org/abs/2605.03112"
+            >Paper <span aria-hidden="true">↗</span></a
+          ><a href="https://github.com/ghimiremukesh/1sLQG"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="kicker">MPE2 <span>/</span> SIMPLE ADVERSARY</p>
+          <h1>Hidden goal</h1>
+          <p class="lead">
+            Only the other player knows the target. Read its command and steer
+            toward the same landmark while conserving force.
+          </p>
+        </div>
+        <button type="button" class="secondary" id="settings" disabled>
+          <span aria-hidden="true">↻</span> New round
+        </button>
+      </div>
+      <div class="layout">
+        <section class="arena-card" aria-labelledby="arena-title">
+          <div class="arena-head">
+            <span id="arena-title"
+              ><i class="live-dot"></i> Navigation arena</span
+            ><span id="step">Loading policy…</span>
+          </div>
+          <canvas
+            id="arena"
+            aria-label="Navigation arena. Both landmarks and both players are public. Exact coordinates and velocities are available under Public state."
+          ></canvas>
+          <div class="legend">
+            <span><i class="dot p1"></i> Informed player</span
+            ><span><i class="diamond p2"></i> You</span
+            ><span><i class="landmark"></i> Candidate goal</span>
+          </div>
+        </section>
+        <aside class="control" aria-labelledby="move-title">
+          <div class="control-head">
+            <p class="kicker">PLAYER 2</p>
+            <h2 id="move-title">Your move</h2>
+          </div>
+          <div id="live-controls">
+            <p class="instruction">
+              Read the green command arrow. Aim your force, then advance one
+              step.
+            </p>
+            <div class="input-row">
+              <div id="pad" class="pad" aria-hidden="true">
+                <i class="pad-h"></i><i class="pad-v"></i><i id="puck"></i>
+              </div>
+              <div class="sliders">
+                <label for="fx">Force X <output id="vx">0.00</output></label
+                ><input
+                  id="fx"
+                  type="range"
+                  min="-1"
+                  max="1"
+                  step="0.01"
+                  value="0"
+                  aria-label="Horizontal force"
+                /><label for="fy">Force Y <output id="vy">0.00</output></label
+                ><input
+                  id="fy"
+                  type="range"
+                  min="-1"
+                  max="1"
+                  step="0.01"
+                  value="0"
+                  aria-label="Vertical force"
+                /><button type="button" class="text-button" id="coast">
+                  Zero force
+                </button>
+              </div>
+            </div>
+            <button class="primary" type="button" id="advance" disabled>
+              Apply move <span aria-hidden="true">→</span>
+            </button>
+            <p class="keys">
+              <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> aim
+              <span>·</span> <kbd>Space</kbd> apply
+            </p>
+          </div>
+          <div id="outcome" hidden>
+            <p id="reveal"></p>
+            <div class="score">
+              <span>Your score</span><strong id="score"></strong>
+            </div>
+            <dl class="compact">
+              <div>
+                <dt>Your goal distance</dt>
+                <dd id="your-dist"></dd>
+              </div>
+              <div>
+                <dt>P1 goal distance</dt>
+                <dd id="their-dist"></dd>
+              </div>
+            </dl>
+            <button class="primary" id="again" type="button">
+              Play again <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div class="readouts">
+            <div>
+              <span>Informed policy</span><strong id="model-name">—</strong>
+            </div>
+            <div>
+              <span>Prior on left goal</span><strong id="prior">—</strong>
+            </div>
+          </div>
+          <details class="belief">
+            <summary>Show public belief</summary>
+            <p id="belief">—</p>
+          </details>
+        </aside>
+      </div>
+      <div class="extras">
+        <details>
+          <summary>How to play</summary>
+          <p>
+            You control the rust diamond. Both players see the positions and
+            velocities. P1 picks a command first, shown by the green arrow. Aim
+            with the square pad, sliders, or arrow keys. Your force carries over
+            until you change it. In this simulator, force changes velocity first
+            and position one step later.
+          </p>
+          <p>
+            After 25 moves, we show the target and your score. Higher is better
+            for you. Your score adds P1’s squared distance to the goal,
+            subtracts yours, and accounts for both players’ control effort. A
+            strong command costs you even if it gets you closer.
+          </p>
+        </details>
+        <details>
+          <summary>Public state</summary>
+          <dl class="compact state" id="state"></dl>
+        </details>
+        <details>
+          <summary>About the policies</summary>
+          <p>
+            Each opponent uses the informed player from a seed-0 navigation
+            checkpoint. The tree Riccati policy chooses its own signaling
+            probabilities. Its type-independent ablation uses the same action
+            distribution for both goals. The two PPO policies sample continuous
+            commands. All four respond to the current game state in your
+            browser.
+          </p>
+          <a
+            href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/results/navigation.md"
+            >Held-out benchmark results ↗</a
+          >
+        </details>
+      </div>
+      <p role="status" id="status" class="sr"></p>
+      <noscript
+        >This game needs JavaScript to evaluate the policy on your
+        device.</noscript
+      >
+    </main>
+    <dialog id="setup">
+      <form id="setup-form">
+        <div class="dialog-head">
+          <h2>New round</h2>
+          <button type="button" id="close" aria-label="Close settings">
+            ×
+          </button>
+        </div>
+        <label for="opponent">Informed policy</label
+        ><select id="opponent">
+          <option value="riccati">Tree Riccati</option>
+          <option value="nonrevealing">Type-independent Riccati</option>
+          <option value="ppo">Public-belief PPO</option>
+          <option value="recurrent">Recurrent PPO</option></select
+        ><label for="initial">Prior probability of the left goal</label
+        ><select id="initial">
+          <option value="0.25">25%</option>
+          <option value="0.5" selected>50%</option>
+          <option value="0.75">75%</option>
+        </select>
+        <p>
+          Each round draws new starting positions and a private goal from the
+          selected prior.
+        </p>
+        <button class="primary" type="submit">
+          Start round <span aria-hidden="true">→</span>
+        </button>
+      </form>
+    </dialog>
+    <script type="module" src="./game.mjs"></script>
+  </body>
+</html>
