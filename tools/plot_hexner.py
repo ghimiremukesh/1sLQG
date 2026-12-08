@@ -1,0 +1,69 @@
+"""Draw the paper figure from the discrete Hexner trajectory archive."""
+import argparse
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+import numpy as np
+
+
+COLORS = ('#166a79', '#a54825')
+INK = '#29353b'
+STYLES = {
+    'complete_': dict(linestyle=(0, (1, 2)), linewidth=1.7),
+    '': dict(linestyle='-', linewidth=1.45),
+    'switch_': dict(linestyle='none', marker='o', markersize=3.1,
+                    markerfacecolor='white', markeredgewidth=.75),
+}
+
+
+def plot(archive, output):
+    style = {**plt.rcParamsDefault, 'font.size': 8, 'pdf.fonttype': 42}
+    with np.load(archive) as data, plt.rc_context(style):
+        fig, axes = plt.subplots(1, 3, figsize=(7.05, 2.02), gridspec_kw={'width_ratios': [1.15, 1.15, 1]})
+        fig.subplots_adjust(left=.073, right=.98, top=.85, bottom=.34, wspace=.50)
+        t = data['time']
+        for ax, theta in zip(axes[:2], data['theta'], strict=True):
+            prefix = f'type{theta}_'
+            for label, style in STYLES.items():
+                xs = data[prefix + label + 'x_traj']
+                for start, color in zip((0, 4), COLORS):
+                    ax.plot(xs[:, start], xs[:, start+1], color=color, **style)
+            ax.plot(0, theta, '*', color=INK, markersize=7)
+            ax.set(xlim=(-1.08, 1.08), xticks=[-1, 0, 1], xlabel='Horizontal position',
+                   title=rf'Target $(0,{theta:+.0f})$')
+            ax.set(ylim=(-1.12, .12) if theta < 0 else (-.12, 1.12), yticks=[0, theta / 2, theta])
+            ax.set_aspect('equal')
+            for label in ('', 'switch_'):
+                belief = data[prefix + label + 'belief_traj'][:, 1]
+                axes[2].step(t, belief, where='post', color=INK, **STYLES[label])
+        axes[0].set_ylabel('Vertical position')
+        axes[2].set(xlim=(-.02, 1.02), ylim=(-.07, 1.07), xticks=[0, .6, 1], yticks=[0, .5, 1],
+                    xlabel='Time (s)', ylabel=r'$P(\theta=+1)$', title='Public belief')
+        for ax in axes:
+            ax.spines[['right', 'top']].set_visible(False)
+            ax.tick_params(length=2.5, labelsize=7)
+            ax.xaxis.labelpad = 2
+            ax.yaxis.labelpad = 2
+        handles = [Line2D([], [], color=c, lw=2.3, label=f'P{j}') for j, c in enumerate(COLORS, 1)]
+        for key, label in [('', 'Learned'), ('switch_', 'Single-switch reference'),
+                           ('complete_', 'Complete information')]:
+            handles.append(Line2D([], [], color=INK, label=label, **STYLES[key]))
+        fig.legend(handles=handles, loc='lower center', bbox_to_anchor=(.5, .01), ncol=len(handles),
+                   frameon=False, fontsize=7, handlelength=1.6, columnspacing=1.15, handletextpad=.4,
+                   numpoints=2)
+        metadata = {'Creator': '1sLQG'}
+        if Path(output).suffix.lower() == '.pdf':
+            metadata.update(CreationDate=None, ModDate=None)
+        fig.savefig(output, dpi=230, metadata=metadata)
+        plt.close(fig)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('archive', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    plot(args.archive, args.output)

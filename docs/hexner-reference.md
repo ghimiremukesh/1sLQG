@@ -4,7 +4,11 @@ Both players observe the state and all controls from completed steps. Only P1 kn
 
 ## Hexner accuracy
 
-We use ten stages and compare P1’s most likely trajectory for each type with the continuous-time analytical paths. The fifth joint step ends at the analytical revelation time of 0.5 s. The arrays include positions, velocities, both players’ controls, posteriors, and analytical paths. [Measured trajectories](../results/simultaneous/hexner/raw_arrays.npz)
+All paths use the adjoint checkpoint’s ten 0.1 s moves, the same constant-acceleration dynamics, zero initial velocities, starting positions (−1, 0) and (1, 0), and targets (0, ±1). In the complete-information game, each player tracks the true target from time zero with its discrete finite-horizon LQR gains. The cost separates across players, so these two tracking solutions give the complete-information equilibrium.
+
+For the incomplete-information reference, we use the notebook’s discrete LQR gains. P1 tracks the prior mean target until a switch, then tracks the true target. P2 tracks the mean target given the controls observed before its move. We score all ten switch times and pooling throughout under the equal prior. The best switch begins at 0.5 s. This comparison measures agreement with the best policy in that family. The learned policy selects its own branches.
+
+In `raw_arrays.npz`, unprefixed policy fields after `type±1.0_` contain the most likely learned path. `switch_` holds the lowest-cost single-switch reference and `complete_` the complete-information equilibrium. `switch_cost` gives the cost for each switch, with pooling throughout in the last entry. The `notebook_x1`, `notebook_x2`, `notebook_u1` and `notebook_u2` fields preserve the notebook’s discrete reference evaluated on the checkpoint grid. Its `t <= 0.5` convention first changes the control at 0.6 s. `notebook_public_` applies that same P1 control sequence with P2 responding one move later. [Arrays](../results/simultaneous/hexner/raw_arrays.npz) · [Checkpoint and grid](../results/simultaneous/hexner/run.json)
 
 ## Disturbed homing
 

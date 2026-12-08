@@ -1,19 +1,18 @@
 {
   "case": "hexner",
   "timing": "simultaneous",
-  "notebook": "hexner_2d_demo-discrete.ipynb",
-  "notebook_sha256": "021d2efab073adbad52ad5cc427786387c4ca5bc93360b5b2540ee7f6ece688c",
-  "versions": {
-    "torch": "2.9.1",
-    "numpy": "1.26.4",
-    "pandas": "2.3.3",
-    "scipy": "1.14.1",
-    "matplotlib": "3.8.4"
-  },
-  "threads": 1,
-  "trials_override": null,
+  "notebook": "hexner_2d_demo-discrete-adjoint.ipynb",
+  "notebook_sha256": "4182677f5eb842f76a5144570444d4c3ea3557abd8a8c19af9d14f85f39e1221",
+  "checkpoint": "oslqg_bench/lq/runs/hexner_primal_adjoint_test/checkpoint_step_001999.pt",
+  "checkpoint_sha256": "df8e930634f798730416406257f38c13307f888fde26bf6eb0ec9645a2d9f988",
+  "horizon": 1.0,
+  "decisions": 10,
+  "prior": [
+    0.5,
+    0.5
+  ],
+  "branch_selection": "most probable branch given the true type",
   "completed_cells": [
-    1,
     2,
     4,
     6,
@@ -21,21 +20,14 @@
     8,
     10,
     11,
-    12,
-    13,
-    14,
-    15,
-    17,
-    18,
     20,
-    22,
-    23,
-    24,
-    25,
-    26,
-    27,
-    28,
-    29,
-    30
-  ]
+    22
+  ],
+  "threads": 1,
+  "versions": {
+    "torch": "2.9.1",
+    "numpy": "1.26.4",
+    "matplotlib": "3.8.4"
+  },
+  "finished": true
 }

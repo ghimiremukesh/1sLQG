@@ -1,8 +1,4 @@
-"""Execute the homing notebooks and export their numerical evidence.
-
-No solver or rollout functions are reimplemented here. --original selects the
-parent checkout for an independent comparison; the default uses only this repo.
-"""
+"""Reproduce the homing experiments from the released notebooks and checkpoints."""
 import argparse
 import hashlib
 import importlib.metadata
@@ -133,6 +129,13 @@ def main():
     if (out / 'run.json').exists():
         raise FileExistsError('Use a fresh output directory to preserve earlier evidence')
     os.chdir(out)  # Notebook savefig calls write here, not into the original checkout.
+    if args.case == 'hexner' and args.original is None:
+        from hexner_accuracy import run
+        from plot_hexner import plot
+        summary = run(ROOT, out, args.threads)
+        plot(out / 'raw_arrays.npz', out / 'hexner_discrete.pdf')
+        print(json.dumps(summary, indent=2))
+        return
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt

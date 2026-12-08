@@ -1,10 +1,12 @@
 # Hexner and type-dependent homing
 
-Hexner’s game gives an analytical reference for when an informed player reveals its target through motion. We use two planar double integrators, ten 0.1-second decisions, and two private goals. The analytical revelation time is 0.5 s. On the learned policy’s most likely path for each goal, the public belief stays close to 0.5 through the fourth joint step and assigns more than 0.999999 to the true goal after the fifth. [Trajectories, controls, and beliefs](../results/simultaneous/hexner/raw_arrays.npz)
+Two planar vehicles move toward one of two equally likely targets. With complete information, both turn toward the true target on the first move. With a private target, the learned policy signals at 0.5 s on its most likely path for each goal. P2 can act on the signal at 0.6 s. The same switch minimizes cost among all ten single-switch times and pooling throughout. Across both players, goals, and all eleven sampled positions, the largest distance between the learned and reference paths is 0.0000161. [Trajectories, controls, and beliefs](../results/simultaneous/hexner/raw_arrays.npz)
+
+![Learned and discrete reference paths for both private goals, dotted complete-information paths, and the public belief](assets/hexner_discrete.png)
 
 | Experiment | Notebook | Measured output |
 | --- | --- | --- |
-| Hexner accuracy | `hexner_2d_demo-discrete.ipynb` | [Numerical summary](../results/simultaneous/hexner/summary.json) |
+| Hexner accuracy | `hexner_2d_demo-discrete-adjoint.ipynb` | [Numerical summary](../results/simultaneous/hexner/summary.json) |
 | Type-dependent homing with full state feedback | `rollout_cases_hexner_mod_amortized.ipynb` | [Trajectories and beliefs](../results/simultaneous/nominal/raw_arrays.npz) |
 | Re-solving with velocity disturbances | `noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb` | Paired policy costs and solve times |
 

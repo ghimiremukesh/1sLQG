@@ -6,7 +6,7 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 ![Players, objectives, and private payoff parameters in navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/benchmarks.jpg)
 
-Hexner’s homing game provides an analytical accuracy check. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. Gold text identifies the quantity known only to P1. The flight panel shows the PyBullet aircraft.
+In Hexner’s homing game, we compare the learned trajectories with a discrete single-switch reference and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. Gold text identifies the quantity known only to P1. The flight panel shows the PyBullet aircraft. [Hexner trajectories](docs/hexner.md)
 
 ## Hidden-goal navigation
 
