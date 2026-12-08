@@ -14,21 +14,21 @@ try:
 except ImportError:  # pragma: no cover - optional dependency in some environments
     np = None
 
-from MPC_2p0s1.config.base_config import (
+from oslqg_bench.lq.config.base_config import (
     GameConfig,
     PathsConfig,
     project_relative,
 )
-from MPC_2p0s1.core.action_spaces import BoxActionSpace
-from MPC_2p0s1.core.utils import count_parameters, set_random_seeds
-from MPC_2p0s1.games.hexner_mod_game import HexnerModGame, HexnerModParams
-from MPC_2p0s1.outer_opt.amortized_alpha import (
+from oslqg_bench.lq.core.action_spaces import BoxActionSpace
+from oslqg_bench.lq.core.utils import count_parameters, set_random_seeds
+from oslqg_bench.lq.games.hexner_mod_game import HexnerModGame, HexnerModParams
+from oslqg_bench.lq.outer_opt.amortized_alpha import (
     AmortizedAlphaConfig,
     AmortizedAlphaParam,
     amortized_batch_objective,
     primal_objective_from_alpha,
 )
-from MPC_2p0s1.tree.indexing import FullIaryTreeIndexer
+from oslqg_bench.lq.tree.indexing import FullIaryTreeIndexer
 
 
 def _parse_hidden_dims(spec: str) -> Tuple[int, ...]:

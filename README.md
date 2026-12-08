@@ -1,38 +1,27 @@
-# 1sLQG
+# One-sided LQ games
 
-Learn how an informed player should move and when its actions should reveal a private goal. The PyTorch solver optimizes signaling probabilities through a tree of linear–quadratic games. The repository includes the original Hexner experiments, trained policies, and reproducible comparisons with the analytical solution.
+PyTorch implementation of **Fast Strategy Solving for the Informed Player in Two-Player Zero-Sum Linear-Quadratic Differential Games with One-Sided Information**, by Mukesh Ghimire, Zhe Xu, and Yi Ren. The informed player can reveal a private payoff through its actions. The solver learns when to reveal information and computes feedback controls by Riccati recursion on the signaling tree. [Paper](https://arxiv.org/abs/2605.03112)
 
-![Analytical and learned trajectories for both private targets in Hexner’s homing game](results/reproduction/hexner/cell_26_figure_0.png)
+![Rollouts in hidden-goal navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/benchmarks.jpg)
 
-## Choose an experiment
+Hexner’s homing game provides an analytical accuracy check. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. The figure shows the four CPU environments.
 
-| Question | Start here | Hardware |
-| --- | --- | --- |
-| Can I reproduce the published homing trajectories? | [Hexner setup, checkpoints, and training commands](HEXNER.md) | CPU, Python 3.12 |
-| How close are the saved results to the analytical and archived references? | [Verification report](results/reproduction/verification.json) and [interpretation of the discrete reference](REPRODUCTION_NOTES.md) | CPU |
-| How do I train policies for navigation, stabilization, flight, and manipulation? | [Simulator experiment branch and hardware runbook](https://github.com/ghimiremukesh/1sLQG/blob/codex/benchmark-experiments/EXPERIMENTS.md) | CPU simulators for four families; Linux and NVIDIA RTX for the second flight engine |
+## Train and evaluate a policy
 
-## Run Hexner
+From a clone of this repository, with [uv](https://docs.astral.sh/uv/) installed, run a short navigation experiment on CPU.
 
 ```bash
-git clone https://github.com/ghimiremukesh/1sLQG.git
-cd 1sLQG
-uv sync --locked
-uv run python tools/verify_sources.py
-uv run python tools/reproduce.py hexner --output results/my_hexner
-uv run python tools/check_reproduction.py
+bash scripts/install_simulator.sh navigation
+source .venv/bin/activate
+python -m oslqg_bench train --task navigation --method riccati --updates 5 --output runs/nav.pt
+python -m oslqg_bench evaluate --checkpoint runs/nav.pt --scenarios 4 --trace --output runs/nav.json
+python -m oslqg_bench plot runs/nav.json --output runs/nav.png
 ```
 
-Use a fresh output directory. The reproduction command loads a supplied checkpoint and writes trajectories, plots, and numerical summaries. To retrain the informed policy, start with `uv run python scripts/train_hexner_primal.py --help`. For the simulator suite, switch to `codex/benchmark-experiments` and follow `EXPERIMENTS.md` on that branch.
-
-## Repository map
-
-| Path | Contents |
+| Experiment | Entry point |
 | --- | --- |
-| [`MPC_2p0s1/`](MPC_2p0s1/) | LQ games, belief updates, Riccati solvers, signaling networks, and checkpoints |
-| [`scripts/`](scripts/) | Hexner training entry points |
-| [`notebooks/`](notebooks/) | Original experiments and visualizations |
-| [`tools/`](tools/) | Reproduction, source-integrity checks, and comparison utilities |
-| [`results/reproduction/`](results/reproduction/) | Saved numerical evidence and figures |
+| Reproduce Hexner trajectories or retrain the original policies | [Hexner experiments](docs/hexner.md) |
+| Train a planner or RL baseline, evaluate it, and replay an episode | [Simulator setup and benchmark protocol](docs/benchmarks.md) |
+| Run the multi-seed comparisons on CPU and RTX machines | [Paper experiment branch and commands](https://github.com/ghimiremukesh/1sLQG/blob/codex/benchmark-experiments/EXPERIMENTS.md) |
 
-[Paper](https://arxiv.org/abs/2605.03112) · [Reproduction guide](HEXNER.md) · [License](LICENSE)
+The shared solver is in [`oslqg_bench/lq`](oslqg_bench/lq). The original package and checkpoints are archived on [`codex/hexner-backup`](https://github.com/ghimiremukesh/1sLQG/tree/codex/hexner-backup). [License](LICENSE)

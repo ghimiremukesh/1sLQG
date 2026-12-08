@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_original_files_and_checkpoints_match_manifest():
-    manifest = json.loads((ROOT / 'source_manifest.json').read_text())
+    manifest = json.loads((ROOT / 'docs/hexner-sources.json').read_text())
     for entry in manifest['files']:
         assert hashlib.sha256((ROOT / entry['destination']).read_bytes()).hexdigest() == entry['sha256'], entry['source']
 
@@ -63,9 +63,9 @@ def test_original_replanning_pairs_disturbances_and_has_nine_solves(notebook):
 
 
 def test_original_adjoint_matches_autograd(notebook):
-    from MPC_2p0s1.outer_opt.amortized_alpha import primal_objective_from_alpha
-    from MPC_2p0s1.outer_opt.amortized_alpha_adjoint import primal_objective_from_alpha_adjoint
-    from MPC_2p0s1.tree.indexing import FullIaryTreeIndexer
+    from oslqg_bench.lq.outer_opt.amortized_alpha import primal_objective_from_alpha
+    from oslqg_bench.lq.outer_opt.amortized_alpha_adjoint import primal_objective_from_alpha_adjoint
+    from oslqg_bench.lq.tree.indexing import FullIaryTreeIndexer
     ns = notebook
     idx = FullIaryTreeIndexer(I=2, K=3)
     z = torch.randn(3, idx.max_nodes_per_depth, 2, 2, generator=torch.Generator().manual_seed(321), requires_grad=True)

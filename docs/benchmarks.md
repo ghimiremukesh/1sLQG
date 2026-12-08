@@ -1,0 +1,74 @@
+# Simulator benchmarks
+
+P1 minimizes the episode cost and privately observes the payoff type. P2 knows the prior and the public state, observes P1’s current command, and responds. The simulator then advances. The private target and the type-dependent reward are excluded from P2’s inputs.
+
+| Task ID | Native environment and adaptation | Decisions | Hardware |
+| --- | --- | --- | --- |
+| `navigation` | MPE2 Simple Adversary. One informed agent, one opponent, and two fixed candidate landmarks. The terminal cost is the difference in squared distances to the target. | 25 at 10 Hz | CPU |
+| `cartpole` | safe-control-gym CartPole. Both types have the same upright goal. P1’s force penalty differs by a factor of four. P1 and P2 apply up to 6 N and 1.5 N. Out-of-bounds states terminate the episode. | 50 at 25 Hz | CPU |
+| `flight-bullet` | gym-pybullet-drones `CtrlAviary`. Two Crazyflies receive velocity commands. Terminal cost trades squared goal error against squared separation, with separation weight 0.35. | 30 at 10 Hz | CPU |
+| `flight-isaac` | Isaac Lab Quadcopter on Isaac Sim. Two native Crazyflie articulations share one PhysX scene. This engine uses the same starts, targets, costs, planning model, and velocity-to-wrench tracker as Bullet. | 30 at 10 Hz | Linux x86-64 and NVIDIA RTX |
+| `manipulation` | robosuite `TwoArmLift` on MuJoCo. Two opposed Pandas grasp a handled pot. The private target defines a displacement and yaw. Reset aligns each gripper with its bar, closes it, and checks the native bilateral contacts. | 32 at 20 Hz | CPU physics. Native rendering requires an OpenGL context. |
+
+Costs include signed quadratic command effort. Both players observe positions and velocities in navigation and flight, the four-dimensional CartPole state, and pot pose plus both end-effector positions in manipulation. The public targets and initial prior are known. Each episode draws its type once. The executable game specification gives the matrices, controller bounds, targets, and time steps. [Task definitions](../oslqg_bench/tasks.py) · [Native adapters](../oslqg_bench/engines.py) · [Isaac adapter](../oslqg_bench/isaac.py)
+
+Upstream implementations are available from [MPE2](https://mpe2.farama.org/environments/simple_adversary/), [safe-control-gym](https://github.com/utiasDSL/safe-control-gym), [gym-pybullet-drones](https://github.com/utiasDSL/gym-pybullet-drones), [Isaac Lab](https://github.com/isaac-sim/IsaacLab/tree/v2.3.0/source/isaaclab_tasks/isaaclab_tasks/direct/quadcopter), and [robosuite](https://robosuite.ai/docs/modules/environments.html#two-arm-lifting).
+
+## Installation
+
+For a CPU task, pass its ID to the installer. To install all four CPU engines together, run the following from the repository root. Use the activated Python for training. `uv run --no-sync` also preserves the optional simulator packages.
+
+```bash
+bash scripts/install_simulator.sh cpu
+source .venv/bin/activate
+python -m pytest -q
+```
+
+The installer uses Python 3.12 and the locked PyTorch stack. Two upstream research packages declare dependencies for their entire controller collections. The installer pins their Git revisions and installs the dependencies used by these adapters explicitly. On Apple Silicon it selects the arm64 PyBullet wheel. On Linux the upstream PyBullet distribution can require a C++ compiler and Python development headers. Headless Linux MuJoCo rendering uses EGL, or `MUJOCO_GL=osmesa` with Mesa installed. Training uses numerical observations throughout.
+
+**Isaac Lab** uses its own Python 3.11 environment. On an Ubuntu RTX workstation, install a driver supported by Isaac Sim 5.1 and run the NVIDIA compatibility checker. For sizing, a 16 GB RTX GPU, 32 GB or more of host RAM, and SSD space for Kit and the USD asset cache are a starting configuration. These are hardware recommendations. The CPU environments were exercised on Apple Silicon. The Isaac adapter requires separate RTX validation. [Isaac Lab installation](https://isaac-sim.github.io/IsaacLab/v2.3.0/source/setup/installation/index.html) · [Isaac Sim requirements](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html)
+
+```bash
+# Run from the 1sLQG checkout. Keep IsaacLab in a sibling directory.
+conda create -n oslqg-isaac python=3.11 -y
+conda activate oslqg-isaac
+python -m pip install --upgrade pip
+python -m pip install 'isaacsim[all,extscache]==5.1.0' --extra-index-url https://pypi.nvidia.com
+git clone --branch v2.3.0 --depth 1 https://github.com/isaac-sim/IsaacLab.git ../IsaacLab
+(cd ../IsaacLab && ./isaaclab.sh --install none)
+python -m pip install scipy matplotlib pillow
+python -m oslqg_bench train --task flight-isaac --method riccati --updates 1 --episodes 1 --contexts 1 --steps 4 --depth 2 --output runs/isaac-check.pt
+python -m oslqg_bench evaluate --checkpoint runs/isaac-check.pt --scenarios 1 --opponents myopic --trace --output runs/isaac-check.json
+```
+
+Run from the checkout in the activated Isaac environment so Python finds the package without changing Kit’s Torch build. The first launch may prompt for NVIDIA’s license and download the upstream Crazyflie USD. The simulator uses visible GPU 0. `--device` controls policy computation independently. Use a separate process for each Isaac command.
+
+## Policies
+
+| Method | Training and execution |
+| --- | --- |
+| `riccati` | Fits a state/prior-conditioned signaling network by differentiating the finite-tree LQ value. Each decision recomputes feedback for the current state and posterior. |
+| `extragradient` | Uses the same signaling network, initialization, tree and exploration protocol. Each backward stage approximates the linear saddle system by diagonally scaled extragradient iterations. `--inner` sets the iteration count. |
+| `cams` | Adaptation of CAMS-MPC with separate continuous-control networks and signaling logits. Training uses descent on the logits and P1 controls and ascent on P2 controls. At execution, `--online 8` jointly refines these variables using gradient descent/ascent with moving quadratic regularization centers. This implementation uses the common reduced planning model. [CAMS-MPC](https://arxiv.org/abs/2502.00560) |
+| `ppo` | Alternating self-play with two clipped-PPO actor–critics. The policies condition on the public posterior. P1 also receives its type. |
+| `recurrent` | Alternating adversarial PPO with separate GRUs. Each sees the initial prior and its public observation/action history. P1 receives its type at the policy head. Training backpropagates through each complete episode. |
+
+The planners fit their networks using public contexts collected in the native simulator under exploratory controls and randomized priors. Planner training loss uses the reduced dynamics. Evaluation cost always uses the native trajectory. Both flight engines expose velocity commands in each world axis. Bullet allocates the wrench to bounded rotor speeds. Isaac applies the tracked wrench to the vehicle body. The maintained-grasp model approximates small pot motions locally. The native grasp can break during play, which is counted in the metrics.
+
+Tree policies execute bounded prototype commands. If clipping leaves two commands less than 0.002 apart in every coordinate, the controller separates their first coordinates by 0.004. The scorer uses the executed commands. P2 updates its belief from their public likelihoods. For the RL policies it evaluates the likelihood of the observed bounded command under each type-conditioned Gaussian policy. The public signal here assumes accurately observed commands.
+
+## Training, checkpoints and replay
+
+```bash
+python -m oslqg_bench train --task cartpole --method ppo --seed 0 --updates 100 --lr 0.0003 --output runs/cart-ppo.pt
+python -m oslqg_bench train --task cartpole --method riccati --seed 0 --updates 100 --output runs/cart-riccati.pt
+python -m oslqg_bench evaluate --checkpoint runs/cart-riccati.pt --opponent-checkpoint runs/cart-ppo.pt --start 1000000 --scenarios 20 --trace --output runs/cart-eval.json
+python -m oslqg_bench plot runs/cart-eval.json --output runs/cart-eval.png
+python -m oslqg_bench replay runs/cart-eval.json --output runs/cart-eval.gif
+```
+
+A checkpoint contains network and optimizer states, completed updates, losses, hyperparameters, offline training time, and machine information. Add `--resume` to the original training command and increase `--updates` to continue. Each completed update writes an atomic checkpoint. Give concurrent jobs distinct output paths. Evaluation uses a common pool of passive, uniform-random and two-step bounded-response opponents. Each supplied `--opponent-checkpoint` adds a frozen PPO or recurrent maximizer. The checkpoint contents are hashed in the evaluation file.
+
+Evaluation records every scenario seed, type, prior, cost, termination, physical measurements, and synchronized P1 decision time. `--trace` additionally stores the first public trajectory for each opponent. `plot` uses those recorded values. `replay` reapplies the recorded commands, checks the trajectory against the trace, and writes a spectator GIF. The navigation view draws the native world coordinates. Both flight engines use the same camera framing. Replay has its own process and does not enter policy timing.
+
+The [experiment guide](https://github.com/ghimiremukesh/1sLQG/blob/codex/benchmark-experiments/EXPERIMENTS.md) specifies the training grid, common opponents, held-out splits, ablations, hardware assignments, and report commands.

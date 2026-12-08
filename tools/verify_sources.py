@@ -1,4 +1,4 @@
-"""Verify the verbatim extraction; optionally compare directly to the source checkout."""
+"""Verify the Hexner release; optionally compare directly to the source checkout."""
 import argparse
 import hashlib
 import json
@@ -10,16 +10,16 @@ def main():
     parser.add_argument('--original', type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    manifest = json.loads((root / 'source_manifest.json').read_text())
+    manifest = json.loads((root / 'docs/hexner-sources.json').read_text())
     for item in manifest['files']:
-        paths = [root / item['destination']]
+        paths = [(root / item['destination'], item['sha256'])]
         if args.original:
-            paths.append(args.original / item['source'])
-        for path in paths:
+            paths.append((args.original / item['source'], item['original_sha256']))
+        for path, expected in paths:
             actual = hashlib.sha256(path.read_bytes()).hexdigest()
-            if actual != item['sha256']:
+            if actual != expected:
                 raise SystemExit(f'Mismatch: {path}')
-    print(f"Verified {len(manifest['files'])} original files and checkpoints.")
+    print(f"Verified {len(manifest['files'])} Hexner sources and checkpoints.")
 
 if __name__ == '__main__':
     main()

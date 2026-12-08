@@ -22,11 +22,11 @@ CASES = {
 
 
 def verify_sources():
-    manifest = json.loads((ROOT / 'source_manifest.json').read_text())
+    manifest = json.loads((ROOT / 'docs/hexner-sources.json').read_text())
     for entry in manifest['files']:
         path = ROOT / entry['destination']
         if hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
-            raise RuntimeError(f'Original source changed: {path}')
+            raise RuntimeError(f'Reproduction source changed: {path}')
     return manifest
 
 
@@ -128,7 +128,7 @@ def main():
     import matplotlib.pyplot as plt
     import numpy as np
     import torch
-    import MPC_2p0s1
+    package = importlib.import_module("MPC_2p0s1" if args.original else "oslqg_bench.lq")
     if args.threads is not None:
         torch.set_num_threads(args.threads)
     torch.manual_seed(123)
@@ -141,7 +141,7 @@ def main():
     data = json.loads(path.read_text())
     run = {'case': args.case, 'notebook': notebook, 'cells': selected,
            'notebook_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
-           'package_path': MPC_2p0s1.__file__, 'original_checkout': bool(args.original),
+           'package_path': package.__file__, 'original_checkout': bool(args.original),
            'python': sys.version, 'platform': platform.platform(), 'threads': torch.get_num_threads(),
            'versions': {x: importlib.metadata.version(x) for x in ('torch','numpy','pandas','scipy','matplotlib')},
            'trials_override': args.trials, 'completed_cells': []}
