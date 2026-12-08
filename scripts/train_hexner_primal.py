@@ -6,18 +6,18 @@ import time
 
 import torch
 
-from one_slqg.config.base_config import (
+from MPC_2p0s1.config.base_config import (
     GameConfig,
     TrainingConfig,
     PathsConfig,
     project_relative,
 )
 
-from one_slqg.core.action_spaces import BoxActionSpace
-from one_slqg.games.hexner_game import HexnerGame, HexnerParams
-from one_slqg.outer_opt.alpha_param import AlphaParam, AlphaParamConfig
-from one_slqg.outer_opt.optimizer_loop import run_outer_optimization
-from one_slqg.tree.indexing import FullIaryTreeIndexer
+from MPC_2p0s1.core.action_spaces import BoxActionSpace
+from MPC_2p0s1.games.hexner_game import HexnerGame, HexnerParams
+from MPC_2p0s1.outer_opt.alpha_param import AlphaParam, AlphaParamConfig
+from MPC_2p0s1.outer_opt.optimizer_loop import run_outer_optimization
+from MPC_2p0s1.tree.indexing import FullIaryTreeIndexer
 
 
 def build_configs_from_args(args: argparse.Namespace):

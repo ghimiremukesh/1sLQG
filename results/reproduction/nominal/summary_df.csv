@@ -1,0 +1,5 @@
+Scenario,Type,Prior,Root objective,Policy cost,Policy cost std,Complete-info cost,Complete-info cost std,Policy - CI
+S0 balanced_center,0,"[0.5, 0.5]",0.062,-0.2716,0.0,-0.2716,0.0,0.0
+S0 balanced_center,1,"[0.5, 0.5]",0.062,0.4061,0.0,0.5596,0.0,-0.1535
+S3 common_type1_topright,0,"[0.1, 0.9]",-0.206,-1.0932,0.0,-0.2821,0.0,-0.8111
+S3 common_type1_topright,1,"[0.1, 0.9]",-0.206,-0.1096,0.0,0.1,0.0,-0.2096

@@ -1,0 +1,23 @@
+{
+  "case": "noise",
+  "evidence": "fresh_execution_of_original_notebook_cells",
+  "n": 1600,
+  "mean_delta": -0.1050575749645941,
+  "std_delta": 0.36563877784043936,
+  "bootstrap_95_ci": [
+    -0.12323554996022722,
+    -0.08778017277194886
+  ],
+  "mean_solve_ms": 62.35886646845352,
+  "std_solve_ms": 51.43784042854376,
+  "settings": {
+    "DYN_NOISE_STD": 0.5,
+    "NUM_DYN_TRIALS": 200,
+    "SAMPLE_ACTIONS": false,
+    "USE_BROWNIAN_SCALING": false,
+    "ONLINE_ALPHA_ITERS": 10,
+    "ONLINE_ALPHA_LR": 0.1,
+    "ONLINE_INCLUDE_PROCESS_TRACE": true,
+    "ONLINE_PROCESS_TRACE_FACTOR": 0.5
+  }
+}

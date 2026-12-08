@@ -1,0 +1,9 @@
+Scenario,Type,Prior,No-Resolve Mean Cost,No-Resolve Std,Resolve Mean Cost,Resolve Std,Delta Resolve-NoResolve,No-Resolve Mean Total Solve (ms),Resolve Mean Solve (ms/solve),Resolve Mean Total Solve (ms/trial),Resolve Mean Step DeltaLoss,Resolve Mean Step Converged Frac,Resolve Mean Step Improved Frac,Resolve Solves / Trial,Trials
+S0 balanced_center,0,"[0.5, 0.5]",-0.9752,0.5555,-0.9752,0.5555,-0.0,0.0,44.25,398.253,-0.0,0.98,0.709,9,200
+S0 balanced_center,1,"[0.5, 0.5]",-0.0792,0.5272,-0.1372,0.5435,-0.058,0.0,73.428,660.85,-0.03545,0.186,0.776,9,200
+S1 rare_type1_center,0,"[0.9, 0.1]",-0.9163,0.5176,-0.9163,0.5176,-0.0,0.0,41.947,377.527,-0.0,0.982,0.47,9,200
+S1 rare_type1_center,1,"[0.9, 0.1]",-0.1481,0.5243,-0.2039,0.5282,-0.0558,0.0,72.528,652.751,-0.025901,0.154,0.904,9,200
+S2 rare_type1_topright,0,"[0.9, 0.1]",-0.9504,0.563,-0.9504,0.563,-0.0,0.0,46.503,418.524,-1e-06,0.974,0.606,9,200
+S2 rare_type1_topright,1,"[0.9, 0.1]",-0.9171,0.6613,-0.9787,0.6632,-0.0615,0.0,72.309,650.779,-0.029282,0.16,0.872,9,200
+S3 common_type1_topright,0,"[0.1, 0.9]",-1.9841,3.685,-2.5641,4.2694,-0.58,0.0,73.755,663.793,-0.046477,0.006,0.913,9,200
+S3 common_type1_topright,1,"[0.1, 0.9]",-0.5712,0.4413,-0.6564,0.4313,-0.0852,0.0,74.151,667.362,-0.041174,0.111,0.941,9,200

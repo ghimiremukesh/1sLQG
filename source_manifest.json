@@ -1,0 +1,300 @@
+{
+  "source_project": "MPC_2p0s1",
+  "files": [
+    {
+      "source": "__init__.py",
+      "destination": "MPC_2p0s1/__init__.py",
+      "sha256": "e070c8a4e07f8b1c6c822dfca4a988e726e6ef364c893b07ec49a24cb82453a3",
+      "bytes": 945
+    },
+    {
+      "source": "config/__init__.py",
+      "destination": "MPC_2p0s1/config/__init__.py",
+      "sha256": "22c48b62af88e7d15da04892795d1e04ea18ddea7e661fcb69b35257fd19b3fc",
+      "bytes": 660
+    },
+    {
+      "source": "config/base_config.py",
+      "destination": "MPC_2p0s1/config/base_config.py",
+      "sha256": "f1e47471e9b27c5a70b41f1f2785d7c71b193af8bb0e1019caf7c6f515b53009",
+      "bytes": 7949
+    },
+    {
+      "source": "config/hexner_config.py",
+      "destination": "MPC_2p0s1/config/hexner_config.py",
+      "sha256": "208a37d52999ef059f626272f50655a9908f4a995688a7c824bb13e5f0b88005",
+      "bytes": 3640
+    },
+    {
+      "source": "core/__init__.py",
+      "destination": "MPC_2p0s1/core/__init__.py",
+      "sha256": "c481577049bc0d36290ddbd88393c91c84fbe0471efc8f7a0b397e46dbaae218",
+      "bytes": 1151
+    },
+    {
+      "source": "core/types.py",
+      "destination": "MPC_2p0s1/core/types.py",
+      "sha256": "11624da7e418c17b8b80f6b48065c1290affcc40a1f77e5656e5e8ce99870b94",
+      "bytes": 3482
+    },
+    {
+      "source": "core/utils.py",
+      "destination": "MPC_2p0s1/core/utils.py",
+      "sha256": "7d954b2a4a813872e040810a3e06ca814a136cd683b95e9c012e21f3c3f3b0f1",
+      "bytes": 3034
+    },
+    {
+      "source": "core/action_spaces.py",
+      "destination": "MPC_2p0s1/core/action_spaces.py",
+      "sha256": "d518180cbb1ac32510810aaa54d9f7197136f8d58768f7ee42ce02fb0af1cf31",
+      "bytes": 4586
+    },
+    {
+      "source": "core/tensor_ops.py",
+      "destination": "MPC_2p0s1/core/tensor_ops.py",
+      "sha256": "823e72cdc7ef8d8cd219e7eb27130223832f0a41fd9e9f0952b23d6215aab5ae",
+      "bytes": 2495
+    },
+    {
+      "source": "games/base_lq_game.py",
+      "destination": "MPC_2p0s1/games/base_lq_game.py",
+      "sha256": "921bca4857e2637fa3307e778592d72973ed4209fca42563725ee66e7d69e511",
+      "bytes": 8874
+    },
+    {
+      "source": "games/hexner_game.py",
+      "destination": "MPC_2p0s1/games/hexner_game.py",
+      "sha256": "79c3a0549d4cb09abced0f5860d0b021202f0663f44177e88d5ad660263d2133",
+      "bytes": 13282
+    },
+    {
+      "source": "games/hexner_mod_game.py",
+      "destination": "MPC_2p0s1/games/hexner_mod_game.py",
+      "sha256": "24d4e3187594a885cfc1561624520cc143639cb5a10798db1719031566b045c7",
+      "bytes": 6967
+    },
+    {
+      "source": "outer_opt/__init__.py",
+      "destination": "MPC_2p0s1/outer_opt/__init__.py",
+      "sha256": "9547b9793761aa2653e68dc568695000afc580d8b392ace5a0bdafe4887d10eb",
+      "bytes": 1130
+    },
+    {
+      "source": "outer_opt/alpha_param.py",
+      "destination": "MPC_2p0s1/outer_opt/alpha_param.py",
+      "sha256": "e4c0d85faca4a878a23bca8284f613ee1b275e52590200f4c3281e4c1ceff75e",
+      "bytes": 2978
+    },
+    {
+      "source": "outer_opt/checkpointing.py",
+      "destination": "MPC_2p0s1/outer_opt/checkpointing.py",
+      "sha256": "a3f4655544b871aafc60a79511fa0a2a8ed0d34bdac29d73e84662adc68e0499",
+      "bytes": 4361
+    },
+    {
+      "source": "outer_opt/depth_schedule.py",
+      "destination": "MPC_2p0s1/outer_opt/depth_schedule.py",
+      "sha256": "2818c115c61003509c0be826f15070c18cb83ceebcbffcecfb0fe2ac5ab67f26",
+      "bytes": 4224
+    },
+    {
+      "source": "outer_opt/optimizer_loop.py",
+      "destination": "MPC_2p0s1/outer_opt/optimizer_loop.py",
+      "sha256": "5731da824e547adbd5013388aea6c7e277afd210d33416b95975d11591ed3128",
+      "bytes": 8774
+    },
+    {
+      "source": "outer_opt/optimizer_loop_adjoint.py",
+      "destination": "MPC_2p0s1/outer_opt/optimizer_loop_adjoint.py",
+      "sha256": "d218b649a534bc103b40662af297c96baf82286052c37a3fa20a3c7dd7eaba7c",
+      "bytes": 7883
+    },
+    {
+      "source": "outer_opt/objective_primal.py",
+      "destination": "MPC_2p0s1/outer_opt/objective_primal.py",
+      "sha256": "8b1b97d71bc01582a348a4e21bf3a6cf016e69c1a3f1b2d45d4c03d7a0435e64",
+      "bytes": 3643
+    },
+    {
+      "source": "outer_opt/objective_primal_adjoint.py",
+      "destination": "MPC_2p0s1/outer_opt/objective_primal_adjoint.py",
+      "sha256": "f2e7b40b9255bb6522ddbee06cbc7e74580ffde5e54450e88887e60bcc43b4a3",
+      "bytes": 3180
+    },
+    {
+      "source": "outer_opt/amortized_alpha.py",
+      "destination": "MPC_2p0s1/outer_opt/amortized_alpha.py",
+      "sha256": "6224c0417ecac912b14e7c5d804caeae9e9e51638e39a271f40aa31c6d049097",
+      "bytes": 9270
+    },
+    {
+      "source": "outer_opt/amortized_alpha_adjoint.py",
+      "destination": "MPC_2p0s1/outer_opt/amortized_alpha_adjoint.py",
+      "sha256": "50b4f973b6ee138ac2664d4ed5724d400aafcc4848ea9d99ebc1833b5544aee1",
+      "bytes": 4329
+    },
+    {
+      "source": "tree/indexing.py",
+      "destination": "MPC_2p0s1/tree/indexing.py",
+      "sha256": "0221cb97065cb88a882eb8c77f418ea31ae2210e0e6cc909bc62c3fccdf3a2a4",
+      "bytes": 5331
+    },
+    {
+      "source": "tree/belief_tree.py",
+      "destination": "MPC_2p0s1/tree/belief_tree.py",
+      "sha256": "e8f8c2470974526849122aa8aebc0fca5420abaee0a9c9ca0740c5e987ea3750",
+      "bytes": 6161
+    },
+    {
+      "source": "tree/averaged_costs.py",
+      "destination": "MPC_2p0s1/tree/averaged_costs.py",
+      "sha256": "a04127f0124e5cadeb35910af8ab5b6da97bd9bf3db0f681aee7f80b15963ebf",
+      "bytes": 3689
+    },
+    {
+      "source": "tree/riccati_tree.py",
+      "destination": "MPC_2p0s1/tree/riccati_tree.py",
+      "sha256": "ab45e141b759396f00929d4d3a4545cc4afff48fb0a49ff9a3a987969d3e729b",
+      "bytes": 24940
+    },
+    {
+      "source": "tree/riccati_tree_adjoint.py",
+      "destination": "MPC_2p0s1/tree/riccati_tree_adjoint.py",
+      "sha256": "0cca639d84325f1e89da3fe0475c149c673ab2ea3f1e345c5675fe1bd9f6ea33",
+      "bytes": 13791
+    },
+    {
+      "source": "tree/rollout.py",
+      "destination": "MPC_2p0s1/tree/rollout.py",
+      "sha256": "5897a39e2b0754c1b406a04626ac8c3fd35866b3d0a0390bf6dcdbadd223f92f",
+      "bytes": 7971
+    },
+    {
+      "source": "viz/make_report_hexner.py",
+      "destination": "MPC_2p0s1/viz/make_report_hexner.py",
+      "sha256": "103418cf237d04c83410c14a048d92e81b14b8abb7073b4e389a5dcdfd8289b7",
+      "bytes": 3508
+    },
+    {
+      "source": "viz/plot_training_curves.py",
+      "destination": "MPC_2p0s1/viz/plot_training_curves.py",
+      "sha256": "cc8a6bc1b98c5b6edd758ae0b0204bfaa9e59d2e0211f2f548058197b9ac6934",
+      "bytes": 3228
+    },
+    {
+      "source": "viz/plot_trajectories.py",
+      "destination": "MPC_2p0s1/viz/plot_trajectories.py",
+      "sha256": "f8d0b204f550663904807b0181c291a3e56adee4e897e67c96f08df73aca3d12",
+      "bytes": 4507
+    },
+    {
+      "source": "viz/plot_beliefs.py",
+      "destination": "MPC_2p0s1/viz/plot_beliefs.py",
+      "sha256": "37be64d0f5a70d81d52e0a3e125053f478144850fd76f017c2611293d6ed89a1",
+      "bytes": 3454
+    },
+    {
+      "source": "viz/visualization_mod.py",
+      "destination": "MPC_2p0s1/viz/visualization_mod.py",
+      "sha256": "6b5d7031a5c32db7840515cfd6ae6a6f754c2832912710715c4d50ffb0b5fa1b",
+      "bytes": 19464
+    },
+    {
+      "source": "tests/utils_small_hexner.py",
+      "destination": "MPC_2p0s1/tests/utils_small_hexner.py",
+      "sha256": "57cc7f139a09ff1877e152821ae89d51164741de578f5401518df17e4c568016",
+      "bytes": 2925
+    },
+    {
+      "source": "tests/test_primal_objective_and_grad.py",
+      "destination": "MPC_2p0s1/tests/test_primal_objective_and_grad.py",
+      "sha256": "9b9b5bc94b7334179b63f1d105cfaa444fc3d7b8fd26995523cd3b6713cedc0b",
+      "bytes": 1152
+    },
+    {
+      "source": "tests/test_rollout_and_viz.py",
+      "destination": "MPC_2p0s1/tests/test_rollout_and_viz.py",
+      "sha256": "7cb841afa464d0a7b451fb85c50a441baea1409b214f534f0259916a26f2e2ed",
+      "bytes": 3972
+    },
+    {
+      "source": "runs/hexner_primal_test/checkpoint_step_001999.pt",
+      "destination": "MPC_2p0s1/runs/hexner_primal_test/checkpoint_step_001999.pt",
+      "sha256": "9e595ae71961c431304e9195e3c8904d2a4b309ac938db28696a4b1baf6abb43",
+      "bytes": 495283
+    },
+    {
+      "source": "runs/hexner_primal_adjoint_test/checkpoint_step_001999.pt",
+      "destination": "MPC_2p0s1/runs/hexner_primal_adjoint_test/checkpoint_step_001999.pt",
+      "sha256": "df8e930634f798730416406257f38c13307f888fde26bf6eb0ec9645a2d9f988",
+      "bytes": 495283
+    },
+    {
+      "source": "runs/hexner_mod_amortized_long/latest.pt",
+      "destination": "MPC_2p0s1/runs/hexner_mod_amortized_long/latest.pt",
+      "sha256": "c90cbc03dd85dffbb222f022f01a80e56bb1c4c301b643913c0baef6e5ff333f",
+      "bytes": 31964605
+    },
+    {
+      "source": "LICENSE",
+      "destination": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "source": "scripts/train_hexner_primal.py",
+      "destination": "scripts/train_hexner_primal.py",
+      "sha256": "49b1170e3cc834bc930c01394cf5e089f123d95291c8f8c35e566a3341c68553",
+      "bytes": 9566
+    },
+    {
+      "source": "scripts/train_hexner_primal_adjoint.py",
+      "destination": "scripts/train_hexner_primal_adjoint.py",
+      "sha256": "1e383ba4017c26e6a6a672fed805815883350cc208cf29859b10d245e9f995c8",
+      "bytes": 9480
+    },
+    {
+      "source": "scripts/train_hexner_mod_amortized.py",
+      "destination": "scripts/train_hexner_mod_amortized.py",
+      "sha256": "bbff49f829db7988aa59c4fcb856c2060bef9f79a3b6ead5528e1a905b201642",
+      "bytes": 18420
+    },
+    {
+      "source": "scripts/train_hexner_mod_amortized_adjoint.py",
+      "destination": "scripts/train_hexner_mod_amortized_adjoint.py",
+      "sha256": "87da613e5751d35da45bde92a2fd33574e9b04b738ed1cb93f23d613c45f38b3",
+      "bytes": 18518
+    },
+    {
+      "source": "notebooks/hexner_2d_demo-discrete.ipynb",
+      "destination": "notebooks/hexner_2d_demo-discrete.ipynb",
+      "sha256": "44628e5d88f0d9e6e40e609520291cc33d5667b13bc46645217aa6e4af875da1",
+      "bytes": 667609
+    },
+    {
+      "source": "notebooks/hexner_2d_demo-discrete-adjoint.ipynb",
+      "destination": "notebooks/hexner_2d_demo-discrete-adjoint.ipynb",
+      "sha256": "2c9f357749bf86b2464dfa60750a60d218b621f9b312cc664be9fc7b5b26e231",
+      "bytes": 420214
+    },
+    {
+      "source": "notebooks/rollout_cases_hexner_mod_amortized.ipynb",
+      "destination": "notebooks/rollout_cases_hexner_mod_amortized.ipynb",
+      "sha256": "afec5ff00544449fef1369bbc2def137f8362844586f7e0aa9b061dd1afc6a86",
+      "bytes": 277996
+    },
+    {
+      "source": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
+      "destination": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
+      "sha256": "47f0657a032cf829144f7e8f2a8adab3a990e1f52ab24208709fcddda2a014c7",
+      "bytes": 701525
+    }
+  ],
+  "packaging_only": [
+    "MPC_2p0s1/games/__init__.py",
+    "MPC_2p0s1/tree/__init__.py",
+    "MPC_2p0s1/viz/__init__.py",
+    "MPC_2p0s1/tests/__init__.py"
+  ],
+  "note": "All listed source files and checkpoints are byte-for-byte copies. Package initializers omit excluded games; reproduction tools are new wrappers."
+}

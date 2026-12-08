@@ -1,0 +1,52 @@
+{
+  "case": "noise",
+  "notebook": "noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
+  "cells": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    15,
+    16,
+    18
+  ],
+  "notebook_sha256": "47f0657a032cf829144f7e8f2a8adab3a990e1f52ab24208709fcddda2a014c7",
+  "package_path": "/Users/mghimire/Research/1sLQG/MPC_2p0s1/__init__.py",
+  "original_checkout": false,
+  "python": "3.12.0 (main, Oct  2 2023, 20:56:14) [Clang 16.0.3 ]",
+  "platform": "macOS-26.7.1-arm64-arm-64bit",
+  "threads": 6,
+  "versions": {
+    "torch": "2.9.1",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "scipy": "1.14.1",
+    "matplotlib": "3.8.4"
+  },
+  "trials_override": null,
+  "completed_cells": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    15,
+    16,
+    18
+  ],
+  "elapsed_seconds": 912.9466911668424,
+  "finished": true
+}
