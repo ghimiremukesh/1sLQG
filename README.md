@@ -12,11 +12,13 @@ Hexner’s homing game provides an analytical accuracy check. Four additional ta
 
 In MPE2 Simple Adversary, tree Riccati learns to reveal the target on its first move. Across five training seeds and 100 held-out scenarios per opponent, it achieves lower worst-opponent cost than adapted CAMS-MPC in every seed. The mean paired difference is −0.0758 (95% bootstrap interval −0.1192 to −0.0307). Against the strongest opponent, the informed agent finishes 0.00042 world units from its goal with Riccati and 0.280 with CAMS-MPC. The learned policy and forced immediate revelation differ in cost by less than 0.001 in 99.76% of paired episodes.
 
-| Left goal, 25% prior on left | Right goal, 75% prior on left |
-| --- | --- |
-| ![P1 crosses from the wrong landmark to the left goal](docs/assets/navigation/1000001.gif) | ![P2 crosses toward the initially unlikely right goal](docs/assets/navigation/1000051.gif) |
+[Play as the uninformed agent](https://ghimiremukesh.github.io/1sLQG/) against tree Riccati or a trained baseline. The opening layout gives you a head start to both landmarks. You see P1’s command before choosing each of your 25 moves.
 
-The teal circle is P1, the rust diamond is P2, and the gold square marks the true goal for the viewer. In both episodes, the first command overturns P2’s initial preference. [Watch all six replays across priors, goals and starting positions.](docs/results/navigation-replays.md)
+| Left goal, equal prior | Right goal, equal prior |
+| --- | --- |
+| ![P2 starts closer to both landmarks and the hidden goal is on the left](docs/assets/navigation/1000084.gif) | ![P2 starts closer to both landmarks and the hidden goal is on the right](docs/assets/navigation/1000041.gif) |
+
+The uninformed player (rust diamond) starts closer to **both** landmarks in these held-out episodes. On the left, P2 begins 0.54 units from the true goal and P1 begins 1.48 units away. On the right, those distances are 0.86 and 1.61. Gold marks the target for the viewer. [All eight replays and starting geometries](docs/results/navigation-replays.md)
 
 ![Held-out cost differences and validation learning curves for five navigation policies](docs/assets/navigation-results.png)
 

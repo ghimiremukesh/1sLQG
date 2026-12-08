@@ -2,7 +2,18 @@
 
 Each row pairs two held-out MPE2 Simple Adversary episodes with the same prior and different true goals. The teal circle is P1. The rust diamond is P2. The gold square shows the private goal to the viewer. P2 sees P1’s command before responding, and the bars show the public posterior after that command. The animation pauses at the start, after the first command, and at the end.
 
-All six episodes use the same seed-0 tree Riccati policy and two-step model-based opponent. We selected starting positions that show distinct approaches to the landmarks. The [aggregate evaluation](navigation.md) covers all 100 test scenarios and five training seeds.
+All eight episodes use the same seed-0 tree Riccati policy and two-step model-based opponent. We selected starting positions that show distinct approaches to the landmarks. The [aggregate evaluation](navigation.md) covers all 100 test scenarios and five training seeds.
+
+## When the uninformed player starts closer
+
+P2 starts closer to both candidate landmarks in 19 of the 100 test scenarios, P1 starts closer to both in 18, and each player starts closer to a different landmark in 63. Each player starts closer to the realized goal in exactly 50 scenarios. Across five training seeds and all 19 P2-favored starts, observing P1’s first command raises the probability of the true goal above 99.71%. Distances below are to the true goal in world units.
+
+| True goal on the left | True goal on the right |
+| --- | --- |
+| **Scenario 1000084.** Equal prior. P2 starts 0.54 units from the true goal and P1 starts 1.48 units away. | **Scenario 1000041.** Equal prior. P2 starts 0.86 units from the true goal and P1 starts 1.61 units away. |
+| ![P2 has the shorter approach to either landmark and the left is the true goal](../assets/navigation/1000084.gif) | ![P2 starts between the landmarks while P1 approaches the right goal from below](../assets/navigation/1000041.gif) |
+
+## Priors and split starts
 
 | True goal on the left | True goal on the right |
 | --- | --- |
@@ -15,7 +26,7 @@ All six episodes use the same seed-0 tree Riccati policy and two-step model-base
 
 ## Reproduce the animations
 
-The [six traces](navigation-replays.json) contain the initial states, public beliefs, actions and stage costs for all 25 decisions. Scenario IDs and reset seeds match the [published episode archive](navigation-episodes.zip). To render the GIFs from the repository root, run `python tools/render_navigation_replays.py`. To reproduce a trace in MPE2 with the seed-0 checkpoint, pass the scenario printed on the animation as `--start`.
+The [eight traces](navigation-replays.json) contain the initial states, public beliefs, actions and stage costs for all 25 decisions. Scenario IDs and reset seeds match the [published episode archive](navigation-episodes.zip). To render the GIFs from the repository root, run `python tools/render_navigation_replays.py`. To reproduce a trace in MPE2 with the seed-0 checkpoint, pass the scenario printed on the animation as `--start`.
 
 ```bash
 python -m oslqg_bench evaluate \
