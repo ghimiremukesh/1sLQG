@@ -66,7 +66,6 @@ def make_hexner_game_config(
         dv=2,
         T=scales.T,
         K=scales.K,
-        game_name="hexner",
         device=device,
         # Control bounds are symmetric and moderately loose; they can be overridden
         # if you want to reproduce a specific experimental setup exactly.
