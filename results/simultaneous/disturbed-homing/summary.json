@@ -1,0 +1,77 @@
+{
+  "n": 1600,
+  "distinct_seeds": 1200,
+  "mean_delta": 0.38119274182710794,
+  "sd_delta": 1.4494111657303408,
+  "ci95": [
+    0.327462499335059,
+    0.4367591812965693
+  ],
+  "interval": "8,000 paired bootstrap replicates grouped by shared RNG seed and stratified by scenario/goal membership",
+  "mean_solve_ms": 68.43323735678698,
+  "solve_count": 14400,
+  "cases": [
+    {
+      "scenario": 0,
+      "type_index": 0,
+      "n": 200,
+      "mean_delta": 0.1039722577482462,
+      "fraction_lower": 0.405
+    },
+    {
+      "scenario": 0,
+      "type_index": 1,
+      "n": 200,
+      "mean_delta": 0.020488075707107783,
+      "fraction_lower": 0.8
+    },
+    {
+      "scenario": 1,
+      "type_index": 0,
+      "n": 200,
+      "mean_delta": 0.010289888828992844,
+      "fraction_lower": 0.435
+    },
+    {
+      "scenario": 1,
+      "type_index": 1,
+      "n": 200,
+      "mean_delta": -0.018779394701123237,
+      "fraction_lower": 0.73
+    },
+    {
+      "scenario": 2,
+      "type_index": 0,
+      "n": 200,
+      "mean_delta": 0.009460468664765359,
+      "fraction_lower": 0.62
+    },
+    {
+      "scenario": 2,
+      "type_index": 1,
+      "n": 200,
+      "mean_delta": -0.004574339538812637,
+      "fraction_lower": 0.69
+    },
+    {
+      "scenario": 3,
+      "type_index": 0,
+      "n": 200,
+      "mean_delta": 2.902063235640526,
+      "fraction_lower": 0.095
+    },
+    {
+      "scenario": 3,
+      "type_index": 1,
+      "n": 200,
+      "mean_delta": 0.02662174226716161,
+      "fraction_lower": 0.605
+    }
+  ],
+  "timing": "simultaneous",
+  "policy": "Sampled P1 actions with common random numbers across executions",
+  "seed_scheme": "123 + 10000 * scenario_index + 100 * type_index + trial",
+  "notebook_sha256": "5f9a313632d4fcddba16c54366e22ed6df6931c5e4e1016e31831135356a247c",
+  "cost_difference": "re-solving minus fixed-tree feedback",
+  "host": "Apple M2 Pro, up to eight concurrent single-threaded jobs"
+}
