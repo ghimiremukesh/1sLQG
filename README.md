@@ -6,6 +6,15 @@ PyTorch implementation of **Fast Strategy Solving for the Informed Player in Two
 
 Hexner’s homing game provides an analytical accuracy check. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. The figure shows the four CPU environments.
 
+## Run the experiment matrix
+
+Start with one end-to-end navigation run. Use the hardware guide for the four CPU environments, the Isaac Lab flight replication, the frozen opponent pool, and the five-seed comparisons. [Paper experiments](EXPERIMENTS.md)
+
+```bash
+bash scripts/install_simulator.sh navigation
+.venv/bin/python experiments/run.py --task navigation --profile smoke
+```
+
 ## Train and evaluate a policy
 
 From a clone of this repository, with [uv](https://docs.astral.sh/uv/) installed, run a short navigation experiment on CPU.
@@ -22,6 +31,6 @@ python -m oslqg_bench plot runs/nav.json --output runs/nav.png
 | --- | --- |
 | Reproduce Hexner trajectories or retrain the original policies | [Hexner experiments](docs/hexner.md) |
 | Train a planner or RL baseline, evaluate it, and replay an episode | [Simulator setup and benchmark protocol](docs/benchmarks.md) |
-| Run the multi-seed comparisons on CPU and RTX machines | [Paper experiment branch and commands](https://github.com/ghimiremukesh/1sLQG/blob/codex/benchmark-experiments/EXPERIMENTS.md) |
+| Run the multi-seed comparisons on CPU and RTX machines | [Hardware assignments, training grid, and scoring commands](EXPERIMENTS.md) |
 
 The shared solver is in [`oslqg_bench/lq`](oslqg_bench/lq). The original package and checkpoints are archived on [`codex/hexner-backup`](https://github.com/ghimiremukesh/1sLQG/tree/codex/hexner-backup). [License](LICENSE)
