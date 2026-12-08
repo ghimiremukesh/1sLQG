@@ -37,6 +37,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     task = make_task("navigation")
     manifest = {
+        "timing": "simultaneous",
         "targets": task.targets.tolist(),
         "steps": task.steps,
         "dt": task.dt,
@@ -56,6 +57,7 @@ def main():
         if name in ("ppo", "recurrent") and cfg.get("timing") != "simultaneous":
             raise ValueError(f"{name} must be trained under simultaneous timing")
         item = {
+            "training_game": cfg.get("timing", "primal"),
             "seed": cfg["seed"],
             "updates": len(ck["updates"]),
             "depth": cfg["depth"],

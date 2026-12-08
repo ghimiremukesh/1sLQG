@@ -473,7 +473,7 @@ window.addEventListener("pagehide", pause);
 new ResizeObserver(draw).observe(canvas);
 async function init() {
   const [meta, weights] = await Promise.all(
-    ["./assets/navigation.json", "./assets/navigation.f32"].map(
+    ["./assets/navigation.json?v=4", "./assets/navigation.f32?v=4"].map(
       async (path) => {
         const r = await fetch(path);
         if (!r.ok) throw new Error(`Could not load ${path}`);

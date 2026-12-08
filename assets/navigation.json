@@ -1,4 +1,5 @@
 {
+  "timing": "simultaneous",
   "targets": [
     [
       -0.75,
@@ -13,6 +14,7 @@
   "dt": 0.1,
   "policies": {
     "riccati": {
+      "training_game": "primal",
       "seed": 0,
       "updates": 300,
       "depth": 4,
@@ -79,6 +81,7 @@
       ]
     },
     "nonrevealing": {
+      "training_game": "primal",
       "seed": 0,
       "updates": 300,
       "depth": 4,
@@ -145,11 +148,12 @@
       ]
     },
     "ppo": {
+      "training_game": "simultaneous",
       "seed": 0,
       "updates": 1500,
       "depth": 4,
       "signal": "learned",
-      "sha256": "37950dcd78e2d4bb9238a2db6f82f1b1d11ef4c953bd36c7ebb00c9745205786",
+      "sha256": "37eaa90de59a8fe87ba54875af526466cbb990861ac447428ffa6ce2fc5e3e6d",
       "tensors": {
         "log_std": [
           43008,
@@ -199,11 +203,12 @@
       }
     },
     "recurrent": {
+      "training_game": "simultaneous",
       "seed": 0,
       "updates": 1500,
       "depth": 4,
       "signal": "learned",
-      "sha256": "43d2955d71e8eaca91632b0017e88e89a77ee2a80ff4000d823aba08f940a1ff",
+      "sha256": "3ed04ab90af092692399ec60293aa28fc937ac331675494ca1aadfbfcff4a2a9",
       "tensors": {
         "log_std": [
           48452,
@@ -279,5 +284,5 @@
       }
     }
   },
-  "weights_sha256": "54e781933d394ad0a23b8fde9f3b730f0e9d39cd1657e265d15f6d539803ecb2"
+  "weights_sha256": "ff2539280d9fe9883897d390b41ff320bbad2a43742398fc50bd6eb07242bbdb"
 }
