@@ -19,6 +19,7 @@
           ><i class="brandmark" aria-hidden="true"></i>One-sided games</a
         >
         <nav>
+          <a href="./replays.html">Replays</a>
           <a href="https://arxiv.org/abs/2605.03112"
             >Paper <span aria-hidden="true">↗</span></a
           ><a href="https://github.com/ghimiremukesh/1sLQG"
@@ -41,6 +42,24 @@
           <span aria-hidden="true">↻</span> New round
         </button>
       </div>
+      <div
+        class="prior-strip"
+        role="group"
+        aria-label="Start a round with a goal prior"
+      >
+        <span>Goal prior <small>left / right</small></span>
+        <div class="prior-choices">
+          <button type="button" data-prior="0.5" disabled>
+            50 / 50 <small>Symmetric</small>
+          </button>
+          <button type="button" data-prior="0.75" disabled>
+            75 / 25 <small>Left favored</small>
+          </button>
+          <button type="button" data-prior="0.25" disabled>
+            25 / 75 <small>Right favored</small>
+          </button>
+        </div>
+      </div>
       <div class="layout">
         <section class="arena-card" aria-labelledby="arena-title">
           <div class="arena-head">
@@ -50,7 +69,8 @@
           </div>
           <canvas
             id="arena"
-            aria-label="Navigation arena. Both landmarks and both players are public. Exact coordinates and velocities are available under Public state."
+            tabindex="0"
+            aria-label="Navigation arena. Hold arrow keys to steer or drag on the arena. Both landmarks and both players are public. Exact coordinates and velocities are available under Public state."
           ></canvas>
           <div class="legend">
             <span><i class="dot p1"></i> Informed player</span
@@ -61,12 +81,12 @@
         <aside class="control" aria-labelledby="move-title">
           <div class="control-head">
             <p class="kicker">PLAYER 2</p>
-            <h2 id="move-title">Your move</h2>
+            <h2 id="move-title">Ready to steer</h2>
           </div>
           <div id="live-controls">
             <p class="instruction">
-              Read the green command arrow. Aim your force, then advance one
-              step.
+              Hold the arrow keys to steer. Release to coast. On touchscreens,
+              drag on the arena or the pad.
             </p>
             <div class="input-row">
               <div id="pad" class="pad" aria-hidden="true">
@@ -96,12 +116,21 @@
                 </button>
               </div>
             </div>
-            <button class="primary" type="button" id="advance" disabled>
-              Apply move <span aria-hidden="true">→</span>
-            </button>
+            <div class="clock-controls">
+              <button class="primary" type="button" id="clock" disabled>
+                Start clock
+              </button>
+              <label class="pace"
+                >Speed<select id="speed">
+                  <option value="1">1×</option>
+                  <option value="0.5" selected>½×</option>
+                  <option value="0.25">¼×</option>
+                </select></label
+              >
+            </div>
             <p class="keys">
-              <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> aim
-              <span>·</span> <kbd>Space</kbd> apply
+              <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> steer
+              <span>·</span> <kbd>Space</kbd> pause / resume
             </p>
           </div>
           <div id="outcome" hidden>
@@ -128,7 +157,7 @@
               <span>Informed policy</span><strong id="model-name">—</strong>
             </div>
             <div>
-              <span>Prior on left goal</span><strong id="prior">—</strong>
+              <span>Prior (left / right)</span><strong id="prior">—</strong>
             </div>
             <div>
               <span>Starting layout</span><strong id="layout-name">—</strong>
@@ -146,15 +175,18 @@
           <p>
             You control the rust diamond. Both players see the positions and
             velocities. P1 picks a command first, shown by the green arrow. Aim
-            with the square pad, sliders, or arrow keys. Your force carries over
-            until you change it. In this simulator, force changes velocity first
-            and position one step later.
+            by holding one or two arrow keys, or drag with a finger. Your first
+            steering input starts the clock. Releasing the keys or your finger
+            cuts thrust, and your velocity decays. The sliders let you set a
+            steady force. Space pauses and resumes play.
           </p>
           <p>
-            After 25 moves, we show the target and your score. Higher is better
-            for you. Your score adds P1’s squared distance to the goal,
-            subtracts yours, and accounts for both players’ control effort. A
-            strong command costs you even if it gets you closer.
+            Each round lasts 25 decisions at 0.1 seconds of simulator time per
+            decision. Half speed gives you five seconds to steer. At the end we
+            show the target and your score. Higher is better for you. Your score
+            adds P1’s squared distance to the goal, subtracts yours, and
+            accounts for both players’ control effort. A strong command costs
+            you even if it gets you closer.
           </p>
         </details>
         <details>
@@ -197,11 +229,11 @@
           <option value="nonrevealing">Type-independent Riccati</option>
           <option value="ppo">Public-belief PPO</option>
           <option value="recurrent">Recurrent PPO</option></select
-        ><label for="initial">Prior probability of the left goal</label
+        ><label for="initial">Goal prior (left / right)</label
         ><select id="initial">
-          <option value="0.25">25%</option>
-          <option value="0.5" selected>50%</option>
-          <option value="0.75">75%</option>
+          <option value="0.25">25 / 75 · Right favored</option>
+          <option value="0.5" selected>50 / 50 · Symmetric</option>
+          <option value="0.75">75 / 25 · Left favored</option>
         </select>
         <label for="layout">Starting positions</label>
         <select id="layout">

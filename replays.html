@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Navigation replays · One-sided games</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <a class="brand" href="./"
+          ><i class="brandmark" aria-hidden="true"></i>One-sided games</a
+        >
+        <nav>
+          <a href="./">Play</a
+          ><a href="https://github.com/ghimiremukesh/1sLQG">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="kicker">MPE2 <span>/</span> SIMPLE ADVERSARY</p>
+          <h1>Navigation replays</h1>
+          <p class="lead">
+            Compare a left and a right true goal under the same prior. The bars
+            show what P2 learns from P1’s commands.
+          </p>
+        </div>
+      </div>
+      <section class="replay-filters" aria-label="Choose replay cases">
+        <div
+          class="prior-strip"
+          role="group"
+          aria-label="Goal prior, left / right"
+        >
+          <span>Goal prior <small>left / right</small></span>
+          <div class="prior-choices">
+            <button type="button" data-prior="0.5">
+              50 / 50 <small>Symmetric</small></button
+            ><button type="button" data-prior="0.75">
+              75 / 25 <small>Left favored</small></button
+            ><button type="button" data-prior="0.25">
+              25 / 75 <small>Right favored</small>
+            </button>
+          </div>
+        </div>
+        <label
+          >Starting geometry
+          <select id="case-layout">
+            <option value="p2">P2 closer to both</option>
+            <option value="split">Each closer to a different goal</option>
+            <option value="p1">P1 closer to both</option>
+          </select></label
+        >
+      </section>
+      <div class="replay-grid" id="cases" aria-live="polite"></div>
+      <p class="replay-note" id="sample"></p>
+      <div class="replay-actions">
+        <a id="play-case" class="primary" href="./">Play with this prior →</a
+        ><a
+          href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/results/navigation-replays.md"
+          >Scenario IDs and traces ↗</a
+        >
+      </div>
+      <noscript
+        >JavaScript loads the selected pair. All replays are also linked in the
+        scenario index.</noscript
+      >
+    </main>
+    <script type="module" src="./replays.mjs"></script>
+  </body>
+</html>

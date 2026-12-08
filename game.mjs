@@ -14,6 +14,7 @@ let manifest,
   game,
   frame,
   modelName,
+  activeLayout,
   force = [0, 0];
 const signed = (n) => (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2);
 const pair = (a) => a.map(signed).join(", ");
@@ -130,8 +131,8 @@ function draw() {
   });
   for (const [j, start] of [0, 4].entries()) {
     const color = palette[j],
-      px = X(x[start]),
-      py = Y(x[start + 1]);
+      px = X(x[start] + elapsed * x[start + 2]),
+      py = Y(x[start + 1] + elapsed * x[start + 3]);
     ctx.beginPath();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.8;
@@ -141,6 +142,7 @@ function draw() {
       if (i === 0) ctx.moveTo(X(s[start]), Y(s[start + 1]));
       else ctx.lineTo(X(s[start]), Y(s[start + 1]));
     });
+    ctx.lineTo(px, py);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
@@ -184,14 +186,12 @@ function draw() {
 function refresh() {
   const { state: x, initial, count, command, result, belief } = frame;
   el("model-name").textContent = policyNames[modelName];
-  el("prior").textContent = `${initial[0] * 100}%`;
+  el("prior").textContent = `${initial[0] * 100}% / ${initial[1] * 100}%`;
   el("step").textContent = result
     ? `25 moves complete`
     : `Decision ${String(count + 1).padStart(2, "0")} / ${manifest.steps}`;
-  el("move-title").textContent = result ? "Round complete" : "Your move";
   el("live-controls").hidden = !!result;
   el("outcome").hidden = !result;
-  el("advance").disabled = !!result;
   if (result) {
     el("reveal").textContent =
       `The ${result.goal ? "right" : "left"} landmark was the target.`;
@@ -219,10 +219,9 @@ function refresh() {
       return row;
     }),
   );
-  el("status").textContent = result
-    ? `${el("reveal").textContent} Your score ${el("score").textContent}.`
-    : `${el("step").textContent}. P1 command ${pair(command)}.`;
-  draw();
+  if (result)
+    el("status").textContent =
+      `${el("reveal").textContent} Your score ${el("score").textContent}.`;
 }
 function aim(x, y) {
   force = [x, y].map(
@@ -236,34 +235,125 @@ function aim(x, y) {
   el("puck").style.top = `${50 - 44 * force[1]}%`;
   draw();
 }
+const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+const held = new Set();
+let phase = "ready",
+  elapsed = 0,
+  lastPaint = 0,
+  animation = 0,
+  pointerId = null;
+
+function updateClockControls() {
+  el("clock").disabled = !game || phase === "finished";
+  el("clock").textContent = {
+    ready: "Start clock",
+    running: "Pause",
+    paused: "Resume",
+    finished: "Finished",
+  }[phase];
+  el("move-title").textContent = {
+    ready: "Ready to steer",
+    running: "Steering",
+    paused: "Paused",
+    finished: "Round complete",
+  }[phase];
+  document.querySelector(".live-dot").dataset.phase = phase;
+}
+function animate(now) {
+  if (phase !== "running") return;
+  // Keep each public P1 command on screen. A delayed frame never advances
+  // several policy decisions before the human can see and respond to them.
+  elapsed += Math.min(
+    manifest.dt,
+    (Math.max(0, now - lastPaint) * Number(el("speed").value)) / 1000,
+  );
+  lastPaint = now;
+  if (elapsed + 1e-10 >= manifest.dt) {
+    elapsed = Math.max(0, elapsed - manifest.dt);
+    frame = game.move(force);
+    if (frame.result) {
+      phase = "finished";
+      elapsed = 0;
+      clearSteering();
+      updateClockControls();
+    }
+    refresh();
+  }
+  draw();
+  if (phase === "running") animation = requestAnimationFrame(animate);
+}
+function clearSteering() {
+  held.clear();
+  pointerId = null;
+  aim(0, 0);
+}
+function run() {
+  if (
+    !game ||
+    phase === "running" ||
+    phase === "finished" ||
+    el("setup").open ||
+    document.hidden
+  )
+    return;
+  phase = "running";
+  lastPaint = performance.now();
+  updateClockControls();
+  el("status").textContent = "Clock running.";
+  animation = requestAnimationFrame(animate);
+}
+function pause() {
+  if (phase !== "running") return;
+  cancelAnimationFrame(animation);
+  phase = "paused";
+  clearSteering();
+  updateClockControls();
+  el("status").textContent = "Clock paused.";
+}
+function toggleClock() {
+  if (phase === "running") pause();
+  else run();
+}
 function start() {
+  cancelAnimationFrame(animation);
+  held.clear();
+  pointerId = null;
+  elapsed = 0;
+  phase = "ready";
   modelName = el("opponent").value;
-  const layout = el("layout").value;
+  activeLayout = el("layout").value;
   const descriptions = {
     p2: "You closer to both",
     p1: "P1 closer to both",
     split: "One goal each",
     random: "Unrestricted",
   };
-  el("layout-name").textContent = descriptions[layout];
-  game = newGame(
-    policies[modelName],
-    manifest,
-    Number(el("initial").value),
-    layout,
-  );
+  el("layout-name").textContent = descriptions[activeLayout];
+  const prior = Number(el("initial").value);
+  game = newGame(policies[modelName], manifest, prior, activeLayout);
   frame = game.view();
+  for (const button of document.querySelectorAll("[data-prior]")) {
+    button.disabled = false;
+    button.setAttribute(
+      "aria-pressed",
+      String(Number(button.dataset.prior) === prior),
+    );
+  }
+  el("reveal").textContent = "";
   aim(0, 0);
   refresh();
+  updateClockControls();
   el("settings").disabled = false;
+  el("status").textContent = "Round ready. Hold an arrow key to start.";
 }
-function move() {
-  if (!game || frame.result) return;
-  frame = game.move(force);
-  refresh();
-  if (frame.result) el("again").focus({ preventScroll: true });
+function syncSettings() {
+  el("opponent").value = modelName;
+  el("layout").value = activeLayout;
+  el("initial").value = String(frame.initial[0]);
 }
 function settings() {
+  pause();
+  syncSettings();
   el("setup").showModal();
 }
 el("settings").addEventListener("click", settings);
@@ -273,61 +363,113 @@ el("setup-form").addEventListener("submit", (e) => {
   e.preventDefault();
   el("setup").close();
   start();
-  el("advance").focus({ preventScroll: true });
+  canvas.focus({ preventScroll: true });
 });
-el("advance").addEventListener("click", move);
-el("coast").addEventListener("click", () => aim(0, 0));
+for (const button of document.querySelectorAll("[data-prior]")) {
+  button.addEventListener("click", () => {
+    if (phase === "running" || phase === "paused") {
+      settings();
+      el("initial").value = button.dataset.prior;
+      return;
+    }
+    syncSettings();
+    el("initial").value = button.dataset.prior;
+    start();
+    canvas.focus({ preventScroll: true });
+  });
+}
+el("clock").addEventListener("click", toggleClock);
+el("coast").addEventListener("click", clearSteering);
 for (const id of ["fx", "fy"])
-  el(id).addEventListener("input", () =>
-    aim(Number(el("fx").value), Number(el("fy").value)),
-  );
-function pointer(e) {
-  const r = el("pad").getBoundingClientRect();
+  el(id).addEventListener("input", () => {
+    held.clear();
+    aim(Number(el("fx").value), Number(el("fy").value));
+    run();
+  });
+el("speed").addEventListener("change", () =>
+  canvas.focus({ preventScroll: true }),
+);
+let origin = null;
+function steerPointer(e) {
+  const pad = e.currentTarget === el("pad"),
+    r = e.currentTarget.getBoundingClientRect();
+  if (pad)
+    aim(
+      ((e.clientX - r.left) / r.width - 0.5) / 0.44,
+      (0.5 - (e.clientY - r.top) / r.height) / 0.44,
+    );
+  else aim((e.clientX - origin[0]) / 48, (origin[1] - e.clientY) / 48);
+}
+for (const area of [el("pad"), canvas]) {
+  area.addEventListener("pointerdown", (e) => {
+    if (!game || phase === "finished" || pointerId !== null || e.button !== 0)
+      return;
+    pointerId = e.pointerId;
+    origin = [e.clientX, e.clientY];
+    held.clear();
+    area.setPointerCapture(pointerId);
+    canvas.focus({ preventScroll: true });
+    steerPointer(e);
+    run();
+  });
+  area.addEventListener("pointermove", (e) => {
+    if (e.pointerId === pointerId) steerPointer(e);
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    area.addEventListener(type, (e) => {
+      if (e.pointerId === pointerId) {
+        pointerId = null;
+        aim(0, 0);
+      }
+    });
+}
+function aimKeys() {
   aim(
-    ((e.clientX - r.left) / r.width - 0.5) / 0.44,
-    (0.5 - (e.clientY - r.top) / r.height) / 0.44,
+    Number(held.has("ArrowRight")) - Number(held.has("ArrowLeft")),
+    Number(held.has("ArrowUp")) - Number(held.has("ArrowDown")),
   );
 }
-el("pad").addEventListener("pointerdown", (e) => {
-  el("pad").setPointerCapture(e.pointerId);
-  pointer(e);
-});
-el("pad").addEventListener("pointermove", (e) => {
-  if (el("pad").hasPointerCapture(e.pointerId)) pointer(e);
-});
 document.addEventListener("keydown", (e) => {
   if (
     !game ||
-    frame.result ||
+    phase === "finished" ||
     el("setup").open ||
     e.ctrlKey ||
     e.metaKey ||
-    e.altKey
+    e.altKey ||
+    e.defaultPrevented
   )
     return;
   if (
-    e.target.matches("select,summary,a") ||
-    (e.target.matches("input") && e.code !== "Space") ||
-    (e.target.matches("button") &&
-      e.code === "Space" &&
-      e.target !== el("advance"))
+    e.target.closest("input,select,textarea,summary,a,[contenteditable=true]")
   )
     return;
-  const delta = {
-    ArrowLeft: [-0.25, 0],
-    ArrowRight: [0.25, 0],
-    ArrowUp: [0, 0.25],
-    ArrowDown: [0, -0.25],
-  }[e.key];
-  if (delta) {
+  if (arrows.has(e.key)) {
     e.preventDefault();
-    aim(force[0] + delta[0], force[1] + delta[1]);
-  }
-  if (e.code === "Space") {
+    if (e.repeat || pointerId !== null) return;
+    held.add(e.key);
+    aimKeys();
+    run();
+  } else if (
+    e.code === "Space" &&
+    (!e.target.closest("button") || e.target === el("clock"))
+  ) {
     e.preventDefault();
-    if (!e.repeat) move();
+    if (!e.repeat) toggleClock();
   }
 });
+document.addEventListener("keyup", (e) => {
+  if (held.delete(e.key)) {
+    e.preventDefault();
+    aimKeys();
+  }
+});
+window.addEventListener("blur", pause);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause();
+});
+window.addEventListener("pagehide", pause);
+
 new ResizeObserver(draw).observe(canvas);
 async function init() {
   const [meta, weights] = await Promise.all(
@@ -348,6 +490,15 @@ async function init() {
   if (digest !== manifest.weights_sha256)
     throw new Error("The downloaded weights differ from the policy manifest.");
   policies = loadPolicies(manifest, bytes);
+  const params = new URLSearchParams(location.search);
+  for (const [param, id] of [
+    ["prior", "initial"],
+    ["layout", "layout"],
+  ]) {
+    const selection = params.get(param);
+    if (Array.from(el(id).options).some((o) => o.value === selection))
+      el(id).value = selection;
+  }
   start();
 }
 init().catch((e) => {

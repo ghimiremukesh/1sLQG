@@ -1,6 +1,8 @@
 # Hidden goal
 
-[Play as the uninformed player](https://ghimiremukesh.github.io/1sLQG/) in the MPE2 Simple Adversary adaptation from [Learning Signaling Strategies in Linear-Quadratic Games with One-Sided Information](https://github.com/ghimiremukesh/1sLQG). Each of the 25 decisions starts with the informed player’s public command. Choose a continuous force with the pointer, sliders or arrow keys, then apply the move. The result gives your payoff and both terminal goal distances. The public belief is an optional aid.
+[Play as the uninformed player](https://ghimiremukesh.github.io/1sLQG/) in the MPE2 Simple Adversary adaptation from [Learning Signaling Strategies in Linear-Quadratic Games with One-Sided Information](https://github.com/ghimiremukesh/1sLQG). Each of the 25 decisions starts with the informed player’s public command. Hold the arrow keys or drag on the arena to steer in real time. Release to coast. Space pauses or resumes. The browser samples your force once per 0.1-second simulator step and interpolates positions between decisions. At full speed a round lasts 2.5 seconds. The default half speed gives you five seconds, and quarter speed gives you ten. The result gives your payoff and both terminal goal distances. The public belief is an optional aid.
+
+The symmetric prior assigns 50% to each landmark. The asymmetric priors assign 75% to the left or right. The [replay gallery](https://ghimiremukesh.github.io/1sLQG/replays.html) pairs the two true goals for each prior and each of three starting geometries. Two clips use additional seeded simulations for cases absent from the published test split.
 
 ## Playable policies
 
