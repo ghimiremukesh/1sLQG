@@ -31,7 +31,7 @@ bash scripts/install_simulator.sh cpu
 source .venv/bin/activate
 python -m pytest -q
 python tools/reproduce.py hexner --threads 1 --output runs/accuracy/hexner
-python tools/compare_runs.py results/reproduction/hexner runs/accuracy/hexner --output runs/accuracy/comparison.json
+python tools/compare_runs.py results/simultaneous/hexner runs/accuracy/hexner --output runs/accuracy/comparison.json
 for task in navigation cartpole flight-bullet manipulation; do
     python experiments/run.py --profile smoke --task "$task"
 done

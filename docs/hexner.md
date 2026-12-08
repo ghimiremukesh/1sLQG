@@ -1,95 +1,27 @@
-# 1sLQG
+# Hexner and type-dependent homing
 
-Standalone code for the original double-integrator Hexner experiments in *Fast Strategy Solving for the Informed Player in Two-Player Zero-Sum Linear-Quadratic Differential Games with One-Sided Information*. [Original preprint](https://arxiv.org/abs/2605.03112)
+Hexner’s game gives an analytical reference for when an informed player reveals its target through motion. We use two planar double integrators, ten 0.1-second decisions, and two private goals. The analytical revelation time is 0.5 s. On the learned policy’s most likely path for each goal, the public belief stays close to 0.5 through the fourth joint step and assigns more than 0.999999 to the true goal after the fifth. [Trajectories, controls, and beliefs](../results/simultaneous/hexner/raw_arrays.npz)
 
-The shared solver lives in `oslqg_bench.lq`. The training code and checkpoints solve the primal game for P1. Forward rollouts use simultaneous controls. For the homing comparisons, P2 averages the conditional Riccati replies over branches consistent with the public history. This is an admissible reference opponent. The primal recursion alone does not determine P2’s equilibrium strategy.
+| Experiment | Notebook | Measured output |
+| --- | --- | --- |
+| Hexner accuracy | `hexner_2d_demo-discrete.ipynb` | [Numerical summary](../results/simultaneous/hexner/summary.json) |
+| Type-dependent homing with full state feedback | `rollout_cases_hexner_mod_amortized.ipynb` | [Trajectories and beliefs](../results/simultaneous/nominal/raw_arrays.npz) |
+| Re-solving with velocity disturbances | `noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb` | Paired policy costs and solve times |
 
-## Included experiments
+## Reproduce the experiments
 
-| Experiment | Original notebook | Checkpoint |
-|---|---|---|
-| Hexner benchmark, 8D state and 2D acceleration controls | `hexner_2d_demo-discrete.ipynb` | `hexner_primal_test/checkpoint_step_001999.pt` |
-| Type-dependent homing/landing, without noise | `rollout_cases_hexner_mod_amortized.ipynb` | `hexner_mod_amortized_long/latest.pt` |
-| Type-dependent homing/landing, noisy P2 dynamics; re-solving versus offline feedback | `noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb` | Same amortized checkpoint |
-
-The adjoint version of the Hexner benchmark notebook and its checkpoint are also included. All checkpoints are under `oslqg_bench/lq/runs/`. There are no single-integrator, Robotarium, nonlinear quadrotor, or dual-game experiments in this extraction.
-
-## Run
-
-From the repository root, install the locked environment:
+Run from the repository root. Each command loads the supplied checkpoint and writes arrays, figures, settings, and summary statistics to a fresh directory.
 
 ```bash
 uv sync --locked
-uv run python tools/verify_sources.py
-uv run pytest -q
+uv run python tools/reproduce.py hexner --threads 1 --output runs/hexner
+uv run python tools/reproduce.py nominal --threads 1 --output runs/nominal
+uv run python tools/reproduce.py noise --threads 1 --output runs/noise
 ```
 
-The wrapper executes the selected notebook cells and saves fresh figures, tables, raw arrays, settings, and environment information under the requested output directory:
+The full disturbance comparison uses 200 paired draws for each of four starting conditions and both private goals. For a short execution check, pass `--trials 2`. [Game, timing, and cost conventions](hexner-reference.md)
 
-```bash
-uv run python tools/reproduce.py hexner --output results/my_hexner
-uv run python tools/reproduce.py nominal --output results/my_nominal
-uv run python tools/reproduce.py noise --output results/my_noise
-```
-
-The full noisy case uses 200 paired trials for each of four initial-state/prior scenarios and both types: 1,600 comparisons. It takes several minutes. For a smoke test, add `--trials 2`; this override is recorded in the output and does not reproduce the paper's full table. Output directories must be fresh so previous evidence is not overwritten.
-
-Matplotlib 3.8.4 is pinned because the original notebooks use `cm.get_cmap`. PyTorch 2.9.1 matches the source checkout used for verification. Notebook files retain their historical outputs; `results/reproduction/` contains fresh executions.
-
-## Archived primal-timing reproduction
-
-The archived extraction used branch-conditioned P2 replies. Its full noisy experiment reproduced the historical statistics below. These values describe the earlier timing.
-
-| Quantity | Fresh execution |
-|---|---:|
-| Paired comparisons | 1,600 |
-| Mean cost difference (re-solving minus offline) | -0.105058 |
-| Standard deviation | 0.365639 |
-| Bootstrap 95% confidence interval | [-0.123236, -0.087780] |
-| Mean re-solving time on the verification machine | 62.36 ms |
-
-Independent original-checkout runs matched the standalone arrays exactly for Hexner and nominal landing, and for the first two noisy trials per scenario/type (16 pairs). The full 1,600-pair standalone run matched the archived cost statistics. Timing is machine-dependent; the paper reports 71.51 ms.
-
-See [verification.json](../results/reproduction/verification.json) for the numerical checks, [hexner-reference.md](hexner-reference.md) for scope and conventions, and each case directory for fresh figures and arrays. To recheck the included evidence:
-
-```bash
-uv run python tools/check_reproduction.py
-```
-
-## Verify source and checkpoint integrity
-
-`docs/hexner-sources.json` records the source-relative path and SHA-256 for all 48 original files, including the three selected checkpoints. To compare directly against your original checkout:
-
-```bash
-uv run python tools/verify_sources.py --original /path/to/MPC_2p0s1
-```
-
-For an independent execution using the original checkout's imports:
-
-```bash
-uv run python tools/reproduce.py nominal --original /path/to/MPC_2p0s1 --output results/original_nominal
-uv run python tools/compare_runs.py results/original_nominal results/my_nominal --output results/nominal_comparison.json
-```
-
-`--original` is optional and is only used for comparison. Normal execution needs no files outside this repository.
-
-## Original experiment settings
-
-The noisy table comes from the `backup_trace_term` notebook, rather than the later notebook with a noise standard deviation of 1.0. It uses:
-
-- `K=10`, `T=1`, double-integrator dynamics and full state observation.
-- P2 velocity noise with standard deviation 0.5 per stage, hence covariance 0.25 in each P2 velocity coordinate; no Brownian time-step scaling.
-- Ten Adam iterations per re-solve, with the notebook's early-stop settings and the `0.5 tr(P Sigma)` process-noise correction.
-- Argmax prototype selection (`SAMPLE_ACTIONS=False`), with the same disturbance seeds for the re-solving and offline policies.
-- Nine online solves per trajectory; the cached root solve is excluded from online timing.
-
-The original pooled table gives equal weight to every scenario/type trial. It is not a prior-weighted estimate over types. We preserve this reporting convention and the original running-cost normalization. The source code stores twice the base running penalty in `R` and `S` because the generic loss has a factor of one half; this differs from reading the manuscript's listed coefficients directly as the generic matrices.
-
-The original nominal notebook also prints expected root-value comparisons separately from the displayed trajectory costs. Neither a displayed argmax path nor a local signaling optimization certifies a global equilibrium. Source behavior is preserved; the coarse-grid Hexner reference comparison is explained in [hexner-reference.md](hexner-reference.md).
-
-## Training
-
-Original entry points are retained:
+## Train the policies
 
 ```bash
 uv run python scripts/train_hexner_primal.py --help
@@ -98,6 +30,4 @@ uv run python scripts/train_hexner_mod_amortized.py --help
 uv run python scripts/train_hexner_mod_amortized_adjoint.py --help
 ```
 
-Reproduction uses the included trained checkpoints; it does not retrain them. The original `project_relative` resolves run paths inside `oslqg_bench/lq/`. Use an absolute `--run-dir` for new training runs to avoid the archived checkpoint paths.
-
-The source license is retained in `LICENSE`.
+The implementation is under `oslqg_bench/lq`. Select a separate directory with `--run-dir` when fitting new policies. Check the supplied checkpoints and sources with `uv run python tools/verify_sources.py`.
