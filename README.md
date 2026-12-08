@@ -4,9 +4,9 @@ Mukesh Ghimire, Zhe Xu, and Yi Ren
 
 This repository contains the PyTorch solver and benchmark suite. The informed player can reveal a private payoff through its actions. The solver learns when to reveal information and computes feedback controls by Riccati recursion on the signaling tree.
 
-![Rollouts in hidden-goal navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/benchmarks.jpg)
+![Players, objectives, and private payoff parameters in navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/benchmarks.jpg)
 
-Hexner’s homing game provides an analytical accuracy check. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. The figure shows the four CPU environments.
+Hexner’s homing game provides an analytical accuracy check. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. Gold text identifies the quantity known only to P1. The flight panel shows the PyBullet aircraft.
 
 ## Hidden-goal navigation
 
