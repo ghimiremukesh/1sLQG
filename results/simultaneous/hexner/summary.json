@@ -2,19 +2,21 @@
   "analytical_solution": "gt_discrete",
   "critical_time": 0.5,
   "step_duration": 0.1,
-  "notebook_first_informative_step": 6,
+  "analytical_step_duration": 0.01,
+  "notebook_first_informative_step": 51,
+  "position_comparison_times": "rollout timestamps",
   "by_goal": {
     "-1.0": {
       "learned_first_posterior_99_step": 6,
-      "max_position_error_p1": 0.1661057472229064,
-      "max_position_error_p2": 7.554947506753047e-06,
+      "max_position_error_p1": 0.01196471171353056,
+      "max_position_error_p2": 0.10812661927849024,
       "modal_path_cost": -0.4490898567976912,
       "complete_information_value": -0.16128379874756876
     },
     "1.0": {
       "learned_first_posterior_99_step": 6,
-      "max_position_error_p1": 0.16610366106033927,
-      "max_position_error_p2": 9.03015286208758e-06,
+      "max_position_error_p1": 0.011962626128404468,
+      "max_position_error_p2": 0.1081280944884497,
       "modal_path_cost": -0.44908580924637276,
       "complete_information_value": -0.16128379874756876
     }
