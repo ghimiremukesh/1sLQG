@@ -35,4 +35,4 @@ python -m oslqg_bench plot runs/nav.json --output runs/nav.png
 | Train a planner or RL baseline, evaluate it, and replay an episode | [Simulator setup and benchmark protocol](docs/benchmarks.md) |
 | Run the multi-seed comparisons and choose hardware | [Hardware assignments, training grid, and scoring commands](EXPERIMENTS.md) |
 
-The shared solver is in [`oslqg_bench/lq`](oslqg_bench/lq). The original package and checkpoints are archived on [`codex/hexner-backup`](https://github.com/ghimiremukesh/1sLQG/tree/codex/hexner-backup). [License](LICENSE)
+The shared solver is in [`oslqg_bench/lq`](oslqg_bench/lq). [License](LICENSE)
