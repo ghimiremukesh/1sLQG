@@ -8,6 +8,16 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 Hexner’s homing game provides an analytical accuracy check. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. The figure shows the four CPU environments.
 
+## Hidden-goal navigation
+
+In MPE2 Simple Adversary, tree Riccati learns to reveal the target on its first move. Across five training seeds and 100 held-out scenarios per opponent, it achieves lower worst-opponent cost than adapted CAMS-MPC in every seed. The mean paired difference is −0.0758 (95% bootstrap interval −0.1192 to −0.0307). Against the strongest opponent, the informed agent finishes 0.00042 world units from its goal with Riccati and 0.280 with CAMS-MPC. The learned policy and forced immediate revelation differ in cost by less than 0.001 in 99.76% of paired episodes.
+
+![Held-out cost differences and validation learning curves for five navigation policies](docs/assets/navigation-results.png)
+
+Tree Riccati and the numerical saddle solver both reach the validation cost target in all five seeds by 50 updates (200 exploration episodes). Their p95 decision times are 1.09 and 1.82 ms, respectively. With eight online refinements, CAMS-MPC misses the target at every sampled checkpoint through 1,500 updates. One public-belief PPO seed reaches it at 1,500 updates.
+
+[Results, episode data and reproduction](docs/results/navigation.md)
+
 ## Train and evaluate a policy
 
 From a clone of this repository, with [uv](https://docs.astral.sh/uv/) installed, run a short navigation experiment on CPU.
