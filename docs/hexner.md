@@ -1,6 +1,6 @@
 # 1sLQG
 
-Standalone code for the original double-integrator Hexner experiments in *Fast Strategy Solving for the Informed Player in Two-Player Zero-Sum Linear-Quadratic Differential Games with One-Sided Information*.
+Standalone code for the original double-integrator Hexner experiments in *Fast Strategy Solving for the Informed Player in Two-Player Zero-Sum Linear-Quadratic Differential Games with One-Sided Information*. [Original preprint](https://arxiv.org/abs/2605.03112)
 
 The shared solver lives in `oslqg_bench.lq`. This branch uses the original game equations, notebook computations and trained weights. The historical package layout and byte-for-byte source extraction are available on [`codex/hexner-backup`](https://github.com/ghimiremukesh/1sLQG/tree/codex/hexner-backup).
 

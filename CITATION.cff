@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Please cite the accompanying paper when using this work."
-title: "Fast Strategy Solving for the Informed Player in Two-Player Zero-Sum Linear-Quadratic Differential Games with One-Sided Information"
+title: "Learning Signaling Strategies in Linear-Quadratic Games with One-Sided Information"
 authors:
   - family-names: Ghimire
     given-names: Mukesh
@@ -9,5 +9,4 @@ authors:
   - family-names: Ren
     given-names: Yi
 repository-code: "https://github.com/ghimiremukesh/1sLQG"
-url: "https://arxiv.org/abs/2605.03112"
 license: Apache-2.0
