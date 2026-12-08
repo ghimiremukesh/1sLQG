@@ -36,6 +36,8 @@ def main():
             published = json.loads(
                 (args.seed_directory / "test" / (name + ".json")).read_text()
             )
+            if published.get("timing") != "simultaneous":
+                raise ValueError("Use evaluations from simultaneous play.")
             records = {
                 r["scenario"]: r
                 for r in published["episodes"]
@@ -62,6 +64,11 @@ def main():
                     cost = 0.0
                     for k in range(task.steps):
                         remaining = task.steps - k
+                        v = (
+                            arbitrary.uniform(-1, 1, 2)
+                            if human
+                            else public_reply(task, "myopic", x, prior, prev[:task.nu], other)
+                        )
                         if isinstance(model, Learners):
                             actor = model.p1
                             f = actor.features(
@@ -97,11 +104,6 @@ def main():
                             )
                             u = proto[branch]
                             p, _ = observe_command(prior, proto, weight, u)
-                        v = (
-                            arbitrary.uniform(-1, 1, 2)
-                            if human
-                            else public_reply(task, "myopic", x, p, u, other)
-                        )
                         x, _, _ = engine.advance(u, v)
                         cost += task.cost(x, u, v, kind, remaining == 1)
                         row["turns"].append(

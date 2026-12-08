@@ -14,7 +14,7 @@ The browser uses the MPE2 navigation equations, the released running and termina
 
 The `gh-pages` branch serves the static site from its root. Preview it locally with `python -m http.server 8000 --bind 127.0.0.1`, then visit `http://127.0.0.1:8000/`.
 
-To update the navigation policies, use the benchmark Python environment with `oslqg_bench` and MPE2 installed. Set `SEED_DIR` to a completed paper run, for example `runs/suite/paper/navigation/seed-0` in the experiments checkout. Run these commands from the Pages checkout.
+To update the navigation policies, use the benchmark Python environment with `oslqg_bench` and MPE2 installed. Set `SEED_DIR` to a completed paper run, for example `runs/simultaneous/paper/navigation/seed-0` in the experiments checkout. Run these commands from the Pages checkout.
 
 ```bash
 python tools/export_navigation.py "$SEED_DIR/policies"

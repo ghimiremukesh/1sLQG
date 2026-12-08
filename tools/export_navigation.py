@@ -53,6 +53,8 @@ def main():
             and cfg["steps"] == task.steps
         )
         assert cfg["method"] == ("riccati" if name == "nonrevealing" else name)
+        if name in ("ppo", "recurrent") and cfg.get("timing") != "simultaneous":
+            raise ValueError(f"{name} must be trained under simultaneous timing")
         item = {
             "seed": cfg["seed"],
             "updates": len(ck["updates"]),

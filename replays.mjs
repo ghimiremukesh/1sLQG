@@ -18,7 +18,7 @@ function show(entries) {
       img = document.createElement("img"),
       caption = document.createElement("figcaption");
     img.alt = `True goal on the ${goal}, ${100 * e.prior}% prior on the left. P1 and P2 trajectories and the public posterior.`;
-    img.src = `./assets/replays/${e.scenario}.gif`;
+    img.src = `./assets/replays/${e.scenario}.gif?v=3`;
     img.width = 650;
     img.height = 442;
     const [a, b] = e.distances.map((d) => d[e.goal].toFixed(2));
