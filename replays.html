@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Navigation replays · One-sided games</title>
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=2" />
     <link rel="icon" href="data:," />
   </head>
   <body>
@@ -38,18 +38,18 @@
         >
           <span>Goal prior <small>left / right</small></span>
           <div class="prior-choices">
-            <button type="button" data-prior="0.5">
+            <button type="button" disabled data-prior="0.5">
               50 / 50 <small>Symmetric</small></button
-            ><button type="button" data-prior="0.75">
+            ><button type="button" disabled data-prior="0.75">
               75 / 25 <small>Left favored</small></button
-            ><button type="button" data-prior="0.25">
+            ><button type="button" disabled data-prior="0.25">
               25 / 75 <small>Right favored</small>
             </button>
           </div>
         </div>
         <label
           >Starting geometry
-          <select id="case-layout">
+          <select id="case-layout" disabled>
             <option value="p2">P2 closer to both</option>
             <option value="split">Each closer to a different goal</option>
             <option value="p1">P1 closer to both</option>
@@ -57,7 +57,9 @@
         >
       </section>
       <div class="replay-grid" id="cases" aria-live="polite"></div>
-      <p class="replay-note" id="sample"></p>
+      <p class="replay-note" id="sample" role="status">
+        Loading the selected replays…
+      </p>
       <div class="replay-actions">
         <a id="play-case" class="primary" href="./">Play with this prior →</a
         ><a
@@ -70,6 +72,6 @@
         scenario index.</noscript
       >
     </main>
-    <script type="module" src="./replays.mjs"></script>
+    <script type="module" src="./replays.mjs?v=2"></script>
   </body>
 </html>

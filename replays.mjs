@@ -47,6 +47,8 @@ try {
     });
   layout.addEventListener("change", () => show(entries));
   show(entries);
+  layout.disabled = false;
+  for (const button of buttons) button.disabled = false;
 } catch {
   document.getElementById("sample").textContent =
     "The replay index could not load. Use the scenario link below to view the clips.";
