@@ -1,6 +1,8 @@
-# One-sided LQ games
+# Learning Signaling Strategies in Linear-Quadratic Games with One-Sided Information
 
-PyTorch implementation of **Fast Strategy Solving for the Informed Player in Two-Player Zero-Sum Linear-Quadratic Differential Games with One-Sided Information**, by Mukesh Ghimire, Zhe Xu, and Yi Ren. The informed player can reveal a private payoff through its actions. The solver learns when to reveal information and computes feedback controls by Riccati recursion on the signaling tree. [Paper](https://arxiv.org/abs/2605.03112)
+Mukesh Ghimire, Zhe Xu, and Yi Ren
+
+This repository contains the PyTorch solver and benchmark suite. The informed player can reveal a private payoff through its actions. The solver learns when to reveal information and computes feedback controls by Riccati recursion on the signaling tree.
 
 ![Rollouts in hidden-goal navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/benchmarks.jpg)
 
