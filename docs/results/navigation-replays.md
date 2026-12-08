@@ -1,6 +1,6 @@
 # Hidden-goal navigation replays
 
-Choose a public prior and compare the two possible true goals. Each of the three starting geometries has six examples. The teal circle is informed P1, the rust diamond is P2, and the gold square identifies the goal for the viewer. The bars show P2’s public posterior. All clips use the seed-0 tree Riccati policy and the same two-step model-based opponent.
+Choose a public prior and compare the two possible true goals. Each of the three starting geometries has six examples. The teal circle is informed P1, the rust diamond is P2, and the gold square identifies the goal for the viewer. The bars show P2’s public posterior after each simultaneous move. All clips use the seed-0 tree Riccati policy and the same two-step model-based opponent.
 
 [Browse the animated pairs](https://ghimiremukesh.github.io/1sLQG/replays.html) · [Play as P2](https://ghimiremukesh.github.io/1sLQG/)
 

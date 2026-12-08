@@ -93,6 +93,7 @@ def summarize(args):
             doc["online"],
         )
         ident = (
+            doc.get("timing", "primal"),
             doc["start"],
             doc["scenarios"],
             doc["steps"],
@@ -177,6 +178,7 @@ def summarize(args):
     report = {
         "budget_ms": args.budget_ms,
         "cost_tolerance": args.cost_tolerance,
+        "timing_by_task": {task: ident[0] for task, ident in protocol.items()},
         "tasks": tables,
         "paired_riccati_vs": comparisons,
     }

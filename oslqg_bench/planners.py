@@ -246,19 +246,19 @@ def update_belief(prior, log_likelihood):
     return post / post.sum()
 
 
-def public_reply(task, opponent, state, posterior, u, rng):
+def public_reply(task, opponent, state, belief, forecast_u, rng):
     if opponent == "passive":
         return np.zeros(task.nu)
     if opponent == "random":
         return rng.uniform(-1, 1, task.nu)
     if opponent != "myopic":
         raise ValueError(opponent)
-    Q = np.einsum("i,ijk->jk", posterior, task.Q)
-    q = posterior @ task.q
-    S = np.einsum("i,ijk->jk", posterior, task.S)
+    Q = np.einsum("i,ijk->jk", belief, task.Q)
+    q = belief @ task.q
+    S = np.einsum("i,ijk->jk", belief, task.S)
     # Hold the two commands for two ticks. In MPE a force affects position only on the next tick.
     propagation = np.eye(task.nx) + task.A
-    base = task.A @ task.A @ state + propagation @ task.B1 @ u
+    base = task.A @ task.A @ state + propagation @ task.B1 @ forecast_u
     response = propagation @ task.B2
     v = np.zeros(task.nu)
     H = response.T @ Q @ response - 2 * task.dt * S

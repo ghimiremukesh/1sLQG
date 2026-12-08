@@ -87,3 +87,59 @@ def test_paired_scoring_keeps_ties_and_uses_worst_opponent_mean():
     }
     with pytest.raises(ValueError, match="Unpaired"):
         paired(a, b[:3])
+
+
+@pytest.mark.parametrize("opponent", ["myopic", "ppo", "recurrent"])
+def test_private_goal_cannot_change_simultaneous_first_move(monkeypatch, opponent):
+    pytest.importorskip("mpe2")
+    from oslqg_bench import rollout as protocol
+    from oslqg_bench.engines import make_engine
+    from oslqg_bench.learning import Learners
+
+    task = make_task("navigation")
+    engine = make_engine(task)
+    model = TreePlanner(task, "riccati", 2, 12, "cpu", 8)
+    other = opponent if opponent == "myopic" else Learners(task, opponent, 12, "cpu").p2
+    sample = protocol.scenario
+    traces = []
+    try:
+        for goal in (0, 1):
+            def scenario(seed):
+                reset, _, _, p1_rng, p2_rng = sample(seed)
+                return reset, np.array([0.5, 0.5]), goal, p1_rng, p2_rng
+
+            monkeypatch.setattr(protocol, "scenario", scenario)
+            result, _ = rollout(task, engine, model, other, 71, 2, "immediate", trace=True)
+            traces.append(result["trace"])
+            assert result["first_posterior"][goal] == 1
+    finally:
+        engine.close()
+    np.testing.assert_equal(traces[0]["state"][0], traces[1]["state"][0])
+    assert traces[0]["p1"][0] != traces[1]["p1"][0]
+    np.testing.assert_equal(traces[0]["p2"][0], traces[1]["p2"][0])
+
+
+def test_homing_opponent_pools_indistinguishable_public_histories():
+    from types import SimpleNamespace
+    from oslqg_bench.lq.tree.belief_tree import build_belief_tree
+    from oslqg_bench.lq.tree.indexing import FullIaryTreeIndexer
+    from oslqg_bench.lq.tree.rollout import PublicTreeHistory
+
+    index = FullIaryTreeIndexer(I=2, K=2)
+    alpha = torch.eye(2).expand(2, index.max_nodes_per_depth, 2, 2)
+    tree = build_belief_tree(alpha, torch.tensor([0.25, 0.75]), index)
+    zeros = [torch.zeros(1, 2, 1, 1), torch.zeros(2, 2, 1, 1)]
+    sol = SimpleNamespace(
+        K_u=zeros, K_v=zeros,
+        kappa_u=[torch.zeros(1, 2, 1), torch.tensor([[[1.], [1.]], [[-1.], [-1.]]])],
+        kappa_v=[torch.tensor([[[0.], [1.]]]), torch.tensor([[[2.], [2.]], [[6.], [6.]]])],
+    )
+    for branch in (0, 1):
+        public = PublicTreeHistory(tree)
+        x = torch.zeros(1)
+        torch.testing.assert_close(public.controls(0, x, sol), torch.tensor([0.75]))
+        _, belief = public.observe(0, 0, branch)
+        torch.testing.assert_close(belief, torch.tensor([0.25, 0.75]))
+        torch.testing.assert_close(public.controls(1, x, sol), torch.tensor([5.0]))
+        _, belief = public.observe(1, branch, branch)
+        torch.testing.assert_close(belief, torch.eye(2)[branch])

@@ -1,4 +1,6 @@
-# Hidden-goal navigation
+# Navigation under primal timing
+
+These archived scores allowed P2 to observe P1’s current control before committing its own. The released simulator and playable demo now use simultaneous moves.
 
 The informed agent in MPE2 Simple Adversary knows which of two landmarks is its target. Its opponent sees both agents’ positions and velocities and the informed agent’s command before responding. We use 25 decisions per episode. The terminal cost is the difference between the agents’ squared distances to the hidden target. The running cost penalizes P1’s control effort and rewards effort spent by P2.
 

@@ -2,7 +2,7 @@
 
 Standalone code for the original double-integrator Hexner experiments in *Fast Strategy Solving for the Informed Player in Two-Player Zero-Sum Linear-Quadratic Differential Games with One-Sided Information*. [Original preprint](https://arxiv.org/abs/2605.03112)
 
-The shared solver lives in `oslqg_bench.lq`. This branch uses the original game equations, notebook computations and trained weights.
+The shared solver lives in `oslqg_bench.lq`. The training code and checkpoints solve the primal game for P1. Forward rollouts use simultaneous controls. For the homing comparisons, P2 averages the conditional Riccati replies over branches consistent with the public history. This is an admissible reference opponent. The primal recursion alone does not determine P2’s equilibrium strategy.
 
 ## Included experiments
 
@@ -24,7 +24,7 @@ uv run python tools/verify_sources.py
 uv run pytest -q
 ```
 
-The reproduction wrapper executes the original notebook cell text unchanged. It saves fresh figures, tables, raw arrays, settings, and environment information under the requested output directory:
+The wrapper executes the selected notebook cells and saves fresh figures, tables, raw arrays, settings, and environment information under the requested output directory:
 
 ```bash
 uv run python tools/reproduce.py hexner --output results/my_hexner
@@ -36,9 +36,9 @@ The full noisy case uses 200 paired trials for each of four initial-state/prior 
 
 Matplotlib 3.8.4 is pinned because the original notebooks use `cm.get_cmap`. PyTorch 2.9.1 matches the source checkout used for verification. Notebook files retain their historical outputs; `results/reproduction/` contains fresh executions.
 
-## Verified reproduction
+## Archived primal-timing reproduction
 
-All three cases completed using the included checkpoints. The full noisy experiment reproduced the archived notebook statistics:
+The archived extraction used branch-conditioned P2 replies. Its full noisy experiment reproduced the historical statistics below. These values describe the earlier timing.
 
 | Quantity | Fresh execution |
 |---|---:|
