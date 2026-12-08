@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   loadPolicies,
+  newGame,
   treeAction,
   actorAction,
   advance,
@@ -18,6 +19,31 @@ const policies = loadPolicies(
   manifest,
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
 );
+// Fix the public geometry and policy random draws. Changing only the private
+// goal must leave the initial view identical. Changing P2's current control
+// must leave P1's control and its Bayesian update identical.
+for (const model of Object.values(policies)) {
+  for (const prior of [0.25, 0.5, 0.75]) {
+    const setup = (goalDraw) => {
+      const draws = [0.2, 0.4, 0.6, 0.8, goalDraw];
+      return newGame(model, manifest, prior, "random", () => draws.shift() ?? 0.4);
+    };
+    const left = setup(0), right = setup(0.99), otherControl = setup(0);
+    assert.deepEqual(left.view(), right.view());
+    assert.deepEqual(left.view().belief, [prior, 1 - prior]);
+    assert.equal(left.view().lastCommand, null);
+    assert.equal(left.view().command, undefined);
+    for (let k = 0; k < manifest.steps; k++) {
+      const a = left.move([0, 0]), b = otherControl.move([k ? 0 : 1, 0]);
+      if (k === 0) {
+        assert.deepEqual(a.lastCommand, b.lastCommand);
+        assert.deepEqual(a.belief, b.belief);
+      }
+      assert.deepEqual(left.view().lastCommand, a.lastCommand);
+      assert.equal(a.command, undefined);
+    }
+  }
+}
 const rows = JSON.parse(fs.readFileSync(process.argv[2]));
 const worst = { command: 0, posterior: 0, state: 0, score: 0 };
 function compare(key, got, ref) {

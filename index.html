@@ -34,7 +34,7 @@
           <p class="kicker">MPE2 <span>/</span> SIMPLE ADVERSARY</p>
           <h1>Hidden goal</h1>
           <p class="lead">
-            Only the other player knows the target. Read its command and steer
+            Only the other player knows the target. Watch how it moves and steer
             toward the same landmark while conserving force.
           </p>
         </div>
@@ -174,7 +174,8 @@
           <summary>How to play</summary>
           <p>
             You control the rust diamond. Both players see the positions and
-            velocities. P1 picks a command first, shown by the green arrow. Aim
+            velocities and choose their controls simultaneously. After each
+            step, the green arrow shows the control P1 just used. Aim
             by holding one or two arrow keys, or drag with a finger. Your first
             steering input starts the clock. Releasing the keys or your finger
             cuts thrust, and your velocity decays. The sliders let you set a
@@ -205,7 +206,7 @@
           </p>
           <a
             href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/results/navigation.md"
-            >Held-out benchmark results ↗</a
+            >Benchmark results under primal timing ↗</a
           >
         </details>
       </div>
@@ -251,6 +252,6 @@
         </button>
       </form>
     </dialog>
-    <script type="module" src="./game.mjs?v=2"></script>
+    <script type="module" src="./game.mjs?v=3"></script>
   </body>
 </html>

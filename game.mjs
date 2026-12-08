@@ -1,4 +1,4 @@
-import { loadPolicies, newGame } from "./navigation.mjs";
+import { loadPolicies, newGame } from "./navigation.mjs?v=3";
 
 const el = (id) => document.getElementById(id);
 const canvas = el("arena"),
@@ -24,7 +24,7 @@ const pct = (n) =>
 
 function draw() {
   if (!frame) return;
-  const { state: x, history, command, result } = frame;
+  const { state: x, history, lastCommand, result } = frame;
   const { width: w, height: h } = canvas.getBoundingClientRect();
   if (!w || !h) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -146,7 +146,8 @@ function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
-    if (!result) arrow(px, py, ...(j ? force : command), color);
+    const vector = j ? force : lastCommand;
+    if (!result && vector) arrow(px, py, ...vector, color);
     ctx.beginPath();
     if (j) {
       ctx.moveTo(px, py - 7);
@@ -184,7 +185,7 @@ function draw() {
 }
 
 function refresh() {
-  const { state: x, initial, count, command, result, belief } = frame;
+  const { state: x, initial, count, lastCommand, result, belief } = frame;
   el("model-name").textContent = policyNames[modelName];
   el("prior").textContent = `${initial[0] * 100}% / ${initial[1] * 100}%`;
   el("step").textContent = result
@@ -207,7 +208,7 @@ function refresh() {
     ["Your position", pair(x.slice(4, 6))],
     ["Your velocity", pair(x.slice(6, 8))],
   ];
-  if (command) data.push(["P1 command", pair(command)]);
+  if (lastCommand) data.push(["P1’s last control", pair(lastCommand)]);
   el("state").replaceChildren(
     ...data.map(([key, value]) => {
       const row = document.createElement("div"),
@@ -261,8 +262,7 @@ function updateClockControls() {
 }
 function animate(now) {
   if (phase !== "running") return;
-  // Keep each public P1 command on screen. A delayed frame never advances
-  // several policy decisions before the human can see and respond to them.
+  // Keep each completed step visible, even if a frame was delayed.
   elapsed += Math.min(
     manifest.dt,
     (Math.max(0, now - lastPaint) * Number(el("speed").value)) / 1000,

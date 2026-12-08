@@ -210,11 +210,10 @@ export function newGame(
   let count = 0,
     effort = 0,
     previous = [0, 0, 0, 0],
-    pending,
     result;
   function choose() {
     const remaining = manifest.steps - count;
-    pending = model.gains
+    return model.gains
       ? treeAction(model, state, belief, remaining, goal, random())
       : actorAction(
           model,
@@ -234,12 +233,11 @@ export function newGame(
       history,
       count,
       initial,
-      belief: pending?.posterior ?? belief,
-      command: pending?.command,
+      belief,
+      lastCommand: count ? previous.slice(0, 2) : null,
       result,
     };
   }
-  choose();
   return {
     view,
     move(force) {
@@ -251,19 +249,20 @@ export function newGame(
       )
         throw new Error("Invalid force");
       const v = force.map((x) => clamp(x));
-      const { command: u, posterior: post } = pending;
+      // P2 has committed v. P1 sees the same pre-step history plus its type.
+      const action = choose();
+      const u = action.command;
       effort += stageScore(u, v);
       state = advance(state, u, v);
       history.push(state);
       previous = [...u, ...v];
-      belief = post;
-      hidden = pending.hidden ?? hidden;
+      belief = action.posterior;
+      hidden = action.hidden ?? hidden;
       count++;
       if (count === manifest.steps) {
         const [p1, p2] = distances(state, manifest.targets[goal]);
         result = { goal, p1, p2, score: effort + p1 * p1 - p2 * p2 };
-        pending = null;
-      } else choose();
+      }
       return view();
     },
   };
