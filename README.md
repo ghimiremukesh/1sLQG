@@ -7,6 +7,8 @@ The two experiment cases are represented by the evaluation scripts:
 * **Nominal:** `scripts/eval_hexner_rollouts.py` evaluates a trained policy with deterministic double-integrator dynamics.
 * **Noisy online/re-solving:** `scripts/eval_hexner_online.py` evaluates the compact online policy and includes the timing/online-vs-tree comparison used for deployment. The online rollout is the place to add the paper's stage-boundary velocity disturbance when reproducing the noisy experiment; the saved policy and tree evaluation remain deterministic references.
 
+For a direct paired nominal/noisy replay, use `scripts/run_hexner_cases.py`. It writes both cases to one JSON artifact and documents the disturbance model. The script deliberately labels this as a robustness replay: it does not claim that the disturbed process has the same equilibrium.
+
 The code is intentionally separated from the parent repository so that a checkpoint, source tree, and experiment outputs can be archived together. The result is a numerical reproduction artifact; it does not certify a global equilibrium or replace the Robotarium safety layer.
 
 ## Setup
