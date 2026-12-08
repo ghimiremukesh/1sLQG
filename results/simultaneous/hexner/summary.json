@@ -1,23 +1,21 @@
 {
-  "reference_family": "discrete LQR tracking with one pooling-to-revealing switch, or pooling throughout",
-  "best_first_informative_step": 5,
+  "analytical_solution": "gt_discrete",
+  "critical_time": 0.5,
   "step_duration": 0.1,
   "notebook_first_informative_step": 6,
   "by_goal": {
     "-1.0": {
       "learned_first_posterior_99_step": 6,
-      "max_position_error_p1": 1.3990597912060932e-05,
-      "max_position_error_p2": 7.549018625310566e-06,
+      "max_position_error_p1": 0.1661057472229064,
+      "max_position_error_p2": 7.554947506753047e-06,
       "modal_path_cost": -0.4490898567976912,
-      "single_switch_cost": -0.4490877936536376,
       "complete_information_value": -0.16128379874756876
     },
     "1.0": {
       "learned_first_posterior_99_step": 6,
-      "max_position_error_p1": 1.6076736780330854e-05,
-      "max_position_error_p2": 9.024198915365616e-06,
+      "max_position_error_p1": 0.16610366106033927,
+      "max_position_error_p2": 9.03015286208758e-06,
       "modal_path_cost": -0.44908580924637276,
-      "single_switch_cost": -0.4490877936536376,
       "complete_information_value": -0.16128379874756876
     }
   }

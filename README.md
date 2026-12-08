@@ -6,7 +6,7 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 ![Rollouts in hidden-goal navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/benchmarks.jpg)
 
-In Hexner’s homing game, we compare the learned trajectories with a discrete single-switch reference and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. The figure shows the four CPU environments. [Hexner trajectories](docs/hexner.md)
+In Hexner’s homing game, we compare the learned trajectories with the discrete analytical solution and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. The figure shows the four CPU environments. [Hexner trajectories](docs/hexner.md)
 
 ## Run the experiment matrix
 

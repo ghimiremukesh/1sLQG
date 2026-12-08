@@ -1,8 +1,8 @@
 # Hexner and type-dependent homing
 
-Two planar vehicles move toward one of two equally likely targets. With complete information, both turn toward the true target on the first move. With a private target, the learned policy signals at 0.5 s on its most likely path for each goal. P2 can act on the signal at 0.6 s. The same switch minimizes cost among all ten single-switch times and pooling throughout. Across both players, goals, and all eleven sampled positions, the largest distance between the learned and reference paths is 0.0000161. [Trajectories, controls, and beliefs](../results/simultaneous/hexner/raw_arrays.npz)
+Two planar vehicles move toward one of two equally likely targets. With complete information, both turn toward the true target on the first move. In the discrete analytical solution, both first steer toward it at 0.6 s. On the most likely learned path for each target, P1 turns at 0.5 s and P2 follows at 0.6 s. P1 travels 0.623 units vertically by the end of the game, compared with 0.457 in the analytical solution. P2’s positions agree within 0.00001 at every grid point. [Trajectories, controls, and beliefs](../results/simultaneous/hexner/raw_arrays.npz)
 
-![Learned and discrete reference paths for both private goals, dotted complete-information paths, and the public belief](assets/hexner_discrete.png)
+![Learned, analytical, and complete-information trajectories for both targets. P2’s probability of the upper target rises to one for the upper goal and falls to zero for the lower goal.](assets/hexner_discrete.png)
 
 | Experiment | Notebook | Measured output |
 | --- | --- | --- |
