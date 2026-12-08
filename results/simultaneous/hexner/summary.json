@@ -1,0 +1,15 @@
+{
+  "case": "hexner",
+  "timing": "simultaneous",
+  "evidence": "fresh_notebook_execution",
+  "root_value": -0.32289791107177734,
+  "continuous_reveal_time": 0.5,
+  "max_state_error_vs_notebook_discrete_reference": {
+    "-1.0": 1.0364140272140503,
+    "1.0": 1.0361247062683105
+  },
+  "representative_path_cost": {
+    "-1.0": -0.4486820697784424,
+    "1.0": -0.44911259412765503
+  }
+}

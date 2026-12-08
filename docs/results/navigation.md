@@ -1,79 +1,63 @@
-# Navigation under primal timing
+# Hidden-goal navigation
 
-These archived scores allowed P2 to observe P1’s current control before committing its own. The released simulator and playable demo now use simultaneous moves.
+Both players choose controls simultaneously in the adapted MPE2 Simple Adversary environment. P1 alone knows its target. P2 observes the current state and all previous controls. The two-step opponent predicts that P1 will repeat its last control, starting with zero. The two PPO opponents trained independently under the same simultaneous information pattern. Learner seeds are 0–4 and the frozen opponent seed is 1729.
 
-The informed agent in MPE2 Simple Adversary knows which of two landmarks is its target. Its opponent sees both agents’ positions and velocities and the informed agent’s command before responding. We use 25 decisions per episode. The terminal cost is the difference between the agents’ squared distances to the hidden target. The running cost penalizes P1’s control effort and rewards effort spent by P2.
+## Held-out policy comparisons
 
-## Held-out results
-
-Each policy faces the same five opponents on 100 shared scenarios per training seed. We report the largest of the five mean costs within a seed and average over seeds 0–4. Goal error and first posterior average over all opponents, scenarios and seeds. Decision time is the mean of five per-seed p95 values on one Apple M2 Pro CPU thread.
-
-| Policy | Worst-opponent cost ↓ | Terminal goal error (world units) ↓ | First posterior on the true goal | p95 (ms) |
+| P1 policy | Worst cost ↓ | P1 goal distance ↓ | First posterior on true goal | p95 decision time (ms) |
 | --- | ---: | ---: | ---: | ---: |
-| Tree Riccati | −0.07451 | 0.00042 | 0.9992 | 1.09 |
-| CAMS-MPC (adapted, eight online steps) | 0.00129 | 0.28863 | 0.7498 | 15.61 |
-| Numerical saddle solver | −0.07464 | 0.00043 | 0.9992 | 1.82 |
-| Public-belief PPO | −0.04814 | 0.25083 | 0.6049 | 0.18 |
-| Recurrent PPO | 0.36063 | 0.57979 | 0.7305 | 0.22 |
-| Forced immediate revelation | −0.07453 | 0.00044 | 1.0000 | 1.08 |
-| Type-independent signaling | −0.04330 | 0.62262 | 0.5850 | 1.14 |
+| Tree Riccati | -0.07534 | 0.00042 | 0.9992 | 1.49 |
+| CAMS-MPC (adapted) | 0.00101 | 0.28848 | 0.7498 | 19.15 |
+| Numerical saddle solver | -0.07547 | 0.00043 | 0.9992 | 2.25 |
+| Public-belief PPO | -0.05422 | 0.24779 | 0.6056 | 0.25 |
+| Recurrent adversarial RL | 2.29641 | 1.01547 | 0.7191 | 0.30 |
+| Immediate revelation | -0.07536 | 0.00044 | 1.0000 | 1.44 |
+| Type-independent signaling | -0.04330 | 0.62262 | 0.5850 | 1.58 |
 
-Tree Riccati achieves lower worst-opponent cost than CAMS-MPC and both PPO baselines in all five seeds. For CAMS-MPC, the paired seed-bootstrap interval for the difference is [−0.1192, −0.0307]. Jointly resampling the shared scenarios and seeds gives [−0.1197, −0.0294]. The numerical solver and the immediate-revelation ablation achieve slightly lower cost than tree Riccati. The two inner solvers meet the 0.01 cost-matching tolerance and the 50 ms decision budget. Numerical/Riccati p95 is 1.67 (95% paired seed-bootstrap interval 1.54–1.79).
+Each policy faces five opponents on 100 shared test scenarios per seed. The worst cost is the highest opponent-specific mean within a seed, averaged across seeds. The mean paired Riccati-minus-CAMS difference is -0.07635 (95% paired seed-bootstrap interval -0.11949 to -0.03185). The largest test-set mean for Riccati occurs against myopic. Timing uses one CPU thread per process on an Apple M2 Pro, with training seeds evaluated in parallel.
 
-The first command resolves 98.93% of prior entropy, averaging over both possible types and commands at each initial test state. The observed posterior assigns at least 0.9944 to the true goal on all 500 distinct seed–scenario pairs. Forcing immediate revelation changes cost by less than 0.001 in 99.76% of paired episodes. In a separate four-step comparison with paired disturbances, re-solving changes cost by −0.000050 relative to retaining the original tree (95% interval −0.000155 to 0.000055).
+## Information revealed by the first move
 
-## Learning and policy recovery
+Across 500 initial state and training-seed pairs, every realized first control assigns over 99% posterior probability to the true goal. P2 receives that evidence after both first moves. Summing over both possible first commands and true types gives mean Bayes classification error 0.00085 and resolves 98.93% of prior entropy. Immediate revelation differs in episode cost by less than 0.001 in 99.88% of paired episodes. Learned signaling gives strictly lower cost in 43.64% and ties in 0.00%.
 
-We compare each checkpoint to the fully trained Riccati policy for the same seed on 30 validation scenarios. A checkpoint reaches the target when worst-opponent cost is at most 0.01 above that reference. We sampled updates 0, 1, 5, 10, 25, 50, 100, and 300, plus update 1,500 for PPO. One planning update collects four native episodes. One PPO update collects sixteen across both roles. The exact game value is unknown. At initialization the Riccati policy already computes feedback controls for its initial signaling probabilities and achieves mean validation cost −0.0411. CAMS-MPC learns separate initial control heads for both players and starts at 2.3797.
+In the four-decision comparison, the paired cost change for re-solving versus retaining the initial tree is -0.000062 (95% interval -0.000155 to 0.000031). Both policies face the same disturbances.
 
-| Method | First sampled update reaching the target, seeds 0–4 | Seeds reaching the target at the final checkpoint | Final first-action RMSE |
-| --- | --- | ---: | ---: |
-| Tree Riccati | 10, 25, 50, 10, 50 | 5/5 | 0 |
-| Numerical saddle solver | 10, 25, 50, 10, 50 | 5/5 | 0.0038 |
-| CAMS-MPC (eight online steps) | —, —, —, —, — | 0/5 | 0.489 |
-| Public-belief PPO | —, —, 1,500, —, — | 1/5 | 0.677 |
-| Recurrent PPO | —, —, —, —, — | 0/5 | 0.814 |
+Seventeen thousand five hundred test episodes, 5,250 validation episodes and 5,000 four-decision feedback episodes make up the primary evaluation.
+Across all 500 seed–scenario pairs, the minimum first-branch action separation after clipping is 0.028 in normalized units. The command encoder changes zero first actions.
 
-The two inner solvers meet the target in all seeds at updates 50, 100 and 300. Their seed 0 first meets it at update 10 and misses at 25. The RMSE compares the two type-conditioned mean first commands with the final Riccati commands at shared initial states. Commands have two coordinates in [−1, 1]. For tree Riccati, the mean first posterior on the true goal increases from 0.896 at update 50 to 0.990 at update 100, while first-action RMSE falls from 0.220 to 0.016. The diagnostic uses the validation split exclusively. The separate held-out comparison uses the original training and deployment settings.
+Tree Riccati has lower held-out worst-opponent cost than both PPO baselines in every training seed. The mean Riccati-minus-public-belief-PPO difference is -0.02111. Recurrent PPO varies substantially across seeds (worst-opponent costs 0.24 to 9.00). Immediate revelation achieves a marginally lower worst-opponent cost in every seed, by 0.000017 on average.
 
-### Longer CAMS-MPC training
+## Sensitivity to opponents, goals and priors
 
-We continued each original optimizer state with the same hyperparameters and eight online refinements. At 600 and 1,500 offline updates, zero of five seeds reach the cost target. Mean worst-opponent costs are 0.00942 and 0.03599. First-action RMSE falls from 0.489 at update 300 to 0.433 at update 600 and 0.368 at update 1,500. The final mean posterior on the true goal is 0.804. The dotted extension in the figure shows these validation measurements.
+Resampling both training seeds and held-out scenarios gives a 95% interval of -0.11991 to -0.03039 for the Riccati-minus-CAMS difference. Each bootstrap resample retains the same opponent pool and recomputes the worst opponent for each policy.
 
-### Online refinement
+| Held-out subset | Riccati minus CAMS worst cost |
+| --- | ---: |
+| type=0 | -0.07584 |
+| type=1 | -0.07703 |
+| prior=0.25 | -0.06420 |
+| prior=0.5 | -0.07731 |
+| prior=0.75 | -0.08694 |
 
-We also hold each original 300-update CAMS-MPC checkpoint fixed and vary the number of online steps. Each setting uses the same 30 validation scenarios per opponent and seed. The reported p95 is the mean of the per-seed values.
-
-| Online steps | Worst-opponent cost | Seeds reaching the cost target | p95 (ms) | Seeds meeting 50 ms |
-| ---: | ---: | ---: | ---: | ---: |
-| 0 | 0.00886 | 0/5 | 0.60 | 5/5 |
-| 2 | 0.00833 | 0/5 | 4.57 | 5/5 |
-| 8 | 0.00692 | 0/5 | 15.53 | 5/5 |
-| 32 | 0.00197 | 1/5 | 59.40 | 0/5 |
+The numerical inner solver is within the preselected 0.01 cost tolerance. Its mean p95 decision time is 2.25 ms, compared with 1.49 ms for Riccati. Both timings exclude the simulator and opponent. A cost difference against this finite opponent pool measures policy quality on the benchmark. The continuous-game minimax value is unknown.
 
 ## Data and reproduction
 
-The [per-seed results](navigation.json) include opponent-specific costs, paired intervals, per-type behavior probes, latency distributions, the learning curves, and the online refinement sweep. The [episode archive](navigation-episodes.zip) includes the 80 primary evaluation files, 210 validation checkpoints with first-action probes, 15 additional evaluations with different online refinement counts, and ten evaluations from the longer CAMS-MPC fits. Every entry has a SHA-256 digest in the archive. The frozen opponent bank contains passive, random and two-step model-based policies and two PPO opponents trained independently with seed 1729.
+[Episode archive and file checksums](navigation-episodes.zip) · [35 trained policies and two frozen opponents](navigation-policies.zip) · [Seed-level results and policy probes](navigation.json) · [Replay gallery](navigation-replays.md)
 
-From the repository root, an installed project environment can regenerate the figure and the held-out score table.
+Use the [experiment runner](https://github.com/ghimiremukesh/1sLQG/blob/93ee8251fe5329111a946028518617c81e12e2b5/EXPERIMENTS.md) with `--profile paper --task navigation` and seeds 0–4. The saved planner trees optimize the primal objective. The PPO baselines and frozen opponents train in simultaneous self-play. The archive contains only simultaneous-game evaluations.
 
 ```bash
-python tools/plot_navigation_results.py --output runs/navigation-results.png
 unzip -q docs/results/navigation-episodes.zip -d runs/published-navigation
 python -m oslqg_bench summarize runs/published-navigation/seed-*/test/*.json \
     --budget-ms 50 --cost-tolerance 0.01 --output runs/navigation-scores.json
 ```
 
-The [experiment runner at the measured revision](https://github.com/ghimiremukesh/1sLQG/blob/7766d3e2e75c28d1690eb3a39d1578553aabf02f/EXPERIMENTS.md) gives the training, validation, test and fixed-tree commands. Use `--profile paper --task navigation` and seeds 0–4. The runs used PyTorch 2.9.1, MPE2 1.2.0, and a depth-four planning tree.
-
-After training the opponent pool, these commands replay the 50-update Riccati checkpoint for seed 0 and score it on the published validation scenarios. For the CAMS-MPC curve select `--method cams` during training and `--online 8` during evaluation. For either PPO baseline use `--episodes 8 --lr 0.0003` during training.
+To score the released weights on a fresh split, unzip `navigation-policies.zip` into `runs/navigation-policies` and run the evaluator from the experiment branch.
 
 ```bash
-python -m oslqg_bench train --task navigation --method riccati --updates 50 \
-    --seed 0 --output runs/riccati-seed0-update50.pt
-python -m oslqg_bench evaluate --checkpoint runs/riccati-seed0-update50.pt \
-    --start 900000 --scenarios 30 \
-    --opponent-checkpoint runs/suite/paper/navigation/pool-1729/ppo.pt \
-    --opponent-checkpoint runs/suite/paper/navigation/pool-1729/recurrent.pt \
-    --output runs/riccati-seed0-update50.json
+python -m oslqg_bench evaluate --checkpoint runs/navigation-policies/seed-0/policies/riccati.pt \
+    --opponent-checkpoint runs/navigation-policies/pool-1729/ppo.pt \
+    --opponent-checkpoint runs/navigation-policies/pool-1729/recurrent.pt \
+    --start 1100000 --scenarios 100 --output runs/navigation-fresh.json
 ```

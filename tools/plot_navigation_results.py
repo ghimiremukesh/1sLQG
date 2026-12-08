@@ -31,8 +31,10 @@ def plot_held_out(axis, paired):
     axis.set_yticks(range(len(methods)), [METHODS[m][0] for m in methods])
     axis.set_ylim(len(methods) - 0.52, -0.48)
     axis.set_xscale('symlog', linthresh=0.012)
-    axis.set_xlim(-0.008, 1.5)
-    axis.set_xticks([0, 0.01, 0.1, 1], ['0', '0.01', '0.1', '1'])
+    axis.margins(x=0.08)
+    lower, upper = axis.get_xlim()
+    ticks = [x for x in (-10, -1, -0.1, -0.01, 0, 0.01, 0.1, 1, 10) if lower <= x <= upper]
+    axis.set_xticks(ticks, [f'{x:g}' for x in ticks])
     axis.set_xlabel('Baseline cost minus Riccati cost')
     axis.set_title('A   Held-out policy cost', loc='left', weight='bold')
     axis.grid(axis='x', color='#e0e3e5', lw=0.6)

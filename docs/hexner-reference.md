@@ -1,27 +1,11 @@
-# Scope of the reproduction
+# Homing game conventions
 
-The manifest records the original and current digests for 48 files. The package moved to `oslqg_bench.lq`. Checkpoints and the archived numerical results retain their original contents.
+Both players observe the state and all controls from completed steps. Only P1 knows the private goal. The signaling tree solves P1’s primal problem. During simultaneous play, the reference opponent averages its branch-conditioned Riccati replies over all nodes compatible with the public history. P2 can react to a revealing control on the next decision.
 
-The earlier extraction's `scripts/run_hexner_cases.py` was removed: it added noise to an already computed trajectory and did not reproduce the original experiment. The original notebook injects noise during each state transition and uses the disturbed state in subsequent feedback and re-solving. The standalone tests verify this behavior directly by executing the notebook's own function definitions.
+## Hexner accuracy
 
-## Historical extraction checks
+We use ten stages and compare P1’s most likely trajectory for each type with the continuous-time analytical paths. The fifth joint step ends at the analytical revelation time of 0.5 s. The arrays include positions, velocities, both players’ controls, posteriors, and analytical paths. [Measured trajectories](../results/simultaneous/hexner/raw_arrays.npz)
 
-- File and checkpoint hashes against the original checkout.
-- Original scalar-objective/gradient, rollout, and visualization tests.
-- Adjoint versus autograd gradients in the original implementation.
-- Actual disturbance propagation to subsequent positions and controls.
-- Identical disturbance sequences between paired re-solving and offline runs, and nine online solves per trajectory.
-- Exact agreement of trajectories, controls, and beliefs between independent original-checkout and standalone executions for Hexner and nominal landing.
-- A full fresh 1,600-pair noisy experiment and comparison with the archived notebook statistics. The final pass/fail evidence is `results/reproduction/verification.json`; runtime measurements are recorded separately from numerical agreement.
+## Disturbed homing
 
-The historical reproduction executed the original notebook cells verbatim. Current notebook rollouts choose P2’s control from completed public steps. It uses the trained checkpoints already selected by those notebooks, rather than retraining the models. Saved notebook outputs are historical evidence; fresh arrays, figures, CSV tables, and runtime records are under `results/reproduction/`.
-
-## Original experiment conventions
-
-1. The noisy table uses argmax actions, not randomized behavioral rollouts. Its pooled statistics weight all scenario/type pairs equally despite unequal type priors. This reproduces the original empirical table, not an independently certified equilibrium or a prior-weighted population estimate.
-2. The experiment uses velocity-noise standard deviation 0.5, hence variance 0.25. This resolves a standard-deviation/covariance ambiguity in the manuscript. The notebook title mentions observation noise, but the executed experiment has fully observed states and noise injected into P2's dynamics.
-3. Base running-cost matrices in the game constructors are multiplied by two when stored for the generic half-quadratic objective. The extraction retains this original convention.
-4. At `K=10`, the Hexner learned policy starts revealing during the interval `[0.4, 0.5]`; the notebook's discrete reference hardcodes `t_r=0.5` and uses `t_k <= t_r`, so its first revealing control is at `t=0.6`. The largest state difference, 1.0364, is P1's vertical velocity at `t=0.6`, when the reference velocity is still zero. The largest position difference is 0.2845. These are comparisons on the coarse time grid, not extraction errors: original and standalone trajectories agree exactly. A finer-grid convergence study has not been performed in this reproduction. The original notebook and checkpoint are retained unchanged.
-5. Original configuration convenience helpers are retained verbatim. `make_hexner_game_config` passes a `game_name` argument that the current `GameConfig` does not accept. The archived experiment notebooks and included training entry points construct `GameConfig` directly and do not call this helper. This unused source inconsistency has not been silently repaired in a purportedly identical copy.
-
-The environment pins a Matplotlib release supporting the original plotting API. A trailing space in the copied plotting source is also retained so its hash stays identical. These are source-preservation decisions, not numerical changes.
+P2 receives independent Gaussian velocity disturbances with standard deviation 0.5 in each planar coordinate per step. Both players observe the resulting state. Each fixed-tree and re-solving pair shares its initial condition, private goal, policy draws, and disturbance sequence. The comparison weights all eight scenario–type cells equally. Running costs use half-quadratic normalization. The planner includes the process-noise trace term and takes up to ten Adam steps at each re-solve. Nine subgame timings per episode exclude the initial solve shared by both policies.

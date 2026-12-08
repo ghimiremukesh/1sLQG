@@ -10,5 +10,6 @@ build/
 dist/
 results/*
 !results/reproduction/
+!results/simultaneous/
 
 .ruff_cache/

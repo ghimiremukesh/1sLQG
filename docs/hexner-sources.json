@@ -333,8 +333,8 @@
     {
       "source": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
       "destination": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
-      "sha256": "4569a3927a227307bd1125dab206103471d8ae098b03aeb7ef9bfcf87a368c86",
-      "bytes": 699276,
+      "sha256": "5f9a313632d4fcddba16c54366e22ed6df6931c5e4e1016e31831135356a247c",
+      "bytes": 699294,
       "original_sha256": "47f0657a032cf829144f7e8f2a8adab3a990e1f52ab24208709fcddda2a014c7"
     }
   ],

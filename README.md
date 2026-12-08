@@ -10,7 +10,7 @@ Hexner’s homing game provides an analytical accuracy check. Four additional ta
 
 ## Hidden-goal navigation
 
-Both players choose their controls simultaneously. P2 learns from P1’s first control after the first step. Against the two-step model-based opponent, tree Riccati attains lower mean cost than adapted CAMS-MPC in all five training seeds across 100 paired test scenarios per seed.
+Both players commit their controls simultaneously. Tree Riccati’s first control raises the posterior on the true goal above 99% across all 500 seed–scenario pairs. P2 can act on that signal on its second move. Against five fixed opponents, tree Riccati achieves lower worst-opponent cost than adapted CAMS-MPC in 5 of five training seeds. The mean paired difference is -0.0764 (95% seed-bootstrap interval -0.1195 to -0.0318).
 
 [Play as the uninformed agent](https://ghimiremukesh.github.io/1sLQG/) against tree Riccati or a trained baseline. Hold the arrow keys to steer in real time. Choose equal goal odds or either 75/25 prior. The opening layout gives you a head start to both landmarks.
 
@@ -20,7 +20,7 @@ Both players choose their controls simultaneously. P2 learns from P1’s first c
 
 The uninformed player (rust diamond) starts closer to **both** landmarks in these held-out episodes. On the left, P2 begins 0.54 units from the true goal and P1 begins 1.48 units away. On the right, those distances are 0.86 and 1.61. Gold marks the target for the viewer. [Compare all 18 prior, goal, and starting-layout cases](https://ghimiremukesh.github.io/1sLQG/replays.html)
 
-[Earlier navigation evaluation under primal timing](docs/results/navigation.md)
+[Navigation results, episode data and reproduction](docs/results/navigation.md)
 
 ## Train and evaluate a policy
 
