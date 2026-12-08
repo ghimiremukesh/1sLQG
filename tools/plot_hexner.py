@@ -25,16 +25,18 @@ def plot(archive, output):
         fig, axes = plt.subplots(1, 3, figsize=(7.05, 2.02), gridspec_kw={'width_ratios': [1.15, 1.15, 1]})
         fig.subplots_adjust(left=.073, right=.98, top=.85, bottom=.34, wspace=.50)
         t = data['time']
+        mark_at = data.get('analytical_indices_at_rollout_times')
         for ax, theta in zip(axes[:2], data['theta'], strict=True):
             prefix = f'type{theta}_'
             for label, style in STYLES.items():
                 for player, color in enumerate(COLORS, 1):
                     if label == 'analytical':
                         xy = data[f'{prefix}notebook_x{player}'][:, :2]
+                        ax.plot(*xy.T, color=color, markevery=mark_at, **style)
                     else:
                         start = (player - 1) * 4
                         xy = data[prefix + label + 'x_traj'][:, start:start+2]
-                    ax.plot(*xy.T, color=color, **style)
+                        ax.plot(*xy.T, color=color, **style)
             ax.plot(0, theta, '*', color=INK, markersize=7)
             ax.set(xlim=(-1.08, 1.08), xticks=[-1, 0, 1], xlabel='Horizontal position',
                    title=rf'Target $(0,{theta:+.0f})$')

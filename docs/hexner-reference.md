@@ -4,11 +4,11 @@ Both players observe the state and all controls from completed steps. Only P1 kn
 
 ## Hexner accuracy
 
-All paths use the adjoint checkpoint’s ten 0.1 s moves, the same constant-acceleration dynamics, zero initial velocities, starting positions (−1, 0) and (1, 0), and targets (0, ±1). In the complete-information game, each player tracks the true target from time zero with its discrete finite-horizon LQR gains. The cost separates across players, so these two tracking solutions give the complete-information equilibrium.
+All paths use the same one-second horizon, constant-acceleration dynamics, zero initial velocities, starting positions (−1, 0) and (1, 0), and targets (0, ±1). The learned policy and the complete-information game both use ten 0.1 s moves. In the complete-information game, each player tracks the true target from time zero with its discrete finite-horizon LQR gains.
 
-The analytical curves are `gt_discrete.x1_paths` and `gt_discrete.x2_paths` from the notebook’s discrete Riccati solution. With `t_k <= 0.5`, both players track the midpoint on the move starting at 0.5 s and first steer toward the true target at 0.6 s. In the learned rollout, P1’s control on the move starting at 0.5 s reveals the goal. P2 can first use it at 0.6 s.
+The analytical curves are `gt_discrete.x1_paths` and `gt_discrete.x2_paths` on the adjoint notebook’s original 100-step grid. Its `t_k <= 0.5` rule first steers both players toward the true target at 0.51 s. In simultaneous play, learned P1 signals on the move starting at 0.50 s and P2 can first use the signal at 0.60 s. We draw the full analytical paths and compare positions at the eleven timestamps shared by both grids.
 
-In `raw_arrays.npz`, each `type±1.0_` prefix identifies the true goal. `notebook_x1`, `notebook_x2`, `notebook_u1` and `notebook_u2` hold the analytical states and controls. `x_traj`, `u_traj`, `v_traj` and `belief_traj` hold the most likely learned path. `complete_` identifies the corresponding complete-information equilibrium. [Arrays](../results/simultaneous/hexner/raw_arrays.npz) · [Checkpoint and grid](../results/simultaneous/hexner/run.json)
+In `raw_arrays.npz`, each `type±1.0_` prefix identifies the true goal. `notebook_x1`, `notebook_x2`, `notebook_u1` and `notebook_u2` use `analytical_time` (101 states, 100 controls). `x_traj`, `u_traj`, `v_traj` and `belief_traj` hold the most likely learned path on `time` (11 states, 10 controls). The `complete_` arrays use the same ten moves. `analytical_indices_at_rollout_times` selects the reference positions used for the errors reported in the paper. [Arrays](../results/simultaneous/hexner/raw_arrays.npz) · [Checkpoint and grids](../results/simultaneous/hexner/run.json)
 
 ## Disturbed homing
 
