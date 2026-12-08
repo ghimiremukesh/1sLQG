@@ -10,9 +10,17 @@ Run Hexner once to check numerical accuracy. Train the five policies and two sig
 | `navigation`, `cartpole` | CPU workstation or Linux CPU nodes | Shard independent `(task, training seed)` jobs. Small trees and MLPs default to one Torch thread. |
 | `flight-bullet` | CPU nodes with PyBullet | One two-drone DIRECT simulation per process. Use the same planner device and thread count across methods. |
 | `manipulation` | CPU nodes with MuJoCo | Allocate independent cores for seeds. Reserve more elapsed time for scripted two-gripper resets. Cameras are disabled during training and timing. |
-| `flight-isaac` | Ubuntu x86-64 with an Isaac Sim 5.1-compatible NVIDIA RTX GPU | Use one process per GPU. Bind a job with `CUDA_VISIBLE_DEVICES`. Launch each command in the Isaac Python 3.11 environment. |
+| `flight-isaac` | Ubuntu x86-64 with an Isaac Sim 5.1-supported GPU with RT cores (e.g., RTX 4080) | Use one process per GPU. Bind a job with `CUDA_VISIBLE_DEVICES`. Launch each command in the Isaac Python 3.11 environment. |
 
-The release uses CPU policy inference even when PhysX runs on GPU. `--device cuda:0` is available for a separately labeled policy-compute condition. Run latency evaluations on an otherwise idle machine with one process. The CPU backend and simulator version are part of the evaluation metadata. A CPU machine can analyze the JSON files from every engine.
+An **A100 or H100** can train the PyTorch policies for navigation, CartPole, Bullet flight, and manipulation while the host CPU runs the simulator. Use the same `--device` choice for all methods in a timing comparison. `flight-isaac` starts Isaac Sim in the same process even when cameras are disabled. NVIDIA excludes the A100 and H100 from its supported Isaac Sim 5.1 hardware because they lack RT cores. [NVIDIA hardware requirements](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html)
+
+For an end-to-end check on an A100 or H100 node with CUDA-enabled PyTorch, run the following from the activated CPU-simulator environment.
+
+```bash
+python experiments/run.py --task flight-bullet --profile smoke --device cuda:0 --root runs/cuda-smoke
+```
+
+The runner defaults to CPU policy computation on all five environments. Run latency evaluations on an otherwise idle machine with one process. The CPU backend and simulator version are part of the evaluation metadata. A CPU machine can analyze the JSON files from every engine.
 
 ## 1. Installation and short checks
 
