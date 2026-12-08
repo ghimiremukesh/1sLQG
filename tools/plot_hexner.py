@@ -7,6 +7,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
+from hexner_reference import simultaneous_path
 
 
 COLORS = ('#166a79', '#a54825')
@@ -14,8 +15,8 @@ INK = '#29353b'
 STYLES = {
     'complete_': dict(linestyle=(0, (1, 2)), linewidth=1.7),
     '': dict(linestyle='-', linewidth=1.45),
-    'analytical': dict(linestyle='--', linewidth=.9, marker='o', markersize=2.7,
-                       markerfacecolor='white', markeredgewidth=.65),
+    'analytical': dict(linestyle='none', marker='o', markersize=3.2,
+                       markerfacecolor='none', markeredgewidth=.65),
 }
 
 
@@ -25,18 +26,25 @@ def plot(archive, output):
         fig, axes = plt.subplots(1, 3, figsize=(7.05, 2.02), gridspec_kw={'width_ratios': [1.15, 1.15, 1]})
         fig.subplots_adjust(left=.073, right=.98, top=.85, bottom=.34, wspace=.50)
         t = data['time']
-        mark_at = data.get('analytical_indices_at_rollout_times')
+        # The dynamics are exact between decisions under held acceleration.
+        fine_dt = (t[1] - t[0]) * np.arange(10)[None, :, None] / 10
         for ax, theta in zip(axes[:2], data['theta'], strict=True):
             prefix = f'type{theta}_'
+            # Older archives contain the notebook reference on a different grid.
+            if prefix + 'analytical_x_traj' in data:
+                analytical = {f: data[prefix + 'analytical_' + f] for f in ('x_traj', 'u_traj', 'v_traj')}
+            else:
+                analytical = simultaneous_path(t, data[prefix + 'x_traj'][0], theta, [[.05, .025], [.05, .1]])
             for label, style in STYLES.items():
+                paths = analytical if label == 'analytical' else {
+                    f: data[prefix + label + f] for f in ('x_traj', 'u_traj', 'v_traj')}
                 for player, color in enumerate(COLORS, 1):
-                    if label == 'analytical':
-                        xy = data[f'{prefix}notebook_x{player}'][:, :2]
-                        ax.plot(*xy.T, color=color, markevery=mark_at, **style)
-                    else:
-                        start = (player - 1) * 4
-                        xy = data[prefix + label + 'x_traj'][:, start:start+2]
-                        ax.plot(*xy.T, color=color, **style)
+                    start = (player - 1) * 4
+                    states = paths['x_traj'][:, start:start+4]
+                    acc = paths['u_traj' if player == 1 else 'v_traj']
+                    xy = states[:-1, None, :2] + fine_dt * states[:-1, None, 2:] + .5 * fine_dt**2 * acc[:, None]
+                    xy = np.vstack((xy.reshape(-1, 2), states[-1, :2]))
+                    ax.plot(*xy.T, color=color, markevery=10, **style)
             ax.plot(0, theta, '*', color=INK, markersize=7)
             ax.set(xlim=(-1.08, 1.08), xticks=[-1, 0, 1], xlabel='Horizontal position',
                    title=rf'Target $(0,{theta:+.0f})$')

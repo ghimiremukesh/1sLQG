@@ -35,6 +35,17 @@ def test_hexner_against_direct_control_solve(theta):
         shared = data['analytical_indices_at_rollout_times']
         np.testing.assert_array_equal(shared, np.arange(0, 101, 10))
         np.testing.assert_allclose(data['analytical_time'][shared], data['time'], atol=1e-7, rtol=0)
+        # Independently minimize the dense quadratic at each candidate release step.
+        candidates = []
+        for step in range(11):
+            *_, c1 = direct_solution([-1., 0.], [0., theta], [.05, .025], 10, step)
+            *_, c2 = direct_solution([1., 0.], [0., theta], [.05, .1], 10, min(step + 1, 10))
+            candidates.append(c1 - c2)
+        s = int(np.argmin(candidates))
+        report = json.loads(DATA.with_name('summary.json').read_text())
+        assert report['analytical_first_revealing_step'] == s == 5
+        assert report['analytical_first_p2_response_step'] == s + 1
+        metrics = report['by_goal'][str(theta)]
         for j, (initial, weights) in enumerate([([-1., 0.], [.05, .025]), ([1., 0.], [.05, .1])], 1):
             x_ref, a_ref, _ = direct_solution(initial, [0., theta], weights, steps=100, start_y=51)
             np.testing.assert_allclose(data[f'{prefix}notebook_x{j}'], x_ref, atol=2e-6, rtol=0)
@@ -44,9 +55,13 @@ def test_hexner_against_direct_control_solve(theta):
             np.testing.assert_allclose(data[prefix+'complete_x_traj'][:, start:start+4], x_full, atol=2e-6, rtol=0)
             field = 'u_traj' if j == 1 else 'v_traj'
             np.testing.assert_allclose(data[prefix+'complete_'+field], a_full, atol=2e-6, rtol=0)
-            delta = data[prefix+'x_traj'][:, start:start+2].astype(float) - data[f'{prefix}notebook_x{j}'][shared, :2]
-            metrics = json.loads(DATA.with_name('summary.json').read_text())['by_goal'][str(theta)]
+            ref, acc, _ = direct_solution(initial, [0., theta], weights, steps=10, start_y=s+j-1)
+            analytical = data[prefix+'analytical_x_traj'][:, start:start+4]
+            np.testing.assert_allclose(analytical, ref, rtol=0, atol=1e-7)
+            np.testing.assert_allclose(data[prefix+'analytical_'+field], acc, rtol=0, atol=1e-7)
+            delta = data[prefix+'x_traj'][:, start:start+2].astype(float) - analytical[:, :2]
             assert metrics[f'max_position_error_p{j}'] == pytest.approx(np.linalg.norm(delta, axis=1).max())
+            assert metrics[f'max_position_error_p{j}'] < 2e-5
         x = data[prefix + 'x_traj']
         a = np.column_stack((data[prefix+'u_traj'], data[prefix+'v_traj']))
         pos = x[:, [0, 1, 4, 5]]

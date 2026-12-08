@@ -1,6 +1,6 @@
 # Hexner and type-dependent homing
 
-Two planar vehicles move toward one of two equally likely targets. With complete information, both turn toward the true target on the first move. In the notebook’s 100-step analytical solution, both first steer toward it at 0.51 s. On the most likely learned path for each target, P1 turns at 0.50 s. P2 observes the signal at the end of that move and responds at 0.60 s. Across both targets, the maximum position differences at the eleven shared timestamps are 0.012 for P1 and 0.108 for P2. [Trajectories, controls, and beliefs](../results/simultaneous/hexner/raw_arrays.npz)
+Two planar vehicles move toward one of two equally likely targets. Both choose their accelerations every 0.1 s and observe each other's controls after the move. In the analytical solution, P1 first steers toward its private target at 0.50 s. P2 first responds at 0.60 s. The checkpoint recovers this timing on the most likely path for each target. Across both goals and all eleven timestamps, the largest position differences are below 0.000017 for P1 and 0.0000091 for P2. With complete information, both turn toward the true target on the first move. [Trajectories, controls, and beliefs](../results/simultaneous/hexner/raw_arrays.npz)
 
 ![Learned, analytical, and complete-information trajectories for both targets. P2’s probability of the upper target rises to one for the upper goal and falls to zero for the lower goal.](assets/hexner_discrete.png)
 
