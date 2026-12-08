@@ -1,4 +1,5 @@
 """Check the released ten-step trajectories by a direct terminal-position solve."""
+import json
 from pathlib import Path
 
 import numpy as np
@@ -31,26 +32,26 @@ def test_hexner_against_direct_control_solve(theta):
     with np.load(DATA) as data:
         prefix = f'type{theta}_'
         np.testing.assert_allclose(data['time'], np.arange(11) * .1)
-        # The uninformed player can use the goal one move after P1 separates.
-        # In the complete-information game both can use it on move zero.
-        costs = []
-        for switch in range(11):
-            _, _, j1 = direct_solution([-1., 0.], [0., theta], [.05, .025], switch)
-            _, _, j2 = direct_solution([1., 0.], [0., theta], [.05, .1], min(switch + 1, 10))
-            costs.append(j1 - j2)
-        np.testing.assert_allclose(data['switch_cost'], costs, atol=1e-7, rtol=0)
-        best = int(np.argmin(costs))
-        for label, k1, k2 in [('complete_', 0, 0), ('switch_', best, best + 1)]:
-            x1, u, _ = direct_solution([-1., 0.], [0., theta], [.05, .025], k1)
-            x2, v, _ = direct_solution([1., 0.], [0., theta], [.05, .1], k2)
-            for field, expected in [('x_traj', np.column_stack((x1, x2))), ('u_traj', u), ('v_traj', v)]:
-                np.testing.assert_allclose(data[prefix + label + field], expected, atol=2e-6, rtol=0)
+        for j, (initial, weights) in enumerate([([-1., 0.], [.05, .025]), ([1., 0.], [.05, .1])], 1):
+            # The notebook's `t_k <= tr` keeps both targets at the midpoint
+            # up to and including move 5. The public-goal game tracks it from move 0.
+            x_ref, a_ref, _ = direct_solution(initial, [0., theta], weights, start_y=6)
+            np.testing.assert_allclose(data[f'{prefix}notebook_x{j}'], x_ref, atol=2e-6, rtol=0)
+            np.testing.assert_allclose(data[f'{prefix}notebook_u{j}'], a_ref, atol=2e-6, rtol=0)
+            x_full, a_full, _ = direct_solution(initial, [0., theta], weights, start_y=0)
+            start = (j - 1) * 4
+            np.testing.assert_allclose(data[prefix+'complete_x_traj'][:, start:start+4], x_full, atol=2e-6, rtol=0)
+            field = 'u_traj' if j == 1 else 'v_traj'
+            np.testing.assert_allclose(data[prefix+'complete_'+field], a_full, atol=2e-6, rtol=0)
+            delta = data[prefix+'x_traj'][:, start:start+2].astype(float) - data[f'{prefix}notebook_x{j}'][:, :2]
+            metrics = json.loads(DATA.with_name('summary.json').read_text())['by_goal'][str(theta)]
+            assert metrics[f'max_position_error_p{j}'] == pytest.approx(np.linalg.norm(delta, axis=1).max())
         x = data[prefix + 'x_traj']
         a = np.column_stack((data[prefix+'u_traj'], data[prefix+'v_traj']))
         pos = x[:, [0, 1, 4, 5]]
         vel = x[:, [2, 3, 6, 7]]
         np.testing.assert_allclose(np.diff(pos, axis=0), .1 * vel[:-1] + .005 * a, atol=2e-7, rtol=0)
         np.testing.assert_allclose(np.diff(vel, axis=0), .1 * a, atol=2e-7, rtol=0)
-        np.testing.assert_array_equal(data[prefix+'v_traj'][:best+1], data[f'type{-theta}_v_traj'][:best+1])
-        np.testing.assert_array_equal(data[prefix+'belief_traj'][:best+1], data[f'type{-theta}_belief_traj'][:best+1])
-        assert data[prefix+'belief_traj'][best+1, int(theta > 0)] > .99
+        np.testing.assert_array_equal(data[prefix+'v_traj'][:6], data[f'type{-theta}_v_traj'][:6])
+        np.testing.assert_array_equal(data[prefix+'belief_traj'][:6], data[f'type{-theta}_belief_traj'][:6])
+        assert data[prefix+'belief_traj'][6, int(theta > 0)] > .99
