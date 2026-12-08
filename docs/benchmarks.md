@@ -1,6 +1,6 @@
 # Simulator benchmarks
 
-P1 minimizes the episode cost and privately observes the payoff type. P2 knows the prior and the public state, observes P1’s current command, and responds. The simulator then advances. The private target and the type-dependent reward are excluded from P2’s inputs.
+P1 minimizes the episode cost and privately observes the payoff type. Both players choose their controls from the public state and the history of completed steps. The simulator applies the controls together and publishes them for the next decision. P2 starts from the prior. Its first opportunity to act on information in P1’s first control is the second decision.
 
 | Task ID | Native environment and adaptation | Decisions | Hardware |
 | --- | --- | --- | --- |
@@ -72,6 +72,8 @@ python -m oslqg_bench replay runs/cart-eval.json --output runs/cart-eval.gif
 ```
 
 A checkpoint contains network and optimizer states, completed updates, losses, hyperparameters, offline training time, and machine information. Add `--resume` to the original training command and increase `--updates` to continue. Each completed update writes an atomic checkpoint. Give concurrent jobs distinct output paths. Evaluation uses a common pool of passive, uniform-random and two-step bounded-response opponents. Each supplied `--opponent-checkpoint` adds a frozen PPO or recurrent maximizer. The checkpoint contents are hashed in the evaluation file.
+
+The two-step opponent forecasts that P1 will repeat its last observed control, using zero on the first decision. The planners still solve the finite-step primal problem to obtain P1’s strategy. Archived navigation scores used primal timing during play as well. Those runs and their original opponent interface are reproducible at [the measured revision](https://github.com/ghimiremukesh/1sLQG/tree/7766d3e2e75c28d1690eb3a39d1578553aabf02f). Existing P1 checkpoints can play the simultaneous game. PPO opponents for that game are trained on the public history available before each joint step.
 
 Evaluation records every scenario seed, type, prior, cost, termination, physical measurements, and synchronized P1 decision time. `--trace` additionally stores the first public trajectory for each opponent. `plot` uses those recorded values. `replay` reapplies the recorded commands, checks the trajectory against the trace, and writes a spectator GIF. The navigation view draws the native world coordinates. Both flight engines use the same camera framing. Replay has its own process and does not enter policy timing.
 

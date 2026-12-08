@@ -4,7 +4,7 @@ The manifest records the original and current digests for 48 files. The package 
 
 The earlier extraction's `scripts/run_hexner_cases.py` was removed: it added noise to an already computed trajectory and did not reproduce the original experiment. The original notebook injects noise during each state transition and uses the disturbed state in subsequent feedback and re-solving. The standalone tests verify this behavior directly by executing the notebook's own function definitions.
 
-## What was checked
+## Historical extraction checks
 
 - File and checkpoint hashes against the original checkout.
 - Original scalar-objective/gradient, rollout, and visualization tests.
@@ -14,7 +14,7 @@ The earlier extraction's `scripts/run_hexner_cases.py` was removed: it added noi
 - Exact agreement of trajectories, controls, and beliefs between independent original-checkout and standalone executions for Hexner and nominal landing.
 - A full fresh 1,600-pair noisy experiment and comparison with the archived notebook statistics. The final pass/fail evidence is `results/reproduction/verification.json`; runtime measurements are recorded separately from numerical agreement.
 
-Reproduction executes original notebook code cells verbatim. It uses the trained checkpoints already selected by those notebooks, rather than retraining the models. Saved notebook outputs are historical evidence; fresh arrays, figures, CSV tables, and runtime records are under `results/reproduction/`.
+The historical reproduction executed the original notebook cells verbatim. Current notebook rollouts choose P2’s control from completed public steps. It uses the trained checkpoints already selected by those notebooks, rather than retraining the models. Saved notebook outputs are historical evidence; fresh arrays, figures, CSV tables, and runtime records are under `results/reproduction/`.
 
 ## Original experiment conventions
 

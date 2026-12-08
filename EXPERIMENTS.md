@@ -103,15 +103,15 @@ Immediate revelation fixes the root type-to-branch map to the identity. Its firs
 
 ## 4. Aggregate and inspect
 
-Copy `runs/suite/paper/flight-isaac/` from the RTX machine alongside the four CPU task directories. The following example uses a 50 ms decision budget and an absolute cost tolerance of 0.01. Set the values chosen before test evaluation. Use a separate per-task report for task-specific tolerances.
+Copy `runs/simultaneous/paper/flight-isaac/` from the RTX machine alongside the four CPU task directories. The following example uses a 50 ms decision budget and an absolute cost tolerance of 0.01. Set the values chosen before test evaluation. Use a separate per-task report for task-specific tolerances.
 
 ```bash
-python -m oslqg_bench summarize runs/suite/paper/*/seed-*/test/*.json \
-    --budget-ms 50 --cost-tolerance 0.01 --output runs/suite/paper/scores.json
-python -m oslqg_bench summarize runs/suite/paper/*/seed-*/fixed/*.json \
-    --budget-ms 50 --cost-tolerance 0.01 --output runs/suite/paper/fixed-scores.json
-python -m oslqg_bench plot runs/suite/paper/navigation/seed-0/test/riccati.json --output runs/navigation.png
-python -m oslqg_bench replay runs/suite/paper/manipulation/seed-0/test/riccati.json --output runs/grasp.gif
+python -m oslqg_bench summarize runs/simultaneous/paper/*/seed-*/test/*.json \
+    --budget-ms 50 --cost-tolerance 0.01 --output runs/simultaneous/paper/scores.json
+python -m oslqg_bench summarize runs/simultaneous/paper/*/seed-*/fixed/*.json \
+    --budget-ms 50 --cost-tolerance 0.01 --output runs/simultaneous/paper/fixed-scores.json
+python -m oslqg_bench plot runs/simultaneous/paper/navigation/seed-0/test/riccati.json --output runs/navigation.png
+python -m oslqg_bench replay runs/simultaneous/paper/manipulation/seed-0/test/riccati.json --output runs/grasp.gif
 ```
 
 - **Policy quality.** Each training seed contributes its largest opponent-specific mean cost. The report preserves every opponent mean and aggregates across training seeds. The 95% interval resamples training seeds 4,000 times. A single-seed run has no interval.

@@ -193,8 +193,8 @@
     {
       "source": "tree/rollout.py",
       "destination": "oslqg_bench/lq/tree/rollout.py",
-      "sha256": "4e3d921250667549cbd2a27261f850fa8ac2ca92311c790a1c97b2eae087c925",
-      "bytes": 8001,
+      "sha256": "a214808ce6729913e6833228a99ec37429c2a0332c43b41a783f583547bf0e6c",
+      "bytes": 7144,
       "original_sha256": "5897a39e2b0754c1b406a04626ac8c3fd35866b3d0a0390bf6dcdbadd223f92f"
     },
     {
@@ -326,15 +326,15 @@
     {
       "source": "notebooks/rollout_cases_hexner_mod_amortized.ipynb",
       "destination": "notebooks/rollout_cases_hexner_mod_amortized.ipynb",
-      "sha256": "b6539e880a10501dc91c8b6b7db1011b2bd31565a6d957b8199b8f01832b0dfe",
-      "bytes": 278041,
+      "sha256": "bff3d227f4b0bcdb4343579903606271741d1c9890c1a10ab8de52626cffa6cd",
+      "bytes": 277144,
       "original_sha256": "afec5ff00544449fef1369bbc2def137f8362844586f7e0aa9b061dd1afc6a86"
     },
     {
       "source": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
       "destination": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
-      "sha256": "29e34b7a91228da26fe04f3a02ce33997b66f361b074a12441e69b9c66ebd0d5",
-      "bytes": 701575,
+      "sha256": "4569a3927a227307bd1125dab206103471d8ae098b03aeb7ef9bfcf87a368c86",
+      "bytes": 699276,
       "original_sha256": "47f0657a032cf829144f7e8f2a8adab3a990e1f52ab24208709fcddda2a014c7"
     }
   ],

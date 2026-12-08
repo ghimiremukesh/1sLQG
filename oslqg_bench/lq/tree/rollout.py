@@ -41,6 +41,43 @@ class RolloutResult:
     proto_indices: torch.LongTensor
 
 
+class PublicTreeHistory:
+    """Pool tree nodes consistent with the controls P2 has actually observed."""
+
+    def __init__(self, tree: BeliefTree):
+        prior = tree.beliefs[0][0]
+        self.tree = tree
+        self.nodes = torch.zeros(1, dtype=torch.long, device=prior.device)
+        self.weights = prior.new_ones(1)
+
+    def controls(self, k, state, solution, action_space=None):
+        """Compute a public P2 control before selecting P1's private branch.
+
+        This benchmark opponent averages the primal branch replies using
+        their predictive probabilities. It is a feasible simultaneous policy.
+        """
+        nodes = self.nodes
+        self.mass = self.weights[:, None] * self.tree.lambda_edge[k][nodes]
+        self.commands = solution.K_u[k][nodes] @ state + solution.kappa_u[k][nodes]
+        replies = solution.K_v[k][nodes] @ state + solution.kappa_v[k][nodes]
+        if action_space is not None:
+            self.commands = action_space.clip_u(self.commands)
+            replies = action_space.clip_v(replies)
+        return (self.mass[..., None] * replies).sum(dim=(0, 1)) / self.mass.sum()
+
+    def observe(self, k, node, action):
+        """Publish the executed control, marginalizing coincident branches."""
+        actual = (self.nodes == node).nonzero().item()
+        command = self.commands[actual, action]
+        matches = (self.commands == command).all(dim=-1) & (self.mass > 0)
+        parent, branch = matches.nonzero(as_tuple=True)
+        self.weights = self.mass[parent, branch]
+        self.weights = self.weights / self.weights.sum()
+        self.nodes = self.nodes[parent] * self.tree.I + branch
+        belief = self.weights @ self.tree.beliefs[k + 1][self.nodes]
+        return command, belief
+
+
 def rollout_trajectory(
     game: BaseLQGame,
     indexer: FullIaryTreeIndexer,
@@ -112,9 +149,6 @@ def rollout_trajectory(
             f"({K}, {max_nodes}, {I}, {I}), got {tuple(alpha.shape)}"
         )
 
-    if generator is None:
-        generator = torch.Generator(device=device)
-
     x_traj = torch.empty(K + 1, dx, device=device, dtype=dtype)
     u_traj = torch.empty(K, du, device=device, dtype=dtype)
     v_traj = torch.empty(K, dv, device=device, dtype=dtype)
@@ -126,6 +160,7 @@ def rollout_trajectory(
     node_idx = 0  # root at depth 0
     belief = belief_tree.beliefs[0][node_idx]
 
+    public = PublicTreeHistory(belief_tree)
     x_traj[0] = x
     belief_traj[0] = belief
 
@@ -137,12 +172,13 @@ def rollout_trajectory(
                 f"(num_nodes_k={num_nodes_k})"
             )
 
+        v = public.controls(k, x, riccati_sol, action_space)
+
         # P1 prototype selection for this type
         alpha_row = alpha[k, node_idx, type_index]  # (I,)
         if sample_actions:
             # Sample according to α_{k,ω,type}^a
-            dist = torch.distributions.Categorical(probs=alpha_row)
-            a = dist.sample()
+            a = torch.multinomial(alpha_row, 1, generator=generator).squeeze(0)
         else:
             # Deterministic choice: argmax over prototypes
             a = torch.argmax(alpha_row)
@@ -150,52 +186,7 @@ def rollout_trajectory(
         a_int = int(a.item())
         proto_indices[k] = a
 
-        # ----------------------------------------------------------------
-        # Control computation with correct timing for belief revelation
-        # ----------------------------------------------------------------
-        # The feedback gain K_u is the same for all actions (since P and R
-        # are type-independent), so we can use the action-specific one.
-        K_u_edge = riccati_sol.K_u[k][node_idx, a_int]        # (du, dx)
-        K_v_edge = riccati_sol.K_v[k][node_idx, a_int]        # (dv, dx)
-        
-        kappa_u_edge = riccati_sol.kappa_u[k][node_idx, a_int]    # (du,)
-        kappa_v_edge = riccati_sol.kappa_v[k][node_idx, a_int]    # (dv,)
-        u = K_u_edge @ x + kappa_u_edge
-        v = K_v_edge @ x + kappa_v_edge
-
-        ## UPDATE: Aggregation is FUNDAMENTALLY WRONG!! CHECK GT WITH CONT. GAME
-        # IMPORTANT: We must AGGREGATE the feedforward terms (kappa_u, kappa_v)
-        # over actions using lambda_edge (edge probabilities from prior belief).
-        #
-        # PREVIOUS CODE IMPLEMENTS PRIMAL GAME
-        #   kappa_u_edge = riccati_sol.kappa_u[k][node_idx, a_int]
-        #   u = K_u_edge @ x + kappa_u_edge
-        #
-        # This used the action-specific kappa_u, which is computed from the
-        # child's value function at depth k+1. The child's value incorporates
-        # the POSTERIOR belief (after the action is observed), so the control
-        # at step k was using revealed information one time step too early.
-        #
-        # For example, with reveal at k=5:
-        #   - Belief at k=5 is [0.5, 0.5] (prior, not yet revealed)
-        #   - Belief at k=6 is [1, 0] (posterior, revealed)
-        #   - OLD: Control at k=5 used kappa_u from child with belief [1,0] → WRONG
-        #   - NEW: Control at k=5 uses aggregated kappa_u from prior [0.5,0.5] → CORRECT
-        #
-        # The "fix": We can project this to make it non-anticipative: aggregate kappa_u over actions weighted by lambda_edge,
-        # which are the edge probabilities computed from the PRIOR belief.
-        # lam_edge = belief_tree.lambda_edge[k][node_idx]       # (I,)
-        # kappa_u_all = riccati_sol.kappa_u[k][node_idx]        # (I, du)
-        # kappa_v_all = riccati_sol.kappa_v[k][node_idx]        # (I, dv)
-        # kappa_u_agg = torch.einsum('a, ad -> d', lam_edge, kappa_u_all)  # (du,)
-        # kappa_v_agg = torch.einsum('a, ad -> d', lam_edge, kappa_v_all)  # (dv,)
-
-        # u = K_u_edge @ x + kappa_u_agg
-        # v = K_v_edge @ x + kappa_v_agg
-
-        if action_space is not None:
-            u = action_space.clip_u(u)
-            v = action_space.clip_v(v)
+        u, belief = public.observe(k, node_idx, a_int)
 
         u_traj[k] = u
         v_traj[k] = v
@@ -204,9 +195,8 @@ def rollout_trajectory(
         x = game.step_dynamics(x, u, v)
         x_traj[k + 1] = x
 
-        # Belief update follows the precomputed belief tree
+        # P1 retains its private branch. P2 observes the applied control.
         child_idx = indexer.child_index(k, node_idx, a_int)
-        belief = belief_tree.beliefs[k + 1][child_idx]
         belief_traj[k + 1] = belief
 
         # Move to next node

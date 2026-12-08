@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", choices=TASKS, required=True)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--root", type=Path, default=Path("runs/suite"))
+    parser.add_argument("--root", type=Path, default=Path("runs/simultaneous"))
     parser.add_argument("--profile", choices=("smoke", "paper"), default="smoke")
     parser.add_argument(
         "--phase",
@@ -81,6 +81,7 @@ def main():
                 for m, p in zip(("ppo", "recurrent"), opponents)
             }
             checks = [
+                doc.get("timing") == "simultaneous",
                 doc["checkpoint"] == digest(ckpt),
                 doc["mode"] == mode,
                 doc["online"] == online,

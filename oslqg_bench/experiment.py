@@ -105,7 +105,9 @@ def build(cfg, device):
     task = make_task(cfg["task"])
     method = cfg["method"]
     if method in ("ppo", "recurrent"):
-        return Learners(task, method, cfg["width"], device)
+        return Learners(
+            task, method, cfg["width"], device, legacy_p2=cfg.get("timing", "primal") == "primal"
+        )
     return TreePlanner(task, method, cfg["depth"], cfg["width"], device, cfg["inner"])
 
 
@@ -153,6 +155,8 @@ def train(args):
         )
     }
     cfg["steps"] = steps
+    if args.method in ("ppo", "recurrent"):
+        cfg["timing"] = "simultaneous"
     output = Path(args.output)
     torch.manual_seed(args.seed)
     model = build(cfg, args.device)
@@ -289,6 +293,8 @@ def evaluate(args):
             or label in opponents
         ):
             raise ValueError(f"Incompatible or duplicate opponent {path}")
+        if learner.p2.legacy_p2:
+            raise ValueError(f"{path} was trained with primal timing. Supply a simultaneous-move P2 checkpoint.")
         opponents[label] = learner.eval().p2
         ids[label] = checkpoint_id(path)
     machine = hardware(args.device, task.name)
@@ -327,6 +333,7 @@ def evaluate(args):
             {
                 "format": FORMAT,
                 "config": cfg,
+                "timing": "simultaneous",
                 "checkpoint": checkpoint_id(args.checkpoint),
                 "updates": len(ck["updates"]),
                 "train_seconds": ck["train_seconds"],

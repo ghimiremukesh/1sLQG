@@ -1,4 +1,4 @@
-"""Execute original notebook cells unchanged and export fresh numerical evidence.
+"""Execute the homing notebooks and export their numerical evidence.
 
 No solver or rollout functions are reimplemented here. --original selects the
 parent checkout for an independent comparison; the default uses only this repo.
@@ -46,10 +46,10 @@ def plain(value):
     return value
 
 
-def save_evidence(ns, case, out):
+def save_evidence(ns, case, out, timing):
     import numpy as np
     import pandas as pd
-    summary = {'case': case, 'evidence': 'fresh_execution_of_original_notebook_cells'}
+    summary = {'case': case, 'timing': timing, 'evidence': 'fresh_notebook_execution'}
     for key, val in ns.items():
         if isinstance(val, pd.DataFrame):
             val.to_csv(out / (key + '.csv'), index=False)
@@ -93,14 +93,24 @@ def save_evidence(ns, case, out):
         summary['root_value'] = float(ns['loss'].detach())
         summary['continuous_reveal_time'] = float(ns['gt_hexner'].tr)
         errors = {}
-        for typ, ro in ns['learned_rollouts'].items():
+        realized_costs = {}
+        for index, (typ, ro) in enumerate(ns['learned_rollouts'].items()):
             for field in ('x_traj', 'u_traj', 'v_traj', 'belief_traj'):
                 arrays[f'type{typ}_{field}'] = np.asarray(plain(getattr(ro, field)))
+            analytical = ns['gt_hexner']
+            arrays[f'type{typ}_analytic_x1'] = np.asarray(plain(analytical.x1_paths[typ]))
+            arrays[f'type{typ}_analytic_x2'] = np.asarray(plain(analytical.x2_paths[typ]))
+            game = ns['game']
+            running = ((ro.u_traj @ game.R[index]) * ro.u_traj).sum()
+            running -= ((ro.v_traj @ game.S[index]) * ro.v_traj).sum()
+            realized_costs[str(typ)] = float(game.terminal_cost_type(index, ro.x_traj[-1])
+                                            + 0.5 * game.cfg.tau * running)
             gt = ns['gt_discrete']
             x = ro.x_traj.detach().cpu().numpy()
             truth = np.concatenate([plain(gt.x1_paths[typ]), plain(gt.x2_paths[typ])], axis=-1)
             errors[str(typ)] = float(np.max(np.abs(x - truth)))
         summary['max_state_error_vs_notebook_discrete_reference'] = errors
+        summary['representative_path_cost'] = realized_costs
     if arrays:
         np.savez_compressed(out / 'raw_arrays.npz', **arrays)
     (out / 'summary.json').write_text(json.dumps(plain(summary), indent=2) + '\n')
@@ -139,7 +149,8 @@ def main():
         selected = list(range(1, 12))
     path = source / 'notebooks' / notebook
     data = json.loads(path.read_text())
-    run = {'case': args.case, 'notebook': notebook, 'cells': selected,
+    timing = 'original_checkout' if args.original else 'simultaneous'
+    run = {'case': args.case, 'timing': timing, 'notebook': notebook, 'cells': selected,
            'notebook_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
            'package_path': package.__file__, 'original_checkout': bool(args.original),
            'python': sys.version, 'platform': platform.platform(), 'threads': torch.get_num_threads(),
@@ -163,11 +174,11 @@ def main():
         run['elapsed_seconds'] = time.perf_counter() - start
         (out / 'run.json').write_text(json.dumps(run, indent=2) + '\n')
         if (args.case == 'noise' and index in (7, 10)) or (args.case == 'nominal' and index == 7):
-            save_evidence(ns, args.case, out)
+            save_evidence(ns, args.case, out, timing)
         for j, number in enumerate(plt.get_fignums()):
             plt.figure(number).savefig(out / f'cell_{index:02d}_figure_{j}.png', dpi=140, bbox_inches='tight')
         plt.close('all')
-    summary = save_evidence(ns, args.case, out)
+    summary = save_evidence(ns, args.case, out, timing)
     run['finished'] = True
     run['elapsed_seconds'] = time.perf_counter() - start
     (out / 'run.json').write_text(json.dumps(run, indent=2) + '\n')

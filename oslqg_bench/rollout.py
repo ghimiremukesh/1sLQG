@@ -1,4 +1,4 @@
-"""Sequential public-action protocol used during training and held-out evaluation."""
+"""Simultaneous moves with both controls observed after the joint step."""
 
 from time import perf_counter_ns
 
@@ -96,6 +96,17 @@ def rollout(
     device = next(model.parameters()).device
     for k in range(steps):
         remaining = (steps - k) / steps
+        # Both policies act from the same public history. Commit P2's control
+        # before sampling P1 so this step's command and posterior cannot leak.
+        if isinstance(opponent, str):
+            v = public_reply(task, opponent, state, prior, previous[:task.nu], rng_p2)
+        else:
+            x2 = opponent.features(
+                state, previous, remaining, initial if opponent.recurrent else prior
+            )
+            v, h2, record = opponent.act(x2, h2, 0, rng_p2)
+            if collect:
+                rec2.append(record)
         if device.type == "cuda":
             torch.cuda.synchronize(device)
         start = perf_counter_ns()
@@ -135,19 +146,6 @@ def rollout(
         if device.type == "cuda":
             torch.cuda.synchronize(device)
         lats.append((perf_counter_ns() - start) * 1e-6)
-        if isinstance(opponent, str):
-            v = public_reply(task, opponent, state, posterior, u, rng_p2)
-        else:
-            x2 = opponent.features(
-                state,
-                previous,
-                remaining,
-                initial if opponent.recurrent else posterior,
-                u,
-            )
-            v, h2, record = opponent.act(x2, h2, 0, rng_p2)
-            if collect:
-                rec2.append(record)
         applied_v = (
             np.clip(v + noise_rng.normal(0, actuator_noise, size=task.nu), -1, 1)
             if actuator_noise

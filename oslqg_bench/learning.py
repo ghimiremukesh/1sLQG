@@ -1,4 +1,4 @@
-"""Alternating PPO with type-aware P1 and a public, action-conditioned P2."""
+"""Alternating PPO with type-aware P1 and public-history P2 policies."""
 
 import math
 import numpy as np
@@ -8,13 +8,14 @@ from .planners import update_belief
 
 
 class ActorCritic(nn.Module):
-    def __init__(self, nx, nu, role, width, recurrent):
+    def __init__(self, nx, nu, role, width, recurrent, legacy_p2=False):
         super().__init__()
         self.role = role
         self.width = width
         self.recurrent = recurrent
-        # Public state, previous controls, remaining fraction, and (for P2) the current P1 control.
-        inputs = nx + 2 * nu + 1 + (nu if role == 2 else 0) + 2
+        self.legacy_p2 = role == 2 and legacy_p2
+        # Preserve the shape of archived P2 weights when loading an old P1.
+        inputs = nx + 2 * nu + 1 + 2 + (nu if self.legacy_p2 else 0)
         self.encoder = nn.Sequential(nn.Linear(inputs, width), nn.Tanh())
         self.memory = nn.GRUCell(width, width) if recurrent else None
         hidden = width + (2 if role == 1 else 0)
@@ -23,11 +24,10 @@ class ActorCritic(nn.Module):
         self.value = nn.Linear(width, 1)
         self.log_std = nn.Parameter(torch.full((nu,), -0.6))
 
-    def features(self, state, previous, remaining, belief, u=None):
-        values = [state, previous, np.atleast_1d(remaining)]
-        if self.role == 2:
-            values.append(u)
-        values.append(belief)
+    def features(self, state, previous, remaining, belief):
+        if self.legacy_p2:
+            raise ValueError("This P2 checkpoint used primal timing. Train a simultaneous-move opponent.")
+        values = [state, previous, np.atleast_1d(remaining), belief]
         return np.concatenate(values).astype(np.float32)
 
     def forward(self, inputs, old_h, kind):
@@ -81,10 +81,10 @@ class ActorCritic(nn.Module):
 
 
 class Learners(nn.Module):
-    def __init__(self, task, method, width, device):
+    def __init__(self, task, method, width, device, legacy_p2=False):
         super().__init__()
         self.p1 = ActorCritic(task.nx, task.nu, 1, width, method == "recurrent")
-        self.p2 = ActorCritic(task.nx, task.nu, 2, width, method == "recurrent")
+        self.p2 = ActorCritic(task.nx, task.nu, 2, width, method == "recurrent", legacy_p2)
         self.to(device)
 
 
