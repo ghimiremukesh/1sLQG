@@ -130,6 +130,9 @@
             <div>
               <span>Prior on left goal</span><strong id="prior">—</strong>
             </div>
+            <div>
+              <span>Starting layout</span><strong id="layout-name">—</strong>
+            </div>
           </div>
           <details class="belief">
             <summary>Show public belief</summary>
@@ -200,9 +203,16 @@
           <option value="0.5" selected>50%</option>
           <option value="0.75">75%</option>
         </select>
+        <label for="layout">Starting positions</label>
+        <select id="layout">
+          <option value="p2" selected>You start closer to both goals</option>
+          <option value="split">One player near each goal</option>
+          <option value="p1">P1 starts closer to both goals</option>
+          <option value="random">Unrestricted benchmark draw</option>
+        </select>
         <p>
           Each round draws new starting positions and a private goal from the
-          selected prior.
+          selected prior, independently of the layout.
         </p>
         <button class="primary" type="submit">
           Start round <span aria-hidden="true">→</span>

@@ -238,7 +238,20 @@ function aim(x, y) {
 }
 function start() {
   modelName = el("opponent").value;
-  game = newGame(policies[modelName], manifest, Number(el("initial").value));
+  const layout = el("layout").value;
+  const descriptions = {
+    p2: "You closer to both",
+    p1: "P1 closer to both",
+    split: "One goal each",
+    random: "Unrestricted",
+  };
+  el("layout-name").textContent = descriptions[layout];
+  game = newGame(
+    policies[modelName],
+    manifest,
+    Number(el("initial").value),
+    layout,
+  );
   frame = game.view();
   aim(0, 0);
   refresh();

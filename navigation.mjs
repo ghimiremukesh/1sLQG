@@ -177,10 +177,32 @@ function gaussianPair(rng) {
   return [r * Math.cos(theta), r * Math.sin(theta)];
 }
 
-export function newGame(model, manifest, leftPrior, random = Math.random) {
-  const goal = random() < leftPrior ? 0 : 1;
+export function sampleStart(layout, targets, random) {
   const coord = () => 2 * random() - 1;
-  let state = [coord(), coord(), 0, 0, coord(), coord(), 0, 0];
+  // Condition only on the two public landmarks. Neither the private type nor
+  // its draw is an input to the layout sampler.
+  while (true) {
+    const state = [coord(), coord(), 0, 0, coord(), coord(), 0, 0];
+    if (layout === "random") return state;
+    const [[a, b], [c, d]] = targets.map((target) => distances(state, target));
+    if (layout === "p2" && Math.min(a - b, c - d) >= 0.35) return state;
+    if (layout === "p1" && Math.min(b - a, d - c) >= 0.35) return state;
+    if (layout === "split" && (Math.max(a, d) < 0.45 || Math.max(b, c) < 0.45))
+      return state;
+    if (!["p1", "p2", "split"].includes(layout))
+      throw new Error("Unknown starting layout");
+  }
+}
+
+export function newGame(
+  model,
+  manifest,
+  leftPrior,
+  layout = "random",
+  random = Math.random,
+) {
+  let state = sampleStart(layout, manifest.targets, random);
+  const goal = random() < leftPrior ? 0 : 1;
   const initial = [leftPrior, 1 - leftPrior],
     history = [state];
   let belief = initial,
