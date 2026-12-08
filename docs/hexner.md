@@ -8,6 +8,14 @@ Hexner’s game gives an analytical reference for when an informed player reveal
 | Type-dependent homing with full state feedback | `rollout_cases_hexner_mod_amortized.ipynb` | [Trajectories and beliefs](../results/simultaneous/nominal/raw_arrays.npz) |
 | Re-solving with velocity disturbances | `noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb` | Paired policy costs and solve times |
 
+## Disturbed homing
+
+Across 1,600 paired trials, the mean change in P1 cost for re-solving relative to fixed-tree feedback is +0.38119 (95% interval 0.32746 to 0.43676). At the offset start with a 10/90 prior, re-solving raises the rarer type’s mean cost by 2.902. P2 applies the same public averaging rule to the active signaling tree in each execution. A subgame solve averages 68.43 ms on an Apple M2 Pro with eight single-threaded jobs. The bootstrap keeps shared random draws together and preserves the eight scenario–type counts. [Results by scenario and type](../results/simultaneous/disturbed-homing/summary.json) · [Trajectories, controls and costs](../results/simultaneous/disturbed-homing/raw_arrays.npz)
+
+```bash
+uv run python tools/summarize_homing.py results/simultaneous/disturbed-homing/raw_arrays.npz
+```
+
 ## Reproduce the experiments
 
 Run from the repository root. Each command loads the supplied checkpoint and writes arrays, figures, settings, and summary statistics to a fresh directory.

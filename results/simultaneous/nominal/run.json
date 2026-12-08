@@ -1,0 +1,26 @@
+{
+  "case": "nominal",
+  "timing": "simultaneous",
+  "notebook": "rollout_cases_hexner_mod_amortized.ipynb",
+  "notebook_sha256": "bff3d227f4b0bcdb4343579903606271741d1c9890c1a10ab8de52626cffa6cd",
+  "versions": {
+    "torch": "2.9.1",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "scipy": "1.14.1",
+    "matplotlib": "3.8.4"
+  },
+  "threads": 1,
+  "trials_override": null,
+  "completed_cells": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ]
+}

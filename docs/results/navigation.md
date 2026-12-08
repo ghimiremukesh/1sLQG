@@ -22,8 +22,27 @@ Across 500 initial state and training-seed pairs, every realized first control a
 
 In the four-decision comparison, the paired cost change for re-solving versus retaining the initial tree is -0.000062 (95% interval -0.000155 to 0.000031). Both policies face the same disturbances.
 
-Seventeen thousand five hundred test episodes, 5,250 validation episodes and 5,000 four-decision feedback episodes make up the primary evaluation.
+17,500 test episodes, 5,250 validation episodes and 5,000 four-decision feedback episodes make up the primary evaluation.
 Across all 500 seed–scenario pairs, the minimum first-branch action separation after clipping is 0.028 in normalized units. The command encoder changes zero first actions.
+
+## Learning curves
+
+A checkpoint meets the target if its worst-opponent validation cost is within 0.01 above the final Riccati policy from the same seed. Each checkpoint uses the same 30 scenarios per opponent.
+
+| Updates | Tree Riccati | CAMS-MPC (adapted) | Numerical saddle solver | Public-belief PPO | Recurrent adversarial RL |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | -0.0420 | 2.3723 | -0.0422 | 2.1939 | 2.3025 |
+| 1 | -0.0429 | 2.1939 | -0.0431 | 2.1627 | 2.1323 |
+| 5 | -0.0484 | 1.7523 | -0.0485 | 1.9696 | 2.1355 |
+| 10 | -0.0611 | 1.3976 | -0.0613 | 1.9674 | 2.1978 |
+| 25 | -0.0671 | 0.8024 | -0.0674 | 1.5773 | 1.7898 |
+| 50 | -0.0719 | 0.7007 | -0.0721 | 0.9014 | 1.2057 |
+| 100 | -0.0729 | 0.6258 | -0.0730 | 0.3157 | 3.4190 |
+| 300 | -0.0728 | 0.0068 | -0.0729 | 0.0212 | 0.2970 |
+| 600 | — | 0.0132 | — | — | — |
+| 1500 | — | 0.0374 | — | -0.0615 | 2.2721 |
+
+With eight online refinements, one CAMS-MPC seed meets the validation target at 300 updates and none meet it at 1,500. With 32 refinements at 300 updates, one seed meets the cost target and all five exceed 50 ms. The numerical summary includes per-seed crossings, control errors, and sensitivity to the tolerance.
 
 Tree Riccati has lower held-out worst-opponent cost than both PPO baselines in every training seed. The mean Riccati-minus-public-belief-PPO difference is -0.02111. Recurrent PPO varies substantially across seeds (worst-opponent costs 0.24 to 9.00). Immediate revelation achieves a marginally lower worst-opponent cost in every seed, by 0.000017 on average.
 
@@ -41,11 +60,25 @@ Resampling both training seeds and held-out scenarios gives a 95% interval of -0
 
 The numerical inner solver is within the preselected 0.01 cost tolerance. Its mean p95 decision time is 2.25 ms, compared with 1.49 ms for Riccati. Both timings exclude the simulator and opponent. A cost difference against this finite opponent pool measures policy quality on the benchmark. The continuous-game minimax value is unknown.
 
+## Recovery of the reference policy
+
+First sampled update meeting the cost target at every subsequent measured checkpoint. A dash means the target was missed at the end of training. Action RMSE compares the type-conditional mean opening controls with the final Riccati policy on the same 30 validation scenarios.
+
+| Policy | First sustained updates, seeds 0–4 | Final action RMSE |
+| --- | --- | ---: |
+| Tree Riccati | 50, 25, 10, 10, 25 | 0.0000 |
+| CAMS-MPC (adapted) | 300, —, —, —, — | 0.4892 |
+| Numerical saddle solver | 50, 25, 10, 10, 25 | 0.0038 |
+| Public-belief PPO | —, 1,500, 1,500, 1,500, — | 0.6822 |
+| Recurrent adversarial RL | —, —, —, —, — | 0.7578 |
+
+A planner update collects four native exploration episodes. Each alternating PPO update collects sixteen episodes across both roles. The curves use the same held-out starts and opponents at each checkpoint.
+
 ## Data and reproduction
 
 [Episode archive and file checksums](navigation-episodes.zip) · [35 trained policies and two frozen opponents](navigation-policies.zip) · [Seed-level results and policy probes](navigation.json) · [Replay gallery](navigation-replays.md)
 
-Use the [experiment runner](https://github.com/ghimiremukesh/1sLQG/blob/93ee8251fe5329111a946028518617c81e12e2b5/EXPERIMENTS.md) with `--profile paper --task navigation` and seeds 0–4. The saved planner trees optimize the primal objective. The PPO baselines and frozen opponents train in simultaneous self-play. The archive contains only simultaneous-game evaluations.
+Use the [experiment runner](https://github.com/ghimiremukesh/1sLQG/blob/codex/benchmark-experiments/EXPERIMENTS.md) with `--profile paper --task navigation` and seeds 0–4. The saved planner trees optimize the primal objective. The PPO baselines and frozen opponents train in simultaneous self-play.
 
 ```bash
 unzip -q docs/results/navigation-episodes.zip -d runs/published-navigation
