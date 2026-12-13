@@ -1,0 +1,83 @@
+{
+  "pure_upper": "-211/400",
+  "mixed_value": "-1/2",
+  "separation_at_least": "11/400",
+  "examples": [
+    {
+      "opening": -2.0,
+      "support": [
+        1.0
+      ],
+      "probabilities": [
+        1.0
+      ],
+      "dual_value": 1.5
+    },
+    {
+      "opening": -1.0,
+      "support": [
+        1.0
+      ],
+      "probabilities": [
+        1.0
+      ],
+      "dual_value": 0.5
+    },
+    {
+      "opening": -0.7,
+      "support": [
+        -1.0,
+        1.0
+      ],
+      "probabilities": [
+        0.15000000000000002,
+        0.85
+      ],
+      "dual_value": 0.5
+    },
+    {
+      "opening": 0.0,
+      "support": [
+        -1.0,
+        1.0
+      ],
+      "probabilities": [
+        0.5,
+        0.5
+      ],
+      "dual_value": 0.5
+    },
+    {
+      "opening": 0.35,
+      "support": [
+        -1.0,
+        1.0
+      ],
+      "probabilities": [
+        0.675,
+        0.325
+      ],
+      "dual_value": 0.5000000000000002
+    },
+    {
+      "opening": 1.0,
+      "support": [
+        -1.0
+      ],
+      "probabilities": [
+        1.0
+      ],
+      "dual_value": 0.5
+    },
+    {
+      "opening": 2.0,
+      "support": [
+        -1.0
+      ],
+      "probabilities": [
+        1.0
+      ],
+      "dual_value": 1.5
+    }
+  ]
+}

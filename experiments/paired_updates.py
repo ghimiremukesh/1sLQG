@@ -213,9 +213,9 @@ def coupled():
     return rows
 
 
-def posterior_levels(logits):
+def posterior_levels(logits, prior=(0.5, 0.5)):
     prob = logits.softmax(-1)
-    mass = logits.new_tensor([[0.5, 0.5]])
+    mass = logits.new_tensor([list(prior)])
     levels = []
     for k in range(10):
         child = (mass[:, :, None] * prob[k, : 2**k]).transpose(1, 2).reshape(-1, 2)
@@ -226,7 +226,7 @@ def posterior_levels(logits):
     return levels
 
 
-def hexner_payoffs(seq, levels, policy):
+def hexner_payoffs(seq, levels, policy, initial=None):
     # Enumerate all terminal histories. In this decoupled model, P1 tracks
     # the posterior mean after each signal. A responding P2 tracks the
     # mean available before it. Horizontal offsets distinguish equal actions.
@@ -234,7 +234,10 @@ def hexner_payoffs(seq, levels, policy):
     b = (9.5 - np.arange(10)) * 0.01
     tail = np.cumsum(b[::-1] ** 2)[::-1]
     gain = b[:, None] / (tail[:, None] + 0.1 * np.array([0.05, 0.025, 0.1]))
-    z = np.tile([-1.0, 0.0, 1.0, 0.0], (1024, 1))
+    if initial is None:
+        initial = [-1, 0, 0, 0, 1, 0, 0, 0]
+    state = np.array(initial, dtype=float).reshape(2, 4)
+    z = np.tile((state[:, :2] + state[:, 2:]).ravel(), (1024, 1))
     U, V = [], []
     for k, (mass, m, nxt) in enumerate(levels):
         child = leaves >> (9 - k)
