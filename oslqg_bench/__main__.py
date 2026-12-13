@@ -50,6 +50,10 @@ def main():
     )
     t.add_argument("--width", type=positive, default=64)
     t.add_argument("--lr", type=float, default=0.001)
+    t.add_argument(
+        "--unit-state", action="store_true",
+        help="train on unit directions and condition signaling on direction (CartPole LQ planners only)",
+    )
     t.add_argument("--resume", action="store_true")
     t.add_argument(
         "--signal", choices=("learned", "immediate", "nonrevealing"), default="learned"
@@ -82,7 +86,7 @@ def main():
         default=0.0,
         help="Gaussian execution noise on P2 after its public command",
     )
-    e.add_argument("--mode", choices=("learned", "immediate", "nonrevealing", "fixed"))
+    e.add_argument("--mode", choices=("learned", "immediate", "nonrevealing", "fixed", "guarded"))
     e.add_argument("--trace", action="store_true")
     e.add_argument("--replace", action="store_true")
     e.add_argument("--warmup", action=argparse.BooleanOptionalAction, default=True)

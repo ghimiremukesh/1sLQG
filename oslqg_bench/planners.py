@@ -120,9 +120,32 @@ class Plan:
         ].detach().cpu().numpy()
 
 
+def revelation_trees(reference):
+    """Reveal at each possible level, then include full pooling as the last case."""
+    for move in range(len(reference) + 1):
+        alpha = torch.zeros_like(reference)
+        alpha[..., 0] = 1
+        if move < len(reference):
+            alpha[move] = torch.eye(2, device=alpha.device, dtype=alpha.dtype)
+        yield alpha
+
+
+class StateDirection(nn.Module):
+    """Normalize state features only, preserving the public prior."""
+
+    def forward(self, state):
+        return nn.functional.normalize(state, dim=-1)
+
+
 class TreePlanner(nn.Module):
-    def __init__(self, task, method, depth, width, device, inner):
+    def __init__(self, task, method, depth, width, device, inner, *, unit_state=False):
         super().__init__()
+        if unit_state and (
+            task.name != "cartpole" or method not in ("riccati", "extragradient")
+        ):
+            raise ValueError("Unit-state training requires a CartPole LQ planner.")
+        self.unit_state = unit_state
+        self.state_features = StateDirection() if unit_state else nn.Identity()
         self.task = task
         self.method = method
         self.depth = depth
@@ -152,12 +175,18 @@ class TreePlanner(nn.Module):
         )
 
     def objective(self, state, prior, depth, mode="learned", want_plan=False, online=0):
+        if mode == "guarded" and self.method != "riccati":
+            raise ValueError("Revelation comparisons require a Riccati policy.")
         game = self.game
         x = torch.as_tensor(state, device=game.A.device, dtype=game.dtype)
         p = torch.as_tensor(prior, device=x.device, dtype=x.dtype)
         idx = FullIaryTreeIndexer(2, depth)
         n = idx.max_nodes_per_depth
-        logits = self.net.forward_logits(x, p)[0, :depth, :n]
+        # With zero affine terms each fixed tree has V(cx,p) = c^2 V(x,p).
+        # Only the signaling network sees direction at deployment. Both the
+        # saddle value and the feedback controls must retain the physical scale.
+        direction = self.state_features(x) if self.unit_state else x
+        logits = self.net.forward_logits(direction, p)[0, :depth, :n]
         alpha = logits.softmax(-1)
         if mode == "immediate":
             alpha = alpha.clone()
@@ -196,6 +225,16 @@ class TreePlanner(nn.Module):
                     (g,) = torch.autograd.grad(obj, z)
                     z = (z - 0.05 * g).detach().requires_grad_()
             alpha = z.softmax(-1)
+        if mode == "guarded":
+            # All candidates use the same public state and prior, before either
+            # player acts. The guarantee is local to this unconstrained tree.
+            with torch.no_grad():
+                best, sol = self._inner(alpha, idx, x, p, True)
+                for candidate in revelation_trees(alpha):
+                    value, other = self._inner(candidate, idx, x, p, True)
+                    if value < best:
+                        best, sol, alpha = value, other, candidate
+            return (best, Plan(alpha, sol.K_u, sol.kappa_u)) if want_plan else best
         result = self._inner(alpha, idx, x, p, want_plan)
         if not want_plan:
             return result
@@ -212,6 +251,12 @@ class TreePlanner(nn.Module):
         return (out[0], out[1]["riccati_solution"]) if details else out
 
     def train_objective(self, state, prior, depth, mode="learned"):
+        if self.unit_state:
+            # Evaluate the quadratic on the unit sphere to weight directions
+            # equally. The zero state has zero value for every signaling tree.
+            state = self.state_features(
+                torch.as_tensor(state, device=self.game.A.device, dtype=self.game.dtype)
+            )
         if self.method != "cams":
             return self.objective(state, prior, depth, mode)
         # Reverse only the ascent player's output gradient before backpropagating

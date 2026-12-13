@@ -224,3 +224,58 @@ python experiments/exploitability.py --output runs/figures
 ```
 
 For new figures, use `tools/paper_style.py` to keep type sizes, panel headings, axes and colors consistent at the final printed width. Use blue for P1 and red for P2 when identifying players. Include a distinct marker, line pattern or direct label alongside color. Export vector PDFs with embedded fonts. The plots prefer Arial and fall back to Liberation Sans or DejaVu Sans.
+
+## Planning diagnostics
+
+To learn a single four-step tree directly, use one of the following commands.
+The default is the first validation scenario with equal prior odds (900001).
+Only the signaling logits are optimized. The five starts use the same state and
+prior, with independent random logits. Each JSON contains the initial state,
+first controls, posteriors, convergence history, and all final probabilities.
+Branch labels may switch across starts. Compare posteriors or controls by type.
+
+~~~bash
+python -m experiments.single_state --task cartpole --output runs/direct-cartpole.json
+python -m experiments.single_state --task cartpole --bullet-substeps --output runs/direct-substeps.json
+python -m experiments.single_state --task navigation --output runs/direct-navigation.json
+~~~
+
+The substep variant linearizes four semi-implicit Euler steps per decision.
+The original planner uses an exact zero-order hold on the continuous linearization.
+Both are local models about the upright equilibrium. The native simulator remains nonlinear.
+The same direct fit accepts the other simulator names except flight-isaac.
+
+After the original navigation and CartPole experiments, run the complete
+post-hoc comparison in a new directory. The first argument contains both task
+folders, with the frozen seed policies, held-out opponent pool and test files.
+
+~~~bash
+bash scripts/check_planning.sh runs/simultaneous/paper runs/planning-checks
+~~~
+
+The checks use scenario IDs 900000–900029 for validation, 1000000–1000099
+for the original test set and 1100000–1100099 for the additional evaluation.
+The script copies checkpoints before extending training and preserves the originals.
+In checks.json the CartPole columns are original, normalized and immediate.
+The two navigation columns are original and guarded. The paired changes use
+the second column minus the first. Intervals resample training seeds.
+
+- Training with `--unit-state` uses a state-only normalization layer and evaluates
+  the training quadratic on the unit sphere. At deployment the feedback still
+  uses physical units. This option is limited to homogeneous CartPole LQ planners.
+- Evaluating with `--mode guarded` compares the learned tree with all fixed
+  revelation dates and full pooling at each public state. At depth four this
+  requires six tree solves. Each candidate uses the same prior and the
+  decision is independent of the realized type. Re-solving may postpone
+  revelation repeatedly. This only bounds the unconstrained planning objective
+  at the current root. Action clipping, command encoding, simultaneous moves,
+  nonlinear dynamics and future re-solving all affect episode cost.
+- The script reports costs only. Run the latency comparison separately and
+  serially before changing the main paper budget or timing results.
+
+[Saved planning checks](results/simultaneous/planning) include the five
+single-state fits for each reported model, the 500 navigation roots, and
+the independent CartPole bounds on 500 additional seed–scenario pairs.
+Each direct fit stores only the active nodes at each depth in the archived
+tree. The raw script output also includes unused padding. In the navigation
+audit, move five means pooling through all four decisions.

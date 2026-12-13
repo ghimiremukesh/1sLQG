@@ -108,7 +108,10 @@ def build(cfg, device):
         return Learners(
             task, method, cfg["width"], device, legacy_p2=cfg.get("timing", "primal") == "primal"
         )
-    return TreePlanner(task, method, cfg["depth"], cfg["width"], device, cfg["inner"])
+    return TreePlanner(
+        task, method, cfg["depth"], cfg["width"], device, cfg["inner"],
+        unit_state=cfg.get("unit_state", False),
+    )
 
 
 def restore(path, device):
@@ -155,6 +158,10 @@ def train(args):
         )
     }
     cfg["steps"] = steps
+    if getattr(args, "unit_state", False):
+        if args.method in ("ppo", "recurrent"):
+            raise ValueError("Unit-state training requires a CartPole LQ planner.")
+        cfg["unit_state"] = True
     if args.method in ("ppo", "recurrent"):
         cfg["timing"] = "simultaneous"
     output = Path(args.output)
