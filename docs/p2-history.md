@@ -143,3 +143,27 @@ p2 = SwitchingPolicy()
 opening = p2.action([])
 second_move = p2.action([[9.0, 0.0, 0.0]])
 ~~~
+
+### Partial disclosure in nominal landing
+
+The [saved pair](../results/simultaneous/security/landing-pair.json) gives P1 two possible first signals at each site. At the first site it sends signal A with probability 0.19584, and at the second with probability 0.96868. P1 samples one plan at the start. The two sites follow the same controls given signal A up to move 7, or given signal B up to move 8, excluding that move and counting from zero. We selected this structure in a preliminary search. P2 observes completed controls only. At move zero all 15 affine laws agree. Thereafter the first horizontal acceleration selects the interval, and the corresponding law uses the full completed history. Equality goes to the interval on the left.
+
+~~~python
+import numpy as np
+from experiments.landing_pair import LandingPair
+
+pair = LandingPair()
+u = pair.sample(0, np.random.default_rng(42))
+opening = pair.action([])
+next_move = pair.action(u[:1])
+~~~
+
+The [paired experiment](../experiments/paired_updates.py) profiles the quadratic saddle cost for each signal distribution, then updates the two conditional probabilities by damped Newton steps. We fixed the 14 thresholds after exploratory fits. The P2 barrier weight decreases from 0.1 to 1e−11. Neither optimizer receives the opponent's final strategy. To refit and independently verify, use the single-thread settings above.
+
+~~~bash
+python -m experiments.paired_updates --output runs/paired
+python -m experiments.landing_pair --certificate runs/paired/landing-pair.json
+python -m experiments.landing_pair
+~~~
+
+The [exact verifier](../experiments/landing_pair.py) divides each saved integer by 1,000,000,000,000. To compute the P2 best response it assigns one control per distinct history across the four P1 paths. To compute the P1 best response it eliminates 29 controls on every interval for each site. It checks the endpoints and any interior minimum of the remaining quadratic. The bounds are −0.521854530174 and −0.521854520963 to twelve decimal places. The sum of the unilateral gains is below 1e−8, so exploitability is below 5e−9. This result is for the unconstrained ten-move LQ game at the nominal start and uniform prior.

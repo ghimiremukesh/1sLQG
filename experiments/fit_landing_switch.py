@@ -1,6 +1,7 @@
 """Synthesize the two-piece landing witness independently of exact verification."""
 
 import argparse
+import itertools
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from .fit_security import problem
 from .landing_certificate import DEFAULT, SCALE, THRESHOLD, verify
 
 
-def inputs(seq, p):
+def inputs(seq, p, knots):
     """Whiten the game and express the half-space in those coordinates."""
     n = 30
     H = np.tensordot(p, seq.matrix, axes=1)
@@ -35,15 +36,25 @@ def inputs(seq, p):
     mask[:, -1] = True
     row, col = np.where(mask)
     e = np.eye(21)[-1]
-    f = inv[1, np.r_[1 + act, 0]] - THRESHOLD * e
-    G = (np.outer(e, f) + np.outer(f, e)) / 2
+    f = inv[1, np.r_[1 + act, 0]]
+
+    def sym(a, b):
+        G = (np.outer(a, b) + np.outer(b, a)) / 2
+        return G / np.linalg.norm(G)
+
+    edges = [f - x * e for x in knots]
+    slabs = [
+        sym(e, -edges[0]),
+        *(sym(a, -b) for a, b in itertools.pairwise(edges)),
+        sym(e, edges[-1]),
+    ]
     return (
         A,
         B,
         C,
         row,
         col,
-        np.array([-G, G]) / np.linalg.norm(G),
+        np.array(slabs),
         left,
         right,
         shift,
@@ -51,9 +62,9 @@ def inputs(seq, p):
     )
 
 
-def fit(seq, p):
+def fit(seq, p, *, knots=(THRESHOLD,), stages=5, callback=None):
     """Maximize mean guaranteed cost with a log barrier for each piece and type."""
-    A, B, C, r, c, Gs, left, right, shift, act = inputs(seq, p)
+    A, B, C, r, c, Gs, left, right, shift, act = inputs(seq, p, knots)
     N = len(r)
     eye = np.eye(21)
     R = 2 * np.outer(eye[-1], eye[-1])
@@ -109,7 +120,20 @@ def fit(seq, p):
     z = np.zeros((len(Gs), N + 4))
     z[:, -4:-2] = -20
     z[:, -2:] = 0.01
-    for mu in 10.0 ** np.arange(-1, -6, -1):
+
+    def unpack(z):
+        rows = []
+        for a in z:
+            L = np.zeros((30, 31))
+            L[act[r], np.r_[act, 30][c]] = a[:N]
+            L = left @ L[:, np.r_[-1, 0:30]] @ right
+            L[:, 0] += shift
+            rows.append(L)
+        return np.array(rows)
+
+    if callback is not None:
+        callback(unpack(z), None)
+    for mu in 10.0 ** np.arange(-1, -stages - 1, -1):
         for _ in range(80):
             g0 = np.r_[np.zeros(shared), p]
             h0 = np.zeros((nc, nc))
@@ -122,9 +146,19 @@ def fit(seq, p):
                 h = h[np.ix_(idx, idx)]
                 val += v
                 # Eliminate the piece-specific Newton step first.
-                reduction = solve(
-                    h[nc:, nc:], np.c_[g[nc:], h[nc:, :nc]], assume_a="pos"
-                )
+                block = h[nc:, nc:]
+                if len(Gs) > 2:
+                    # Stabilize the Newton solve when narrow intervals become active.
+                    block = (block + block.T) * 0.5
+                    scale = 1 / np.sqrt(block.diagonal())
+                    block = scale[:, None] * block * scale
+                    block += np.eye(len(block)) * 1e-13
+                    rhs = np.c_[g[nc:], h[nc:, :nc]]
+                    reduction = scale[:, None] * solve(
+                        block, scale[:, None] * rhs, assume_a="pos"
+                    )
+                else:
+                    reduction = solve(block, np.c_[g[nc:], h[nc:, :nc]], assume_a="pos")
                 sol.append(reduction)
                 g0 += g[:nc] - h[:nc, nc:] @ reduction[:, 0]
                 h0 += h[:nc, :nc] - h[:nc, nc:] @ reduction[:, 1:]
@@ -153,16 +187,11 @@ def fit(seq, p):
             else:
                 raise ArithmeticError("No feasible step")
             z = b
+            if callback is not None:
+                callback(unpack(z), mu)
         else:
             raise ArithmeticError("Newton iteration limit")
-    rows = []
-    for a in z:
-        L = np.zeros((30, 31))
-        L[act[r], np.r_[act, 30][c]] = a[:N]
-        L = left @ L[:, np.r_[-1, 0:30]] @ right
-        L[:, 0] += shift
-        rows.append(L)
-    return np.array(rows)
+    return unpack(z)
 
 
 def adversary(seq):

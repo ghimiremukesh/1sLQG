@@ -196,9 +196,10 @@ class SequenceGame:
         controls = np.linalg.solve(joint[:-1, :-1], -joint[:-1, -1])
         return (np.stack(U) @ controls[: U[0].shape[1]]).reshape(2, k, self.du)
 
-    def fit(self, prior, *, maxiter=500, pool_tol=1e-5):
+    def fit(self, prior, *, maxiter=500, pool_tol=1e-5, callback=None):
         """Maximize prior-weighted typewise minima over strictly causal affine P2.
 
+        The optional callback receives the initial P2 policy and every accepted iterate.
         The fit uses no revelation labels. To obtain a playable P1 candidate,
         merge almost coincident opening prefixes *before* evaluating deviations.
         This recovery rule is for two types. The upper bound uses the actual
@@ -263,12 +264,23 @@ class SequenceGame:
                 sigma = sigma + mu * np.linalg.slogdet(D)[1]
             return -p @ sigma, -(left.T @ grad @ right.T)[mask]
 
+        def observe(z):
+            L = unpack(z)
+            policy = HistoryPolicy(
+                L[:, -1].reshape(k, self.dv), L[:, :-1].reshape(k, self.dv, k, self.du)
+            )
+            callback(policy)
+
         z = np.zeros(mask.sum())
+        if callback is not None:
+            observe(z)
         status = "no free gains"
         iterations = 0
         stages = (1e-3, 1e-5, 1e-7, 0.0) if shared else (1e-2, 1e-3, 1e-5, 1e-7)
         for mu in stages if z.size else ():
-            z, count, status = _fit_stage(objective, z, mu, maxiter)
+            z, count, status = _fit_stage(
+                objective, z, mu, maxiter, observe if callback is not None else None
+            )
             iterations += count
         L = unpack(z)
         policy = HistoryPolicy(
@@ -287,7 +299,7 @@ class SequenceGame:
         )
 
 
-def _fit_stage(objective, z, mu, maxiter):
+def _fit_stage(objective, z, mu, maxiter, callback=None):
     """Limited-memory BFGS with backtracking inside the strict domain."""
     history = deque(maxlen=12)
     f, g = objective(z, mu)
@@ -319,4 +331,6 @@ def _fit_stage(objective, z, mu, maxiter):
             history.append((s, y, 1.0 / (s @ y)))
             scale = (s @ y) / (y @ y)
         z, f, g = trial, fn, gn
+        if callback is not None:
+            callback(z)
     return z, maxiter, "iteration limit"

@@ -400,12 +400,26 @@ Run from the experiment checkout with the locked CPU environment. The audit uses
 ```bash
 python experiments/p2_security.py
 python experiments/exploitability.py --output runs/exploitability
-python -m pytest -q tests/test_security.py
+python -m experiments.paired_updates --output runs/paired
+python -m experiments.landing_pair
+python -m pytest -q tests/test_security.py tests/test_paired_updates.py
 ```
 
-The first command checks the security strategies with rational arithmetic. The second writes `audit.json`, `exploitability.pdf` and a PNG preview. The PDF supplies the three-panel appendix figure. The JSON records the checkpoint hash, reveal-step sweep, posterior variance contributions and every coupled-game iterate. The [reference data](results/simultaneous/exploitability/audit.json) are separate from simulator scores.
+The first command checks the analytical security policies. The second writes the separate [fixed-opponent audit](results/simultaneous/exploitability/audit.json) and renders the appendix figure from the [archived current-policy traces](results/simultaneous/exploitability/paired.json). The third trains both players and regenerates the traces, vector figure, PNG preview and landing strategies. The fourth checks the saved landing pair in rational arithmetic. Use the single-thread settings in [P2 from observed controls](docs/p2-history.md) for numerical reproducibility. The count of accepted optimizer steps can depend on the linear algebra library.
 
-For a fixed simultaneous pair, write J for its payoff, B for the best P2 response against P1 and L for the best P1 response against P2. Report P1's gain J − L, P2's gain B − J and the sum B − L. The upper certificate minus L is a separate bound. The five-opponent pool does not compute exploitability.
+For each iteration k we evaluate the current strategies, including at initialization. Write J for the expected cost, B for P2's best response against the current P1 and L for P1's best response against the current P2. The two gains are J − L and B − J. Their sum B − L is NashConv, also called the strategy gap here. Two-player exploitability is **(B − L)/2**, following [OpenSpiel](https://github.com/google-deepmind/open_spiel/blob/master/open_spiel/python/algorithms/exploitability.py). Values are in game cost units. There is no temporal averaging or selection of the best iterate. The theorem bounds the full gap. The five-opponent pool measures performance against those opponents.
+
+### Paired runs in the appendix figure
+
+For Hexner and the coupled game, take a P1 step at every accepted P2 affine security update. In Hexner use Adam at 0.03 on the ten-step primal objective written in posterior increments. Enumerate all 1,024 leaves to score both players. The paired run uses seed 20261207 and ends when the affine fit stops after 691 updates. In the coupled game use the original 100 projected P1 updates and keep the current P2 after its solver stops at 45. In landing take a P1 probability step with each accepted barrier update. See [the strategy pair](docs/p2-history.md#partial-disclosure-in-nominal-landing) for both executable policies.
+
+| Game | Updates | P1 gain | P2 gain | Exploitability |
+| --- | ---: | ---: | ---: | ---: |
+| Hexner | 691 | 1.611e−4 | 4.562e−6 | 8.282e−5 |
+| Coupled | 100 | 3.148e−3 | 6.277e−6 | 1.577e−3 |
+| Nominal landing | 111 | 5.391e−9 | 3.820e−9 | 4.606e−9 |
+
+### Fixed-opponent comparisons in the tables
 
 - **Hexner.** Re-evaluate the ten-step checkpoint logits in float64 over all 1,024 paths with an action separation threshold of 0.001. P1 tracks the branch posterior mean. The maximizing response tracks the mean before the current moves. The reference security policy instead maps P1's previous implied target to P2's current one, so it is defined even after deviations. The reveal-step sweep uses analytical policies, with step 10 denoting no revelation. The learned-policy gap is recorded separately. The audit checks direct trajectory payoffs against an orthogonal-increment calculation.
 - **Coupled scalar game.** The NumPy tree routines match the manuscript companion. Use initialization 20261207, logit radius 3 and 100 projected updates. For each tree, optimize one continuous P2 control per internal node before observing P1's current branch. Enumerate the 64 nonroot encoder cases and bound each infeasible quadratic maximizer using its distance to the switching thresholds. The best feasible payoff must agree with the largest case bound to within 1e-10 on every iterate. Compare the zero policy with the analytical P2 policy that uses the observed opening control. This is one deterministic convergence trace. No policy is selected using simulator test data.

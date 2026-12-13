@@ -107,8 +107,8 @@ def affine_upper(paths, basis):
     return upper
 
 
-def piece_response(kind, L, side):
-    """Compute the infimum on a half-space, including its boundary limit."""
+def reduced_cost(kind, L):
+    """Minimize over all controls except the first horizontal input."""
     M = sp.zeros(31)
     for axis in range(3):
         indices = [3 * t + axis for t in range(10)]
@@ -116,7 +116,12 @@ def piece_response(kind, L, side):
         V = L.extract(indices, [*range(1, 31), 0]).col_join(sp.eye(31)[30, :])
         M += U.T * tracking(kind, 0, axis) * U - V.T * tracking(kind, 1, axis) * V
     order = [*range(1, 30), 0, 30]
-    S = eliminate(M.extract(order, order), 29)
+    return eliminate(M.extract(order, order), 29)
+
+
+def piece_response(kind, L, side):
+    """Compute the infimum on a half-space, including its boundary limit."""
+    S = reduced_cost(kind, L)
     if S[0, 0] <= 0:
         raise ArithmeticError("Expected strictly convex scalar response")
     t = -S[0, 1] / S[0, 0]
