@@ -10,10 +10,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Rectangle
 from PIL import Image
+from paper_style import BLUE, GREY, INK, RED, STYLE
 
 ROOT = Path(__file__).resolve().parents[1]
-INK, MUTED, GRID = "#172e36", "#4b6269", "#d2dedd"
-P1, P2, GOAL = "#087c76", "#ad482b", "#996000"
+MUTED, GRID = GREY, "#bdbdbd"
+P1, P2, GOAL = BLUE, RED, "#785300"
 
 
 def percent(p):
@@ -24,6 +25,7 @@ def percent(p):
     return f"{100 * p:.1f}%"
 
 
+@plt.rc_context(STYLE)
 def render(episode, targets, dt, destination):
     trace = episode["trace"]
     state, belief = np.asarray(trace["state"]), np.asarray(trace["belief"])
@@ -32,15 +34,15 @@ def render(episode, targets, dt, destination):
     assert len(state) == len(belief) == steps + 1
     fig = plt.figure(figsize=(5.0, 3.4), dpi=130, facecolor="white")
     arena = fig.add_axes([0.035, 0.115, 0.595, 0.705], aspect="equal")
-    arena.set(xlim=(-1.17, 1.17), ylim=(-1.13, 1.13), xticks=[], yticks=[], facecolor="#f6f9f8")
+    arena.set(xlim=(-1.17, 1.17), ylim=(-1.13, 1.13), xticks=[], yticks=[], facecolor="#f5f5f5")
     for spine in arena.spines.values():
         spine.set(color=GRID, linewidth=0.8)
-    fig.text(0.045, 0.91, f"True goal · {('left', 'right')[goal]}", weight="bold", size=15, color=INK)
+    fig.text(0.045, 0.91, f"True goal, {('left', 'right')[goal]}", weight="bold", size=15, color=INK)
     prior_left = episode["prior"][0]
     fig.text(0.047, 0.853, f"Initial probability of left goal  {prior_left:.0%}", size=10, color=MUTED)
     for i, (x, y) in enumerate(targets):
-        arena.plot(x, y, marker="s", ms=17, mec=GOAL if i == goal else "#7e9197", mew=1.5,
-                   mfc="#fae7b8" if i == goal else "white", zorder=1)
+        arena.plot(x, y, marker="s", ms=17, mec=GOAL if i == goal else GREY, mew=1.5,
+                   mfc="#ffcd54" if i == goal else "white", zorder=1)
         arena.text(x, y+0.21, ("L", "R")[i], ha="center", weight="bold", color=INK, size=9)
     panel = fig.add_axes([0.66, 0.15, 0.30, 0.63], frameon=False, xticks=[], yticks=[])
     panel.set(xlim=(0,1), ylim=(0,1))
@@ -50,12 +52,12 @@ def render(episode, targets, dt, destination):
         y = 0.74 - 0.24*i
         panel.text(0, y, label, size=10, color=MUTED)
         values.append(panel.text(1, y, "", ha="right", size=10, color=INK, weight="bold"))
-        panel.add_patch(Rectangle((0, y-0.095), 1, 0.043, color="#e5eceb", lw=0))
-        bar = Rectangle((0, y-0.095), 0, 0.043, color="#425e6c", lw=0)
+        panel.add_patch(Rectangle((0, y-0.095), 1, 0.043, color="#dedede", lw=0))
+        bar = Rectangle((0, y-0.095), 0, 0.043, color=INK, lw=0)
         panel.add_patch(bar)
         bars.append(bar)
     paths, dots = [], []
-    for k, (label, color, marker, size) in enumerate((("P1  Informed", P1, "o", 6), ("P2  Opponent", P2, "D", 9))):
+    for k, (label, color, marker, size) in enumerate((("P1  Informed", P1, "o", 6), ("P2  Uninformed", P2, "D", 9))):
         style = "-" if k == 0 else (0, (2, 1.6))
         face = color if k == 0 else "none"
         y = 0.222 - k*0.15
