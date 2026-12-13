@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 from .engines import make_engine
+from .full_horizon import FullHorizonPlanner
 from .learning import Learners, ppo_update
 from .planners import TreePlanner
 from .rollout import rollout, scenario
@@ -105,6 +106,10 @@ def save_json(path, document):
 def build(cfg, device):
     task = make_task(cfg["task"])
     method = cfg["method"]
+    if cfg.get("full_horizon"):
+        if method != "riccati" or cfg["depth"] != cfg["steps"]:
+            raise ValueError("Inconsistent full-horizon checkpoint.")
+        return FullHorizonPlanner(task, cfg["depth"], cfg["width"], device)
     if method in ("ppo", "recurrent"):
         return Learners(
             task, method, cfg["width"], device, legacy_p2=cfg.get("timing", "primal") == "primal"
@@ -144,6 +149,22 @@ def sample_contexts(task, engine, seed, steps, count):
 def train(args):
     task = make_task(args.task)
     steps = args.steps or task.steps
+    compact = (
+        args.method == "riccati"
+        and task.name in ("navigation", "flight-bullet", "manipulation")
+        and (args.depth is None or args.depth == steps > 8)
+    )
+    if compact:
+        args.depth = steps
+    elif args.method in ("ppo", "recurrent"):
+        # This field is unused by RL. Keep the historical checkpoint metadata.
+        args.depth = args.depth or 4
+    elif args.depth is None or not 1 <= args.depth <= 8:
+        raise ValueError(
+            "This planner uses a dense tree. Specify --depth H (1-8) for limited lookahead."
+        )
+    if args.lr is None:
+        args.lr = 0.02 if compact else 0.001
     cfg = {
         k: getattr(args, k)
         for k in (
@@ -162,6 +183,12 @@ def train(args):
     cfg["steps"] = steps
     stage = getattr(args, "backward_stage_updates", 0)
     align = getattr(args, "align_horizon", False)
+    if compact:
+        if stage or align or args.signal != "learned":
+            raise ValueError(
+                "Use --depth H for dense training options. Evaluate full policies with --mode."
+            )
+        cfg["full_horizon"] = True
     if stage or align:
         if args.method not in ("riccati", "extragradient") or args.signal != "learned":
             raise ValueError("Backward training requires learned LQ signaling.")
@@ -200,13 +227,20 @@ def train(args):
     if len(history) >= args.updates:
         return
     machine = hardware(args.device, task.name)
-    engine = make_engine(task)
+    engine = None if compact else make_engine(task)
     try:
         for update in range(len(history), args.updates):
             start = perf_counter()
             rng = np.random.default_rng([args.seed, update])
             seeds = rng.integers(0, 2**31, size=args.episodes)
-            if rl:
+            if compact:
+                opt = optimizers[0]
+                opt.zero_grad()
+                loss = model.training_loss()
+                loss.backward()
+                opt.step()
+                stats = {"mean_variance_coefficient": loss.item()}
+            elif rl:
                 losses = []
                 returns = []
                 for role, (actor, opt) in enumerate(
@@ -276,7 +310,8 @@ def train(args):
                 torch.save(ck, stream)
             print(json.dumps(history[-1]), flush=True)
     finally:
-        engine.close()
+        if engine is not None:
+            engine.close()
 
 
 def evaluate(args):

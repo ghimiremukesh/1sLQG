@@ -43,7 +43,11 @@ def main():
         default=4,
         help="planner contexts per exploration episode",
     )
-    t.add_argument("--depth", type=int, choices=range(1, 9), default=4)
+    t.add_argument(
+        "--depth", type=positive, metavar="H",
+        help="dense window (1-8). Omit or pass the full task length for Riccati "
+             "on navigation, coupled flight or manipulation.",
+    )
     t.add_argument(
         "--inner",
         type=positive,
@@ -51,7 +55,7 @@ def main():
         help="extragradient steps per local saddle",
     )
     t.add_argument("--width", type=positive, default=64)
-    t.add_argument("--lr", type=float, default=0.001)
+    t.add_argument("--lr", type=float, help="default 0.02 for compact Riccati, 0.001 otherwise")
     t.add_argument(
         "--unit-state", action="store_true",
         help="train on unit directions and condition signaling on direction (CartPole LQ planners only)",

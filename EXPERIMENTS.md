@@ -65,14 +65,57 @@ python experiments/compare_navigation.py "$archive/episodes.zip" runs/simultaneo
 
 The checker verifies policy and opponent hashes, pairing, configuration and termination. Inspect maximum absolute differences in cost and first posterior before replacing any measurement. For a portability check only, use `--root runs/checks --scenarios 2` for the test commands, extract the policies under `runs/checks/paper/navigation`, and pass that path with `--scenarios 2` to the checker. Never use those timings in the paper.
 
+## Full-horizon signaling
+
+For navigation, coupled flight and manipulation, the Riccati training command
+uses the entire episode by default. The public belief and state determine the
+feedback command, and a network learns the signal strength for each remaining
+time. Train a navigation policy with the following command.
+
+~~~bash
+python -m oslqg_bench train --task navigation --method riccati --seed 0 --updates 300 --output runs/nav25.pt
+~~~
+
+To reproduce Appendix J after extracting the original navigation opponent pool
+above, run the following command in the CPU simulator environment.
+
+~~~bash
+bash scripts/check_full_horizon.sh runs/simultaneous/paper/navigation/pool-1729 runs/full-horizon
+~~~
+
+The [recorded summary](results/simultaneous/full-horizon/summary.json)
+contains five seeds per task. Navigation reuses scenarios 1200000–1200099
+and five opponents from the previous training study. The separate flight
+pilot uses validation scenarios 900000–900029 and three scripted opponents.
+TwoArmLift only has a planning-model check here. Each immediate baseline
+runs once because its first action reveals the type and the subsequent
+on-path feedback is identical across training seeds. No timing comparison
+is made. Slurm jobs and the original benchmark directory are independent.
+
+The two types share the quadratic terms Q, R and S. Their complete-information
+Riccati gains coincide. Given a posterior b, the difference between the
+branch value and the average complete-information value is a scalar times
+b[0] b[1]. [The recursion](oslqg_bench/full_horizon.py) trains all remaining
+times jointly through this scalar. It uses neither trajectory samples nor a
+search over disclosure times. The gap in the summary is the equal-prior
+difference from the minimum of the unconstrained primal recursion. Clipping,
+command separation and simultaneous opponent timing affect simulator scores.
+The reduction does not apply to the type-dependent quadratic terms in
+CartPole or landing.
+
+The historical `experiments/run.py --profile paper` matrix preserves Table 1's
+four-move window for the dense planners. For a standalone dense run specify
+`--depth H` (1–8) explicitly. The horizon is stored in the checkpoint.
+Do not mix full-horizon results with Table 1 or its timing comparisons.
+
 ## Learning delayed revelation
 
-For a new navigation fit, use the two training options together. They preserve
+For the limited-lookahead navigation ablation, use the two training options together. They preserve
 the four-step objective and the number of network parameters. Both are opt-in
 so the original benchmarks and saved policies remain reproducible.
 
 ~~~bash
-python -m oslqg_bench train --task navigation --method riccati --seed 0 --updates 300 \
+python -m oslqg_bench train --task navigation --method riccati --depth 4 --seed 0 --updates 300 \
     --align-horizon --backward-stage-updates 60 --output runs/nav-backward.pt
 python -m oslqg_bench evaluate --checkpoint runs/nav-backward.pt --mode learned \
     --scenarios 4 --trace --output runs/nav-backward.json

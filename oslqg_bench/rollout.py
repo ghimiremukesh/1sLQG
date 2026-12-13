@@ -5,6 +5,7 @@ from time import perf_counter_ns
 import numpy as np
 import torch
 
+from .full_horizon import FullHorizonPlanner
 from .learning import Learners, with_advantages
 from .planners import observable_actions, public_reply, update_belief
 
@@ -72,6 +73,12 @@ def rollout(
     trace=False,
     actuator_noise=0.0,
 ):
+    compact = isinstance(model, FullHorizonPlanner)
+    if compact and (
+        steps > model.depth or online
+        or mode not in ("learned", "fixed", "immediate", "nonrevealing")
+    ):
+        raise ValueError("Unsupported full-horizon duration, refinement or execution mode.")
     if mode == "fixed" and steps > model.depth:
         raise ValueError("The fixed-tree horizon must cover the entire episode.")
     reset_seed, prior, kind, rng_p1, rng_p2 = scenario(seed)
@@ -121,7 +128,20 @@ def rollout(
                 rec1.append(record)
         else:
             with torch.no_grad():
-                if mode != "fixed" or cached is None:
+                if compact:
+                    if cached is None:
+                        cached = model.strengths()
+                    h = steps - k
+                    strength = cached[h - 1]
+                    if mode == "immediate" and k == 0:
+                        strength = 1.0
+                    elif mode == "nonrevealing":
+                        strength = 0.0
+                    raw_tensor, probs = model.commands(
+                        cached.new_tensor(state), cached.new_tensor(prior), h, strength
+                    )
+                    raw, alpha = raw_tensor.cpu().numpy(), probs.cpu().numpy()
+                elif mode != "fixed" or cached is None:
                     constraint = (
                         "learned"
                         if mode == "fixed" or (mode == "immediate" and k > 0)
@@ -135,13 +155,14 @@ def rollout(
                         want_plan=True,
                         online=online,
                     )
-                level, idx = (k, node) if mode == "fixed" else (0, 0)
-                raw, alpha = cached.choices(level, idx, model.game.A.new_tensor(state))
+                if not compact:
+                    level, idx = (k, node) if mode == "fixed" else (0, 0)
+                    raw, alpha = cached.choices(level, idx, model.game.A.new_tensor(state))
             candidates = observable_actions(raw)
             weights = alpha[kind].astype(float)
             u = candidates[rng_p1.choice(2, p=weights / weights.sum())].copy()
             posterior, observed_indices = observe_command(prior, candidates, alpha, u)
-            if mode == "fixed":
+            if mode == "fixed" and not compact:
                 node = 2 * node + int(observed_indices.item())
         if device.type == "cuda":
             torch.cuda.synchronize(device)

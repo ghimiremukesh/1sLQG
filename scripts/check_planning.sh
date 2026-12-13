@@ -12,7 +12,7 @@ python -m experiments.single_state --task cartpole --bullet-substeps --output "$
 python -m experiments.revelation_audit --task navigation --original "$paper/navigation" \
     --start 1000000 --scenarios 100 --output "$out/nav.json"
 for i in 0 1 2 3 4; do
-    train=(python -m oslqg_bench train --task cartpole --method riccati --seed "$i")
+    train=(python -m oslqg_bench train --task cartpole --method riccati --depth 4 --seed "$i")
     "${train[@]}" --updates 300 --unit-state --output "$out/$i.pt"
     for variant in raw unit; do
         src="$paper/cartpole/seed-$i/policies/riccati.pt"

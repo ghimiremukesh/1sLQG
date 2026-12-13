@@ -72,7 +72,7 @@ Tree policies execute bounded prototype commands. If clipping leaves two command
 
 ```bash
 python -m oslqg_bench train --task cartpole --method ppo --seed 0 --updates 100 --lr 0.0003 --output runs/cart-ppo.pt
-python -m oslqg_bench train --task cartpole --method riccati --seed 0 --updates 100 --output runs/cart-riccati.pt
+python -m oslqg_bench train --task cartpole --method riccati --depth 4 --seed 0 --updates 100 --output runs/cart-riccati.pt
 python -m oslqg_bench evaluate --checkpoint runs/cart-riccati.pt --opponent-checkpoint runs/cart-ppo.pt --start 1000000 --scenarios 20 --trace --output runs/cart-eval.json
 python -m oslqg_bench plot runs/cart-eval.json --output runs/cart-eval.png
 python -m oslqg_bench replay runs/cart-eval.json --output runs/cart-eval.gif

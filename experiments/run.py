@@ -68,7 +68,13 @@ def main():
     elif args.rank is not None or args.workers is not None:
         parser.error("--rank and --workers require --phase train-shard")
     pilot = args.profile == "smoke"
-    depth = args.depth or (2 if pilot else 4)
+    depth = args.depth if args.depth is not None else (2 if pilot else 4)
+    if not 1 <= depth <= 8:
+        parser.error("This matched dense comparison supports depths 1-8. "
+                     "Use scripts/check_full_horizon.sh for the full episodes.")
+    if not pilot:
+        print(f"Table 1 reproduction: dense planners use {depth} moves of lookahead. "
+              "For the full horizon see scripts/check_full_horizon.sh.", flush=True)
     cams_online = (1 if pilot else 8) if args.cams_online is None else args.cams_online
     updates = args.updates or (1 if pilot else 300)
     rl_updates = args.rl_updates or (1 if pilot else 1500)

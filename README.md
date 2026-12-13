@@ -20,7 +20,7 @@ Training seed 0, scenario 1000000, recurrent opponent 1729. The replay shows two
 
 Start with one end-to-end navigation run. Use the hardware guide for the four CPU environments, the supplemental landing payoff, the frozen opponent pool, and the five-seed comparisons. [Paper experiments](EXPERIMENTS.md)
 
-For navigation, see [Learning delayed revelation](EXPERIMENTS.md#learning-delayed-revelation) for five trained policies and the training procedure. Each decision uses one network evaluation and one tree solve.
+[Full-horizon signaling](EXPERIMENTS.md#full-horizon-signaling) covers 25 navigation moves, 30 coupled flight moves and 32 manipulation moves. The [limited-lookahead study](EXPERIMENTS.md#learning-delayed-revelation) reproduces the earlier navigation experiment separately.
 
 ```bash
 bash scripts/install_simulator.sh navigation
