@@ -1,0 +1,314 @@
+{
+  "binary10": {
+    "steps": 10,
+    "leaves": 1024,
+    "typewise": [
+      -0.4490877791277769,
+      -0.4490878017236343
+    ],
+    "centered_dual": [
+      1.1297928648179578e-08,
+      -1.129792870369073e-08
+    ],
+    "lower": -0.44908779042570557,
+    "upper": -0.4490877904256976,
+    "gap": 7.993605777301127e-15,
+    "realized": -0.44908779042570457,
+    "clairvoyant_lower": -0.44908789190616283,
+    "max_on_path_error": 3.5319712151649085e-06,
+    "max_response_replay_error": 1.1102230246251565e-15,
+    "max_abs_v_over_box16": 19.31166702905691,
+    "max_abs_reference_u": 6.7924528301886795,
+    "stages": [
+      [
+        0.001,
+        500,
+        "iteration limit"
+      ],
+      [
+        1e-05,
+        500,
+        "iteration limit"
+      ],
+      [
+        1e-07,
+        500,
+        "iteration limit"
+      ],
+      [
+        0.0,
+        250,
+        "line search stopped"
+      ]
+    ],
+    "seed": 0,
+    "effort_scale": 1.0,
+    "contingent_variables_per_type": 4092,
+    "independent_typewise": [
+      -0.44908777912777575,
+      -0.4490878017236336
+    ],
+    "projected_abs_v_bound": 9.863013698630137,
+    "projected_on_path_error": 1.2503982873557362e-06
+  },
+  "half1": {
+    "steps": 3,
+    "leaves": 1,
+    "typewise": [
+      -0.7248072687224665,
+      -0.7248072687224665
+    ],
+    "centered_dual": [
+      0.0,
+      0.0
+    ],
+    "lower": -0.7248072687224665,
+    "upper": -0.7248072687224669,
+    "gap": -4.440892098500626e-16,
+    "realized": -0.724807268722467,
+    "clairvoyant_lower": -0.7248072687224663,
+    "max_on_path_error": 1.0413416795529429e-09,
+    "max_response_replay_error": 7.771561172376096e-16,
+    "max_abs_v_over_box16": 20.196271894667422,
+    "max_abs_reference_u": 4.757709251101321,
+    "stages": [
+      [
+        0.001,
+        16,
+        "gradient tolerance"
+      ],
+      [
+        1e-05,
+        11,
+        "gradient tolerance"
+      ],
+      [
+        1e-07,
+        4,
+        "gradient tolerance"
+      ],
+      [
+        0.0,
+        4,
+        "line search stopped"
+      ]
+    ],
+    "seed": 0,
+    "effort_scale": 0.5,
+    "contingent_variables_per_type": 6,
+    "independent_typewise": [
+      -0.7248072687224665,
+      -0.7248072687224665
+    ],
+    "projected_abs_v_bound": 9.72972972972973,
+    "projected_on_path_error": 2.220446049250313e-16
+  },
+  "half2": {
+    "steps": 3,
+    "leaves": 8,
+    "typewise": [
+      -0.724807264781248,
+      -0.7248072726636856
+    ],
+    "centered_dual": [
+      3.941218795766588e-09,
+      -3.941218795766588e-09
+    ],
+    "lower": -0.7248072687224668,
+    "upper": -0.7248072687224669,
+    "gap": -1.1102230246251565e-16,
+    "realized": -0.7248072687224669,
+    "clairvoyant_lower": -0.7248073308001063,
+    "max_on_path_error": 3.74061830913563e-08,
+    "max_response_replay_error": 6.661338147750939e-16,
+    "max_abs_v_over_box16": 20.225104690626825,
+    "max_abs_reference_u": 4.757709251101321,
+    "stages": [
+      [
+        0.001,
+        26,
+        "gradient tolerance"
+      ],
+      [
+        1e-05,
+        7,
+        "gradient tolerance"
+      ],
+      [
+        1e-07,
+        2,
+        "line search stopped"
+      ],
+      [
+        0.0,
+        4,
+        "line search stopped"
+      ]
+    ],
+    "seed": 0,
+    "effort_scale": 0.5,
+    "contingent_variables_per_type": 28,
+    "independent_typewise": [
+      -0.7248072647812474,
+      -0.7248072726636855
+    ],
+    "projected_abs_v_bound": 9.72972972972973,
+    "projected_on_path_error": 3.74061830913563e-08
+  },
+  "k10": {
+    "steps": 10,
+    "leaves": 1,
+    "typewise": [
+      -0.44908779042569746,
+      -0.44908779042569746
+    ],
+    "centered_dual": [
+      0.0,
+      0.0
+    ],
+    "lower": -0.44908779042569746,
+    "upper": -0.4490877904256976,
+    "gap": -1.1102230246251565e-16,
+    "realized": -0.44908779042569785,
+    "clairvoyant_lower": -0.44908779042569785,
+    "max_on_path_error": 6.049825929110852e-08,
+    "max_response_replay_error": 0.0,
+    "max_abs_v_over_box16": 19.281230942704116,
+    "max_abs_reference_u": 6.7924528301886795,
+    "stages": [
+      [
+        0.001,
+        127,
+        "gradient tolerance"
+      ],
+      [
+        1e-05,
+        500,
+        "iteration limit"
+      ],
+      [
+        1e-07,
+        46,
+        "line search stopped"
+      ],
+      [
+        0.0,
+        12,
+        "line search stopped"
+      ]
+    ],
+    "seed": 0,
+    "effort_scale": 1.0,
+    "contingent_variables_per_type": 20,
+    "independent_typewise": [
+      -0.44908779042569746,
+      -0.44908779042569746
+    ],
+    "projected_abs_v_bound": 9.863013698630137,
+    "projected_on_path_error": 5.845968331641416e-08
+  },
+  "k12": {
+    "steps": 12,
+    "leaves": 1,
+    "typewise": [
+      -0.4320801629819973,
+      -0.4320801629819973
+    ],
+    "centered_dual": [
+      0.0,
+      0.0
+    ],
+    "lower": -0.4320801629819973,
+    "upper": -0.4320801629819979,
+    "gap": -6.106226635438361e-16,
+    "realized": -0.43208016298199775,
+    "clairvoyant_lower": -0.4320801629819973,
+    "max_on_path_error": 7.516232081172802e-10,
+    "max_response_replay_error": 5.551115123125783e-16,
+    "max_abs_v_over_box16": 19.15184070509135,
+    "max_abs_reference_u": 5.963682701497293,
+    "stages": [
+      [
+        0.001,
+        146,
+        "gradient tolerance"
+      ],
+      [
+        1e-05,
+        500,
+        "iteration limit"
+      ],
+      [
+        1e-07,
+        21,
+        "line search stopped"
+      ],
+      [
+        0.0,
+        11,
+        "line search stopped"
+      ]
+    ],
+    "seed": 0,
+    "effort_scale": 1.0,
+    "contingent_variables_per_type": 24,
+    "independent_typewise": [
+      -0.4320801629819976,
+      -0.4320801629819976
+    ],
+    "projected_abs_v_bound": 10.152761457109284,
+    "projected_on_path_error": 7.516232081172802e-10
+  },
+  "k14": {
+    "steps": 14,
+    "leaves": 1,
+    "typewise": [
+      -0.41943271427783196,
+      -0.41943271427783196
+    ],
+    "centered_dual": [
+      0.0,
+      0.0
+    ],
+    "lower": -0.41943271427783196,
+    "upper": -0.4194327142778329,
+    "gap": -9.43689570931383e-16,
+    "realized": -0.41943271427783196,
+    "clairvoyant_lower": -0.4194327142778325,
+    "max_on_path_error": 8.422881503378221e-09,
+    "max_response_replay_error": 4.996003610813204e-16,
+    "max_abs_v_over_box16": 19.015491083620294,
+    "max_abs_reference_u": 6.160938809723388,
+    "stages": [
+      [
+        0.001,
+        136,
+        "gradient tolerance"
+      ],
+      [
+        1e-05,
+        491,
+        "gradient tolerance"
+      ],
+      [
+        1e-07,
+        31,
+        "line search stopped"
+      ],
+      [
+        0.0,
+        7,
+        "line search stopped"
+      ]
+    ],
+    "seed": 0,
+    "effort_scale": 1.0,
+    "contingent_variables_per_type": 28,
+    "independent_typewise": [
+      -0.419432714277832,
+      -0.419432714277832
+    ],
+    "projected_abs_v_bound": 10.330618112122663,
+    "projected_on_path_error": 8.340186319344411e-09
+  }
+}
