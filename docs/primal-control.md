@@ -101,3 +101,80 @@ flag describes the numerical optimizer only. No optimal response to
 the nonlinear model is assumed. Inner failures are propagated to the
 caller. Run `python -m pytest -q tests/test_primal_deviation.py` to check
 the adjoint and the LQ reference response.
+
+## Full-grid CartPole experiments
+
+The CartPole specialization uses a C++17 compiler, a C compiler and the
+Python control extra. CasADi generates derivatives of the four simulator
+substeps in a temporary directory. Set CC and CXX to the compiler
+executables if the defaults cc and c++ are unavailable. Replaying the
+result requires the headless safe-control-gym and PyBullet installations
+described in the simulator instructions.
+
+The solver eliminates the Newton equations backward and propagates
+increments forward. Costates are divided by node reach. The local
+quadratic includes the Hessian of the transition weighted by the old
+costate. At a regular solution the derivative of the value with respect
+to joint path and type mass equals that path's realized cost for the
+type. This envelope derivative trains the conditional logits without
+forming a matrix of all state sensitivities to all leaf masses.
+The physical elimination uses linear storage in the number of edges
+at fixed state and control dimensions. The number of edges itself can
+grow exponentially.
+
+All four variants optimize 50 controls per path over two seconds.
+The original LQ model is unconstrained in training for `lq` and
+box constrained for `original`. The `tangent` model uses the exact
+upright derivative of the simulator with the same box. The `native`
+model uses the nonlinear substeps and the box. All four use the same
+bounded execution, with clipping before label separation. The LQ
+limit is checked against an independent tree Riccati calculation
+through the sparse KKT reference.
+
+The direct fits use the same random prefix initialization for each
+model within a seed. Each initialized prefix has two trainable logits
+per type. Its first child remains initialized and the second remains
+initialized with probability 0.03. All descendants of a dormant child
+begin uniform. With identical continuations and a symmetric local
+solution, both subtrees have the same conditional physical solution
+and the same typewise envelope derivatives. Their contribution is
+unchanged by summing their reaches. The gradient of the omitted
+conditional logits is zero by the softmax derivative, so zero-initialized
+Adam moments preserve this symmetry. This does not imply that a better
+asymmetric solution is impossible. In execution identical dormant
+continuations use a single physical action. Perturbing a redundant
+label would define a different policy. The comparison uses this
+convention for every arm. The original ordered-effort experiment uses
+a different parameterization and is kept separate.
+
+Run the following from the experiment checkout with the environment
+active. Use a new output folder for each configuration.
+
+```sh
+out=runs/cartpole-fixed-start
+for seed in 0 1 2 3 4; do
+  python -m experiments.cartpole_tree "$out/fits" "$seed"
+done
+python -m experiments.cartpole_deviation "$out/responses" "$out"/fits/*.npz
+python -m experiments.cartpole_replay "$out/fits" "$out/replay" "$out"/responses/*.json
+```
+
+The default fit is a single initial state and balanced prior with
+5,000 Adam updates. Checkpoints include the logit gradient norm,
+inner residuals, cold-start discrepancy, and elapsed update time.
+Peak memory is the process high-water mark, including any preceding
+fits in that process. Use one arm per process for separate memory
+measurements. The latter two commands evaluate the last checkpoint.
+Pass e.g. `--iterations 0 250 1000 5000` to evaluate multiple saved
+checkpoints. For each response, L-BFGS-B works in coordinates
+$w_h=\sqrt{m_h\tau S}\,v_h$, where $m_h$ is the reach of history $h$
+and $S$ is the scalar P2 effort weight. The transformed bounds
+and gradients use the same change of variables. Each of two starts
+has a budget of 20 evaluations. Replay runs the larger-cost response
+on every reached branch in the headless simulator, restoring the
+realized parent state before each transition. It checks total type
+mass, physical limits and agreement with the calculated cost.
+
+The nonlinear solve may fail outside a regular region. Failures are
+raised and must be accounted for. These one-state comparisons measure
+feasible responses. They do not measure NashConv or generalization.

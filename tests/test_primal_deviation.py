@@ -51,3 +51,25 @@ def test_simultaneous_tree_gradient(native):
                         result.score.states[e], result.score.actions[e], v, j, t == 49
                     )
         assert replay == pytest.approx(result.score.cost, abs=1e-12, rel=0)
+
+
+def test_response_scaling_preserves_box_and_score():
+    from types import SimpleNamespace
+
+    weights = np.array([[0.4], [1e-7], [0.8]])
+    targets = np.array([[2.0], [-0.6], [0.2]])
+
+    def evaluate(x, v):
+        assert abs(v).max() <= 1.0
+        g = (targets - v) * weights
+        return SimpleNamespace(cost=-0.5 * np.sum(g * (targets - v)), gradient=g)
+
+    problem = SimpleNamespace(shape=weights.shape, bound=1.0, evaluate=evaluate)
+    initial = np.zeros_like(weights)
+    with pytest.raises(ValueError, match="Invalid command scale"):
+        search(problem, None, initial, 10, scale=initial)
+    result = search(problem, None, initial, 10, scale=np.sqrt(weights))
+    np.testing.assert_allclose(
+        result.commands, np.clip(targets, -1.0, 1.0), atol=1.0e-10, rtol=0
+    )
+    assert result.score.cost == pytest.approx(-0.2)

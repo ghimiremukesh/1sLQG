@@ -34,6 +34,19 @@ class Solution:
     value_state_derivative: np.ndarray
 
 
+def encode_opening(branches, raw, bound, delta):
+    """Shift only the second label of an indistinguishable physical pair."""
+    raw = raw.copy()
+    if not 0 < 3 * delta <= bound:
+        raise ValueError("Insufficient room to encode labels")
+    if len(branches) == 2 and np.linalg.norm(raw[0] - raw[1]) <= delta:
+        step = 3 * delta
+        raw[1, 0] += step if raw[1, 0] + step <= bound else -step
+        if np.max(np.abs(raw)) > bound or np.linalg.norm(raw[0] - raw[1]) <= delta:
+            raise ArithmeticError("Bounded encoder failed")
+    return {h[0]: u for h, u in zip(branches, raw, strict=True)}
+
+
 class PrimalControl:
     """One P1 control per outgoing edge, one internal P2 response per edge.
 
@@ -214,17 +227,7 @@ class PrimalControl:
             raise ArithmeticError("Invalid root controls")
         # Remove floating-point endpoint noise before testing separation.
         raw = np.clip(raw, -self.bound, self.bound)
-        if not 0 < 3 * delta <= self.bound:
-            raise ValueError("Insufficient room to encode labels")
-        if len(branches) == 2 and np.linalg.norm(raw[0] - raw[1]) <= delta:
-            step = 3 * delta
-            raw[1, 0] += step if raw[1, 0] + step <= self.bound else -step
-            if (
-                np.max(np.abs(raw)) > self.bound
-                or np.linalg.norm(raw[0] - raw[1]) <= delta
-            ):
-                raise ArithmeticError("Bounded encoder failed")
-        return {h[0]: u for h, u in zip(branches, raw, strict=True)}
+        return encode_opening(branches, raw, self.bound, delta)
 
     def solve(self, x0, mass, *, warm=None, tol=1e-10, maxiter=45):
         x0 = np.asarray(x0, dtype=float)

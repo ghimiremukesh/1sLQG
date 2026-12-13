@@ -116,9 +116,11 @@ class Search:
     message: str
 
 
-def search(problem, x0, initial, budget):
+def search(problem, x0, initial, budget, *, scale=None):
     """One box-constrained local search. Report only actual feasible evaluations.
 
+    An optional positive diagonal scales commands, gradients and box bounds
+    together. The physical problem and feasible policy set are unchanged.
     A line search can visit nonregular inner games. Propagate these failures
     to the caller. A gradient convergence flag does not certify globality.
     """
@@ -127,7 +129,15 @@ def search(problem, x0, initial, budget):
     if not isinstance(budget, int) or budget < 1:
         raise ValueError("Expected a positive evaluation budget")
     initial = np.asarray(initial, dtype=float)
+    scale = np.ones(problem.shape) if scale is None else np.asarray(scale, dtype=float)
+    if (
+        scale.shape != problem.shape
+        or not np.isfinite(scale).all()
+        or (scale <= 0).any()
+    ):
+        raise ValueError("Invalid command scale")
     start = problem.evaluate(x0, initial)
+    first = (initial * scale).ravel()
     best = Search(initial.copy(), start, 1, False, "Evaluation budget")
     if budget == 1:
         return best
@@ -136,26 +146,28 @@ def search(problem, x0, initial, budget):
         pass
 
     def objective(flat):
-        if np.array_equal(flat, initial.ravel()):
+        if np.array_equal(flat, first):
             r = start
         else:
             if best.evaluations >= budget:
                 raise Exhausted
-            commands = flat.reshape(problem.shape)
+            commands = np.clip(
+                flat.reshape(problem.shape) / scale, -problem.bound, problem.bound
+            )
             r = problem.evaluate(x0, commands)
             best.evaluations += 1
             if r.cost > best.score.cost:
                 best.commands = commands.copy()
                 best.score = r
-        return -r.cost, -r.gradient.ravel()
+        return -r.cost, -(r.gradient / scale).ravel()
 
     try:
         result = minimize(
             objective,
-            initial.ravel(),
+            first,
             jac=True,
             method="L-BFGS-B",
-            bounds=[(-problem.bound, problem.bound)] * initial.size,
+            bounds=[(-b, b) for b in problem.bound * scale.ravel()],
             options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": budget},
         )
         best.converged = bool(result.success)
