@@ -192,6 +192,24 @@ use `python -m experiments.landing_full runs/new-landing --workers 8` in a fresh
 directory. The reported upper bound on suboptimality uses a single P2
 open-loop sequence across types. It is loose in this game.
 
+### TwoArmLift linearization over 1.6 seconds
+
+Each of the five [saved fits](results/simultaneous/full-horizon/manipulation)
+uses all 32 controls. We check the individual saddle blocks in the backward
+recursion and independently recover the cost of each posterior innovation.
+The comparison optimizes the public split in the unconstrained model.
+It does not require joint concavity in the entire P2 sequence or measure
+performance in MuJoCo.
+
+~~~bash
+archive=results/simultaneous/full-horizon/manipulation
+run=runs/full-arm-replay
+mkdir -p "$run"
+unzip -n "$archive/policies.zip" -d "$run"
+python -m experiments.full_duration_check manipulation "$run" "$run/model.json"
+cmp "$archive/model.json" "$run/model.json"
+~~~
+
 ### Historical simulator comparison
 
 The historical `experiments/run.py --profile paper` matrix preserves Table 1's
