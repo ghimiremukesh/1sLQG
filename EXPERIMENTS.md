@@ -105,6 +105,32 @@ Use validation to choose training duration and compute settings. The defaults ar
 
 Check learning with the full `updates` history inside each checkpoint. `train_seconds` records elapsed update time, including simulator sampling and optimization. For wall-time estimates on a new machine, run a pilot with a separate `--root` and divide by its completed updates. Evaluate before pooling results across hardware. Independent training seeds provide uncertainty estimates.
 
+### Parallel TwoArmLift training in an existing Slurm allocation
+
+Clone the experiment branch under `/scratch/$USER` and run from that checkout.
+The launcher puts its environment, caches, temporary files, logs and checkpoints in
+`runs/slurm` under the checkout. It requests no GPUs. Use a single-node allocation
+with 16 CPU slots, or set `WORKERS` to the number assigned. From a separate login
+session, pass the running allocation ID as a second argument to `smoke` and `train`.
+Run setup where the Python package indexes are accessible.
+
+```bash
+bash scripts/slurm_manipulation.sh setup
+bash scripts/slurm_manipulation.sh smoke
+bash scripts/slurm_manipulation.sh train
+```
+
+The smoke run uses an isolated one-update opponent checkpoint in `checks/`.
+The paper run assigns the 12 PPO and recurrent fits (including two pool opponents)
+to ranks 0–11 and distributes the 25 planner fits across the other four ranks.
+Each worker uses one thread. Rerunning the training command resumes saved updates.
+Do not launch the sequential trainer on the same destination concurrently.
+
+After completion verify `SHA256SUMS` under `runs/slurm/paper/manipulation`.
+Transfer that directory to the common evaluation host and verify the manifest
+again before validation. Keep the training hardware metadata with the checkpoints.
+Run latency measurements serially on the evaluation host.
+
 ## 3. Held-out and fixed-tree evaluations
 
 ```bash

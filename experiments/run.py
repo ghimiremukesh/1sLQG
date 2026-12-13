@@ -23,6 +23,23 @@ def run(*args):
     subprocess.run(cmd, check=True)
 
 
+def training_shard(rank, workers, pool_seed=1729):
+    """Assign the paper's 12 RL and 25 planner fits to distinct CPU workers."""
+    if workers < 1 or not 0 <= rank < workers or pool_seed in range(5):
+        raise ValueError("Invalid worker index, worker count or pool seed.")
+    rl = [(s, tag) for s in [pool_seed, *range(5)] for tag in ("ppo", "recurrent")]
+    planners = [
+        (s, tag)
+        for tag in ("riccati", "cams", "extragradient", "immediate", "nonrevealing")
+        for s in range(5)
+    ]
+    if workers > len(rl):
+        if rank < len(rl):
+            return [rl[rank]]
+        return planners[rank - len(rl) :: workers - len(rl)]
+    return rl[rank::workers] + planners[rank::workers]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", choices=TASKS, required=True)
@@ -31,9 +48,11 @@ def main():
     parser.add_argument("--profile", choices=("smoke", "paper"), default="smoke")
     parser.add_argument(
         "--phase",
-        choices=("all", "pool", "train", "validation", "test", "fixed"),
+        choices=("all", "pool", "train", "train-shard", "validation", "test", "fixed"),
         default="all",
     )
+    parser.add_argument("--rank", type=int)
+    parser.add_argument("--workers", type=int)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--pool-seed", type=int, default=1729)
     parser.add_argument("--depth", type=int)
@@ -43,6 +62,11 @@ def main():
     parser.add_argument("--rl-updates", type=int)
     parser.add_argument("--scenarios", type=int)
     args = parser.parse_args()
+    if args.phase == "train-shard":
+        if args.rank is None or args.workers is None or args.seed != 0:
+            parser.error("Pass --rank and --workers, omitting --seed for the five-seed matrix.")
+    elif args.rank is not None or args.workers is not None:
+        parser.error("--rank and --workers require --phase train-shard")
     pilot = args.profile == "smoke"
     depth = args.depth or (2 if pilot else 4)
     cams_online = (1 if pilot else 8) if args.cams_online is None else args.cams_online
@@ -159,6 +183,15 @@ def main():
             path,
             *steps,
         )
+
+    if args.phase == "train-shard":
+        for seed, tag in training_shard(args.rank, args.workers, args.pool_seed):
+            dest = pool if seed == args.pool_seed else folder.parent / f"seed-{seed}" / "policies"
+            dest.mkdir(parents=True, exist_ok=True)
+            with (dest / f".{tag}.lock").open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                training_job(tag, dest / (tag + ".pt"), seed)
+        return
 
     if args.seed == args.pool_seed:
         raise SystemExit(
