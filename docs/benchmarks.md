@@ -15,6 +15,29 @@ Costs include signed quadratic command effort. Both players observe positions an
 
 Upstream implementations are available from [MPE2](https://mpe2.farama.org/environments/simple_adversary/), [safe-control-gym](https://github.com/utiasDSL/safe-control-gym), [gym-pybullet-drones](https://github.com/utiasDSL/gym-pybullet-drones), [Isaac Lab](https://github.com/isaac-sim/IsaacLab/tree/v2.3.0/source/isaaclab_tasks/isaaclab_tasks/direct/quadcopter), and [robosuite](https://robosuite.ai/docs/modules/environments.html#two-arm-lifting).
 
+## CartPole dynamics
+
+The baseline uses the exact zero-order hold of the continuous thin-pole
+linearization around upright. The optional substep diagnostic uses the
+same thin pole with four semi-implicit steps. Neither changes the 50
+decisions or the two-second game.
+
+The [interior plant equations](../oslqg_bench/cartpole.py) use Bullet's
+center-of-mass inertia for a pole of length 1 m and width 0.05 m. With
+pole mass 0.1 kg the inertia is 0.0083541667 kg m². We solve the coupled
+cart and angular acceleration equations at each 0.01 s substep, updating
+velocities before positions. The command is held at 6u + 1.5v newtons.
+The simulator adapter remains responsible for physical limits and early
+termination.
+
+Run `python -m experiments.cartpole_plant` after installing the CartPole
+dependencies. The check compares the two state coordinates, their
+velocities and both command derivatives at upright using two central
+difference step sizes. It also replays 128 independent one-step
+transitions in the headless simulator with bounded commands. This checks
+the transition at interior states and does not establish policy quality
+over an episode.
+
 ## Flight comparison
 
 The [coupled flight](results/flight-bullet.md) and [landing approach](results/flight-landing.md) reports include held-out comparisons, separate fixed-tree experiments and reproduction files.
