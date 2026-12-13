@@ -8,6 +8,14 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 In Hexner’s homing game, we compare the learned trajectories with the discrete analytical solution and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, and robosuite for policy comparison. All four run headlessly on CPU. A separate PyBullet comparison changes the terminal payoff to depend on a private destination and axis weights. [Hexner trajectories](docs/hexner.md)
 
+## Adversarial CartPole
+
+P1 knows how costly it is to apply force. For type 2, the penalty on squared force is four times that for type 1. In this held-out episode, Tree Riccati keeps the pole upright while the public probability of the true type falls from 75% to 37.3%.
+
+![CartPole replay showing the pole angle, public belief in type 2 and simultaneous forces from both players](docs/assets/cartpole.gif)
+
+Training seed 0, scenario 1000000, recurrent opponent 1729. The replay shows two seconds of play at one-third speed with pauses at the endpoints. [Recorded trajectory](docs/results/cartpole-replay.json) · [Render with `python tools/render_cartpole_replay.py`](tools/render_cartpole_replay.py)
+
 ## Run the experiment matrix
 
 Start with one end-to-end navigation run. Use the hardware guide for the four CPU environments, the supplemental landing payoff, the frozen opponent pool, and the five-seed comparisons. [Paper experiments](EXPERIMENTS.md)
