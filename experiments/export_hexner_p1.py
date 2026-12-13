@@ -1,4 +1,4 @@
-"""Export only reachable nodes of the original Hexner signaling checkpoint."""
+"""Export reachable nodes of a ten-move homing checkpoint."""
 
 import argparse
 import json
@@ -19,21 +19,21 @@ def nodes():
     return np.concatenate([k * 1024 + np.arange(2**k) for k in range(10)])
 
 
-def export(path, output):
-    if sha256(path.read_bytes()).hexdigest() != SOURCE:
-        raise ValueError("Expected the original ten-move Hexner checkpoint")
+def export(path, output, *, source=SOURCE):
+    if sha256(path.read_bytes()).hexdigest() != source:
+        raise ValueError("Unexpected source checkpoint")
     values = torch.load(path, map_location="cpu", weights_only=True)["model_state_dict"]
     data = {k: v.numpy() for k, v in values.items()}
     for key in ("net.2.weight", "net.2.bias"):
         a = data[key]
         data[key] = a.reshape(10240, 4, -1)[nodes()]
     with output.open("xb") as stream:
-        np.savez_compressed(stream, source=SOURCE, **data)
+        np.savez_compressed(stream, source=source, **data)
 
 
-def restore():
-    with np.load(ARCHIVE, allow_pickle=False) as data:
-        if str(data["source"]) != SOURCE:
+def restore(archive=ARCHIVE, *, source=SOURCE):
+    with np.load(archive, allow_pickle=False) as data:
+        if str(data["source"]) != source:
             raise ValueError("Wrong source model")
         state = {k: torch.tensor(data[k]) for k in data.files if k != "source"}
     for key in ("net.2.weight", "net.2.bias"):

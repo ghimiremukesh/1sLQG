@@ -41,6 +41,44 @@ starts and priors per game. The mean bounds across the 320 seed–context
 pairs are 2.77e−6 for navigation, 1.06e−4 for coupled flight and 1.71e−8 for
 TwoArmLift. Each seed uses the same 64 contexts.
 
+### Archived neural policies
+
+The original ten-move networks take the initial state and prior as input
+and predict distinct logits for every depth, history, type and action.
+The hidden layer has 64 SiLU units. The input helper checks shapes and
+does no statistical scaling. Each model was trained in single precision.
+We load its weights in double precision and evaluate the entire tree.
+The packed files omit only padding rows. Both reproduce all 64 response
+costs of the corresponding full checkpoint to within 1e−11.
+
+For each game we use 64 starts and priors from the [held-out
+evaluation](p2-amortized.md), then repeat at identical positions and
+priors with both players initially at rest as in training. All entries
+measure the final network, one archived run per game. The earlier curves
+in this document use five independent single-instance runs.
+
+| Policy | Mean gap at rest | Mean gap with velocity perturbations |
+| --- | ---: | ---: |
+| [Hexner](../results/simultaneous/p1/hexner-network.json) | 2.990e−6 | 3.111e−6 |
+| [Nominal landing](../results/simultaneous/p1/landing-network.json) | [0.25273, 0.26076] | [0.25267, 0.26069] |
+
+For Hexner we subtract the analytical value. For landing we recompute
+a numerical lower value $L$ using a feasible P2 strategy and an upper
+value $H$ using a separate feasible P1 policy. The network's response
+cost $B$ then gives the interval $[\max(0,B-H),B-L]$. These intervals
+describe uncertainty about the game value. The fixed-start rational
+certificate does not extend to the randomized test set.
+
+~~~bash
+python -m experiments.p1_networks hexner runs/network-replay
+python -m experiments.p1_networks landing runs/network-replay
+~~~
+
+The final weights are included. With the original training archives,
+append `--root "$ARCHIVE_PARENT/MPC_2p0s1/runs"` to evaluate the saved
+intermediate checkpoints. The zero-based checkpoint index 1999 denotes
+the final update. Each replay uses the same held-out inputs throughout.
+
 ## A finite-grid obstruction in nominal landing
 
 For the same P1 policy let $B^\uparrow$ denote the cost against a best

@@ -60,7 +60,7 @@ Run the following from the repository root to reproduce the table in double prec
 uv run python -m experiments.drone_landing
 ~~~
 
-The [nominal policy](results/landing-nominal.npz) stores both type-conditioned log odds for each of the 1,023 internal histories in breadth-first order. It also records the source checkpoint hash and update index. The original amortized model had 64 SiLU units and trained for 2,000 Adam updates at a learning rate of 0.001 with batches of 32. This file reproduces the nominal evaluation only. To extract the same policy from the original checkpoint, use a fresh output path.
+The [nominal policy](results/landing-nominal.npz) stores both type-conditioned log odds for each of the 1,023 internal histories in breadth-first order. It also records the source checkpoint hash and update index. The original amortized model had 64 SiLU units and trained for 2,000 Adam updates at a learning rate of 0.001 with batches of 32. This file reproduces the nominal evaluation only. The [packed network](../results/simultaneous/amortized/landing-p1.npz) also supports [new starts and priors](p1-gaps.md#archived-neural-policies). To extract the same policy from the original checkpoint, use a fresh output path.
 
 ~~~bash
 uv run python -m experiments.drone_landing --checkpoint "$ARCHIVE_PARENT/MPC_2p0s1/runs/hexner_mod_3d_amortized_vel_low_running_cost/latest.pt" --output runs/landing-nominal.npz
