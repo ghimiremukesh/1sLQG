@@ -41,3 +41,27 @@ uv run python scripts/train_hexner_mod_amortized_adjoint.py --help
 ```
 
 The implementation is under `oslqg_bench/lq`. Select a separate directory with `--run-dir` when fitting new policies. Check the supplied checkpoints and sources with `uv run python tools/verify_sources.py`.
+
+## Three-dimensional drone landing
+
+P1 and P2 start at rest at (−1, 0, 1) and (1, 0, 1). Only P1 knows the landing site. The two sites (−1, −1, 0) and (1, 1, 0) have different orientations. The diagonal weights on position and velocity are (1, 20, 20, 20, 20, 20) and (20, 1, 20, 20, 20, 20), respectively. Both players incur the same type-dependent tracking penalty with opposite signs. The terminal velocity target is zero. The model has ten held acceleration commands per player over one second.
+
+| Signaling rule | Nominal primal cost |
+| --- | ---: |
+| Learned | 0.15189 |
+| Reveal at the first decision | 0.23445 |
+| Pool throughout | 0.59362 |
+
+These are full-tree objectives at a uniform prior and one initial state. The [separate PyBullet approach experiment](benchmarks.md) uses a velocity tracker, a target altitude of 0.85 m and 30 decisions.
+
+Run the following from the repository root to reproduce the table in double precision. The script checks the learned value using an independent NumPy recursion.
+
+~~~bash
+uv run python -m experiments.drone_landing
+~~~
+
+The [nominal policy](results/landing-nominal.npz) stores both type-conditioned log odds for each of the 1,023 internal histories in breadth-first order. It also records the source checkpoint hash and update index. The original amortized model had 64 SiLU units and trained for 2,000 Adam updates at a learning rate of 0.001 with batches of 32. This file reproduces the nominal evaluation only. To extract the same policy from the original checkpoint, use a fresh output path.
+
+~~~bash
+uv run python -m experiments.drone_landing --checkpoint "$ARCHIVE_PARENT/MPC_2p0s1/runs/hexner_mod_3d_amortized_vel_low_running_cost/latest.pt" --output runs/landing-nominal.npz
+~~~
