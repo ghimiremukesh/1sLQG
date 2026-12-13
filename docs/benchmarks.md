@@ -17,6 +17,8 @@ Upstream implementations are available from [MPE2](https://mpe2.farama.org/envir
 
 ## Flight comparison
 
+[Coupled flight results and reproduction files](results/flight-bullet.md) include the held-out comparisons and the separate fixed-tree experiment.
+
 Use `flight-bullet` for the flight column. P1 minimizes squared terminal target error minus 0.35 times squared inter-vehicle separation, plus signed effort. In `flight-landing`, replace the terminal term by the difference of weighted squared target errors for P1 and P2. The diagonal weights are (1, 20, 1) for the left goal and (20, 1, 1) for the right. The same private bit selects both the destination and the high-precision axis.
 
 Both games use two vehicles in PyBullet DIRECT, the same initial distribution, velocity tracker, altitude target, action bounds and termination rules. Each step costs $0.05(0.18\|u\|^2-0.60\|v\|^2)$ before the terminal term. These are approach objectives at a fixed target altitude of 0.85 m. There is no touchdown event. The comparison changes both P2’s objective and the terminal weights, so it cannot identify a weight-only effect. Pair scenarios across games and compare learned, immediate and type-independent signaling **within** each payoff. Use separate training runs and opponent banks. Report the change in cost relative to immediate revelation, first posterior, both goal errors and separation.

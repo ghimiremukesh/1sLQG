@@ -1,0 +1,1516 @@
+{
+  "task": "flight-bullet",
+  "training_revision": "087a37f",
+  "frozen": {
+    "source": "087a37f",
+    "opponents": {
+      "ppo-1729": "06ed8b07147dac519def4263c922ac5d0a0dbcde75307dcdc6f5e826e8efda82",
+      "recurrent-1729": "f7e762c1e52ff06af6a5f7995b4363db91f4661e863ccdfc88ace6d55bcd8a6c"
+    },
+    "policies": {
+      "0/cams": "297037f94d1acf9c413966149ad9f93f9607595083f38b13e84fb4375fae76ad",
+      "0/extragradient": "4b4b4674daa02fb92ffc81270bce87ffdeb48697d7b18902595dc1a0c6af814c",
+      "0/immediate": "8fb17e68bbc421461fb1657d80f8906d87c7a3abbb25db09c896eb2048ac73c2",
+      "0/nonrevealing": "56e97f2061049172b08a838240548659e2f89179c63e91453c33f547eab6a9b0",
+      "0/ppo": "fac21ead158026d266d565fe27f613535c153a89eb5486679d5bdcba666d38a4",
+      "0/recurrent": "ef5a7666fc159ec3d311339d78c66d1245e9dc89ca231ecfadf333cede4c7811",
+      "0/riccati": "ca1011e638e3517b889e8d477a97b800149ed198da9c92fe6af374e38a38ea60",
+      "1/cams": "df6d6eab1b45ce1092b5f6d8d54def11dbbe0f1474c3490c3ddf7b4012fb2ddb",
+      "1/extragradient": "0cb7c2a95404395ff591714b605692692a69f9ac443d65adefe1fe79e9cf808c",
+      "1/immediate": "7b691ff8aad712d5d656dfcc2032c497b03f883ecbb320c11ff7257299cbc21b",
+      "1/nonrevealing": "bd628c62b6927969b3e500821d787be486cc692486f0523eac2c4cdd93c4be0b",
+      "1/ppo": "21bd9d694d971a9f4217b7b3952ca643d2457caad1ab2aafd6f1ef83fd08eee3",
+      "1/recurrent": "8154288c4555af342aee245a83be5b512da42f90056c5cbb12ec6321e85e4033",
+      "1/riccati": "b858b304393fd59ea4efc50d028b71936f8bae4a4df87c8e741af0876c846086",
+      "2/cams": "b3c0199474935b8b00f9692b9b83210aeda145bebf75d349b310ec4418d7abf0",
+      "2/extragradient": "86060bad457ce28321007e387a2f37de2c9c5914507286ea58c5f2739317588c",
+      "2/immediate": "c6bd1848233d448b0437c706ce504cab5027698f7f9e605d03369cb445d5db81",
+      "2/nonrevealing": "271b7ce8375b3922672db721192444a0e189f05a3577f7eb01030c032320f312",
+      "2/ppo": "1cc49018ad9d3868a03f4a7b031ddd37c181dff4e67450ba2f95087980d77efa",
+      "2/recurrent": "cf081c0b872587b4c4eb67622918f3ed6393c310795c8681b1149fd66b771c45",
+      "2/riccati": "9a3c4e028452c9a486ae7122c5b60608b05798551c86e20a8348d8fcb74cb48c",
+      "3/cams": "8bbfc3c1ed396bc84f569c18ba1f6337a0e0a6ed46d0819530a8c18166bfbc77",
+      "3/extragradient": "4a08ec9f512d9349ef178473e19fa6a2c3c3794e6e1602a0b96797166ed3bf22",
+      "3/immediate": "c0ab5efe0559b22aa6a087ca68e291208e574f3e93e10e0b85998342a4c46b3f",
+      "3/nonrevealing": "52a718a2ea731f6b9cd5a8fdc37b72f569aeefc14e8dda1ee0c0d038268cc589",
+      "3/ppo": "f057b0d18776bc8ff21da406986a10a730fbd52ce7d2ad2f234fc810f8db3881",
+      "3/recurrent": "e7c354f59fca5523d3bf20aa5927c1ef38bc56d5ddc14e5fb838a78be72fcda8",
+      "3/riccati": "e72287ec4ce479a2d7f176724bdf6741ceb6ea52701997ddbc5d1b6e0b8d6b10",
+      "4/cams": "5f1ac28bad51063dd0b20bca9a47612e9129a6e097014f1abd4d02f635c6b3e8",
+      "4/extragradient": "fa5f1c49edb51ab24fc2ec33c0a67fe6cb12d7ffe29c1996a12527124506b4cb",
+      "4/immediate": "b509dceda5a1f960fa312d60c0f0b5f27bb991cc9194d6dbe0c485cb8c4f6c40",
+      "4/nonrevealing": "bddde322df125249fda8a37e56dc46850e21aea681f780f6bf64e6591e3f3a7c",
+      "4/ppo": "e61c10ad1cd24fe7594bbfef494dc97c2dee54ae4134c77cb84a5e9db8e291bc",
+      "4/recurrent": "26826a3ebb12fe0bd12027072a10eedb810fe6c49c50ce2b6cb1d18e421003c4",
+      "4/riccati": "3e3f6d5274b00d63538c1f8d586bb0fe9e442750eeff5d0adfe762bbe7ae64a0"
+    },
+    "budget_ms": 50,
+    "cost_tolerance": 0.01,
+    "test_start": 1000000,
+    "scenarios": 100
+  },
+  "archives": {
+    "flight-bullet-policies.zip": "2c6c438086b0ca3282d61cb651dab7dfb69808cad2ec2f0a33ca8828e98afa84",
+    "flight-bullet-episodes.zip": "47956ce11e2ecc4cc917e0685f33eccabde985790cce9ec4ff79ca6d5b796bb8"
+  },
+  "test": {
+    "budget_ms": 50.0,
+    "cost_tolerance": 0.01,
+    "timing_by_task": {
+      "flight-bullet": "simultaneous"
+    },
+    "tasks": {
+      "flight-bullet": {
+        "cams": {
+          "worst_cost": {
+            "mean": 4.854398498331333,
+            "training_seeds": 5,
+            "ci95": [
+              3.5662064540018314,
+              5.632222604375956
+            ]
+          },
+          "p95_ms": {
+            "mean": 17.197150709999995,
+            "training_seeds": 5,
+            "ci95": [
+              16.34911667,
+              18.17853666
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": 5.283163129288153,
+              "opponent_means": {
+                "passive": 2.540672910558762,
+                "random": 1.3266142977258644,
+                "myopic": 5.283163129288153,
+                "ppo-1729": 3.2331974936438606,
+                "recurrent-1729": 4.792387330782257
+              },
+              "p95_ms": 16.35084405,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 2.9508675631379018,
+                  "opponent_goal_error_m": 1.1343186058323824,
+                  "separation_m": 3.1625761552346914
+                },
+                "1": {
+                  "goal_error_m": 1.8235813805657028,
+                  "opponent_goal_error_m": 0.8935191390004125,
+                  "separation_m": 2.304459412481993
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "1": {
+              "worst_cost": 2.321108244527715,
+              "opponent_means": {
+                "passive": 0.786602299074251,
+                "random": -0.3032067522383496,
+                "myopic": 2.321108244527715,
+                "ppo-1729": 0.7735744664814361,
+                "recurrent-1729": 2.1959680846248473
+              },
+              "p95_ms": 16.46889525,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 1.6901598172289312,
+                  "opponent_goal_error_m": 0.9303004240025707,
+                  "separation_m": 2.0602443345065526
+                },
+                "1": {
+                  "goal_error_m": 1.6553163756164844,
+                  "opponent_goal_error_m": 0.9969203928009615,
+                  "separation_m": 2.0155442379829425
+                }
+              },
+              "termination_rate": 0.094
+            },
+            "2": {
+              "worst_cost": 5.477909148347262,
+              "opponent_means": {
+                "passive": 2.3958536946266444,
+                "random": 1.1773918875057554,
+                "myopic": 5.477909148347262,
+                "ppo-1729": 3.5554181765677044,
+                "recurrent-1729": 4.830423289721806
+              },
+              "p95_ms": 18.831662499999997,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 2.9574110823546245,
+                  "opponent_goal_error_m": 1.1367992895616446,
+                  "separation_m": 3.1432135349863195
+                },
+                "1": {
+                  "goal_error_m": 1.8223173168669726,
+                  "opponent_goal_error_m": 0.8828842591744099,
+                  "separation_m": 2.3027034865861546
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "3": {
+              "worst_cost": 5.800013581414788,
+              "opponent_means": {
+                "passive": 2.774516365068929,
+                "random": 1.5238755235621386,
+                "myopic": 5.800013581414788,
+                "ppo-1729": 3.3893390402544785,
+                "recurrent-1729": 5.110185838016878
+              },
+              "p95_ms": 18.04685175,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 2.9999532822873167,
+                  "opponent_goal_error_m": 1.1416135141587958,
+                  "separation_m": 3.207667707910255
+                },
+                "1": {
+                  "goal_error_m": 1.9490732071608068,
+                  "opponent_goal_error_m": 0.9060618070337868,
+                  "separation_m": 2.4077124479159226
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "4": {
+              "worst_cost": 5.38979838807875,
+              "opponent_means": {
+                "passive": 2.611271880546111,
+                "random": 1.389124546121,
+                "myopic": 5.38979838807875,
+                "ppo-1729": 3.2058240268261655,
+                "recurrent-1729": 4.857408585657847
+              },
+              "p95_ms": 16.287499999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 2.9503572028295793,
+                  "opponent_goal_error_m": 1.131294469089932,
+                  "separation_m": 3.1759071217612473
+                },
+                "1": {
+                  "goal_error_m": 1.8783852227247915,
+                  "opponent_goal_error_m": 0.8779089792899402,
+                  "separation_m": 2.348270665386576
+                }
+              },
+              "termination_rate": 0.108
+            }
+          }
+        },
+        "extragradient": {
+          "worst_cost": {
+            "mean": 0.002439549108823469,
+            "training_seeds": 5,
+            "ci95": [
+              0.00243263143965406,
+              0.0024467900079812805
+            ]
+          },
+          "p95_ms": {
+            "mean": 3.3974883999999994,
+            "training_seeds": 5,
+            "ci95": [
+              3.2012856800000002,
+              3.59369112
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": 0.0024500828901922287,
+              "opponent_means": {
+                "passive": -0.6884843819058838,
+                "random": -1.7232816107102564,
+                "myopic": 0.0024500828901922287,
+                "ppo-1729": -0.5690321277225905,
+                "recurrent-1729": -0.053885323030739
+              },
+              "p95_ms": 3.2233771,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34890436983334516,
+                  "opponent_goal_error_m": 0.7991853713706063,
+                  "separation_m": 1.1455730835419409
+                },
+                "1": {
+                  "goal_error_m": 0.3899731119482684,
+                  "opponent_goal_error_m": 0.8436326881027862,
+                  "separation_m": 1.0887229787269328
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "1": {
+              "worst_cost": 0.0024482229933796206,
+              "opponent_means": {
+                "passive": -0.6884855812024486,
+                "random": -1.7232855786900416,
+                "myopic": 0.0024482229933796206,
+                "ppo-1729": -0.5690321904046578,
+                "recurrent-1729": -0.05388658658821157
+              },
+              "p95_ms": 3.3455021,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3489029372704314,
+                  "opponent_goal_error_m": 0.799185606192164,
+                  "separation_m": 1.1455718227649803
+                },
+                "1": {
+                  "goal_error_m": 0.3899737631300929,
+                  "opponent_goal_error_m": 0.8436321698799794,
+                  "separation_m": 1.0887234073270071
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "2": {
+              "worst_cost": 0.0024357221228206907,
+              "opponent_means": {
+                "passive": -0.6884799185894511,
+                "random": -1.723266153828679,
+                "myopic": 0.0024357221228206907,
+                "ppo-1729": -0.5681772610029795,
+                "recurrent-1729": -0.053848550629472226
+              },
+              "p95_ms": 3.6185934499999997,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3487231068690804,
+                  "opponent_goal_error_m": 0.7992015569872334,
+                  "separation_m": 1.14540209400303
+                },
+                "1": {
+                  "goal_error_m": 0.3903258870021793,
+                  "opponent_goal_error_m": 0.8436894556340087,
+                  "separation_m": 1.0888069144464658
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "3": {
+              "worst_cost": 0.0024282391617747087,
+              "opponent_means": {
+                "passive": -0.6884850878314271,
+                "random": -1.7232710660580914,
+                "myopic": 0.0024282391617747087,
+                "ppo-1729": -0.5681709108396197,
+                "recurrent-1729": -0.053852950701162826
+              },
+              "p95_ms": 3.10708605,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34872142638020176,
+                  "opponent_goal_error_m": 0.7992008111607772,
+                  "separation_m": 1.1453995532101984
+                },
+                "1": {
+                  "goal_error_m": 0.3903293968246775,
+                  "opponent_goal_error_m": 0.8436911538370538,
+                  "separation_m": 1.0888092238512725
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "4": {
+              "worst_cost": 0.002435478375950096,
+              "opponent_means": {
+                "passive": -0.6884798763967197,
+                "random": -1.7232688948760213,
+                "myopic": 0.002435478375950096,
+                "ppo-1729": -0.5681751746864729,
+                "recurrent-1729": -0.053848666395701635
+              },
+              "p95_ms": 3.6928832999999996,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3487221683116362,
+                  "opponent_goal_error_m": 0.799200622713915,
+                  "separation_m": 1.145400144347188
+                },
+                "1": {
+                  "goal_error_m": 0.39032804682419253,
+                  "opponent_goal_error_m": 0.8436894753661545,
+                  "separation_m": 1.0888092090813961
+                }
+              },
+              "termination_rate": 0.108
+            }
+          }
+        },
+        "immediate": {
+          "worst_cost": {
+            "mean": 0.003183549974336449,
+            "training_seeds": 5,
+            "ci95": [
+              0.003180302434762862,
+              0.003186582598422547
+            ]
+          },
+          "p95_ms": {
+            "mean": 1.69732365,
+            "training_seeds": 5,
+            "ci95": [
+              1.5533597599999998,
+              1.8474309899999999
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": 0.0031782744126306007,
+              "opponent_means": {
+                "passive": -0.687599310004316,
+                "random": -1.7222804424483946,
+                "myopic": 0.0031782744126306007,
+                "ppo-1729": -0.5681194762844464,
+                "recurrent-1729": -0.05309531385935792
+              },
+              "p95_ms": 1.5618526999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34803659966953293,
+                  "opponent_goal_error_m": 0.7994936332298613,
+                  "separation_m": 1.145023654513152
+                },
+                "1": {
+                  "goal_error_m": 0.38993174957986626,
+                  "opponent_goal_error_m": 0.8437890805791585,
+                  "separation_m": 1.0888192869815778
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "1": {
+              "worst_cost": 0.003186203432769912,
+              "opponent_means": {
+                "passive": -0.6875937586667621,
+                "random": -1.7222735849697028,
+                "myopic": 0.003186203432769912,
+                "ppo-1729": -0.5681146991786445,
+                "recurrent-1729": -0.0530883846479864
+              },
+              "p95_ms": 1.93196105,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3480315507810962,
+                  "opponent_goal_error_m": 0.799494728037704,
+                  "separation_m": 1.1450196959908034
+                },
+                "1": {
+                  "goal_error_m": 0.3899248086044872,
+                  "opponent_goal_error_m": 0.8437880456561048,
+                  "separation_m": 1.088819432954219
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "2": {
+              "worst_cost": 0.003180485503152594,
+              "opponent_means": {
+                "passive": -0.687597377192574,
+                "random": -1.7222798814729787,
+                "myopic": 0.003180485503152594,
+                "ppo-1729": -0.5680792720596862,
+                "recurrent-1729": -0.053090913013684835
+              },
+              "p95_ms": 1.8794190999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34803504884800085,
+                  "opponent_goal_error_m": 0.7994950464143101,
+                  "separation_m": 1.1450236561018723
+                },
+                "1": {
+                  "goal_error_m": 0.3899474467170239,
+                  "opponent_goal_error_m": 0.8437913349498912,
+                  "separation_m": 1.0888228802889
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "3": {
+              "worst_cost": 0.003184687262096049,
+              "opponent_means": {
+                "passive": -0.6875923327436577,
+                "random": -1.7222795180141812,
+                "myopic": 0.003184687262096049,
+                "ppo-1729": -0.5680456636517605,
+                "recurrent-1729": -0.053085030950966
+              },
+              "p95_ms": 1.5836773999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3480245442143236,
+                  "opponent_goal_error_m": 0.7994963226516818,
+                  "separation_m": 1.1450147636988792
+                },
+                "1": {
+                  "goal_error_m": 0.3899567453255707,
+                  "opponent_goal_error_m": 0.8437936194327244,
+                  "separation_m": 1.088826931635934
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "4": {
+              "worst_cost": 0.0031880992610330895,
+              "opponent_means": {
+                "passive": -0.6875889135367084,
+                "random": -1.7222778384475999,
+                "myopic": 0.0031880992610330895,
+                "ppo-1729": -0.5680415323653978,
+                "recurrent-1729": -0.053081765196783
+              },
+              "p95_ms": 1.5297079999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34802482306398597,
+                  "opponent_goal_error_m": 0.7994973773435498,
+                  "separation_m": 1.1450161624286754
+                },
+                "1": {
+                  "goal_error_m": 0.38995687066627016,
+                  "opponent_goal_error_m": 0.8437936119095205,
+                  "separation_m": 1.0888270177305635
+                }
+              },
+              "termination_rate": 0.108
+            }
+          }
+        },
+        "nonrevealing": {
+          "worst_cost": {
+            "mean": 0.35296997780184236,
+            "training_seeds": 5,
+            "ci95": [
+              0.3529656740857762,
+              0.3529733658321723
+            ]
+          },
+          "p95_ms": {
+            "mean": 1.7757437999999997,
+            "training_seeds": 5,
+            "ci95": [
+              1.6482584,
+              1.9032291999999997
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": 0.3529707053675652,
+              "opponent_means": {
+                "passive": -0.19479396284713651,
+                "random": -1.2307467597082213,
+                "myopic": 0.3529707053675652,
+                "ppo-1729": -0.29228725061872235,
+                "recurrent-1729": 0.3248424378032306
+              },
+              "p95_ms": 1.6096355,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.6202359610636466,
+                  "opponent_goal_error_m": 0.9480967825242723,
+                  "separation_m": 1.0035840382081305
+                },
+                "1": {
+                  "goal_error_m": 0.6679262138756863,
+                  "opponent_goal_error_m": 0.9746776107060864,
+                  "separation_m": 1.0283973281659629
+                }
+              },
+              "termination_rate": 0.152
+            },
+            "1": {
+              "worst_cost": 0.35296928924946264,
+              "opponent_means": {
+                "passive": -0.19478110784708239,
+                "random": -1.2307336738341539,
+                "myopic": 0.35296928924946264,
+                "ppo-1729": -0.29234511749580844,
+                "recurrent-1729": 0.32484657211973195
+              },
+              "p95_ms": 1.842625,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.6202549777750404,
+                  "opponent_goal_error_m": 0.9481075435725537,
+                  "separation_m": 1.0035984350302152
+                },
+                "1": {
+                  "goal_error_m": 0.6679000353937001,
+                  "opponent_goal_error_m": 0.9746732231084223,
+                  "separation_m": 1.028409155106109
+                }
+              },
+              "termination_rate": 0.152
+            },
+            "2": {
+              "worst_cost": 0.3529618324955357,
+              "opponent_means": {
+                "passive": -0.19480089929069697,
+                "random": -1.2307388163744812,
+                "myopic": 0.3529618324955357,
+                "ppo-1729": -0.29231098578459896,
+                "recurrent-1729": 0.3248331610895334
+              },
+              "p95_ms": 1.8822605,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.6202345521010821,
+                  "opponent_goal_error_m": 0.9480984514997225,
+                  "separation_m": 1.0035851120712156
+                },
+                "1": {
+                  "goal_error_m": 0.6679154108159241,
+                  "opponent_goal_error_m": 0.9746765826124353,
+                  "separation_m": 1.0284007972582418
+                }
+              },
+              "termination_rate": 0.152
+            },
+            "3": {
+              "worst_cost": 0.35297358369281134,
+              "opponent_means": {
+                "passive": -0.19479663094948776,
+                "random": -1.2307439060117538,
+                "myopic": 0.35297358369281134,
+                "ppo-1729": -0.29232637023664165,
+                "recurrent-1729": 0.3248412632249589
+              },
+              "p95_ms": 1.5896979999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.6202511285741956,
+                  "opponent_goal_error_m": 0.948104375026179,
+                  "separation_m": 1.0035932409919994
+                },
+                "1": {
+                  "goal_error_m": 0.66790729905342,
+                  "opponent_goal_error_m": 0.9746721849816501,
+                  "separation_m": 1.0284035154354252
+                }
+              },
+              "termination_rate": 0.152
+            },
+            "4": {
+              "worst_cost": 0.3529744782038368,
+              "opponent_means": {
+                "passive": -0.19478097476840794,
+                "random": -1.2307355985778856,
+                "myopic": 0.3529744782038368,
+                "ppo-1729": -0.29234881432534604,
+                "recurrent-1729": 0.32485139932815066
+              },
+              "p95_ms": 1.9545,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.6202548485072502,
+                  "opponent_goal_error_m": 0.9481083198364987,
+                  "separation_m": 1.0035999372334417
+                },
+                "1": {
+                  "goal_error_m": 0.6678999941830767,
+                  "opponent_goal_error_m": 0.974672586443755,
+                  "separation_m": 1.028409913975194
+                }
+              },
+              "termination_rate": 0.152
+            }
+          }
+        },
+        "ppo": {
+          "worst_cost": {
+            "mean": 2.375901041002033,
+            "training_seeds": 5,
+            "ci95": [
+              0.44649517404884964,
+              4.3281552358005335
+            ]
+          },
+          "p95_ms": {
+            "mean": 0.43295554999999997,
+            "training_seeds": 5,
+            "ci95": [
+              0.338958,
+              0.5193694799999999
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": -0.11931104444342061,
+              "opponent_means": {
+                "passive": -0.6398576797098111,
+                "random": -1.6285293270272934,
+                "myopic": -0.1214912517925494,
+                "ppo-1729": -0.3880651845136036,
+                "recurrent-1729": -0.11931104444342061
+              },
+              "p95_ms": 0.27660244999999994,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.27120281223666537,
+                  "opponent_goal_error_m": 0.9179159519959943,
+                  "separation_m": 1.0920433426159024
+                },
+                "1": {
+                  "goal_error_m": 0.35500253447605,
+                  "opponent_goal_error_m": 0.9237561903552607,
+                  "separation_m": 0.9883573448999987
+                }
+              },
+              "termination_rate": 0.11
+            },
+            "1": {
+              "worst_cost": 2.723727306656624,
+              "opponent_means": {
+                "passive": 1.122790892203338,
+                "random": -0.11729096790864782,
+                "myopic": 2.723727306656624,
+                "ppo-1729": -0.47440015420821474,
+                "recurrent-1729": 2.298002952298614
+              },
+              "p95_ms": 0.5301690499999999,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.8461556247378718,
+                  "opponent_goal_error_m": 0.8907417744267182,
+                  "separation_m": 1.4240938915748267
+                },
+                "1": {
+                  "goal_error_m": 2.1830527142081024,
+                  "opponent_goal_error_m": 0.9396898010191913,
+                  "separation_m": 2.588759673839523
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "2": {
+              "worst_cost": -0.12631467376276728,
+              "opponent_means": {
+                "passive": -0.5972611214989079,
+                "random": -1.565746031291943,
+                "myopic": -0.12644614967957427,
+                "ppo-1729": -0.2493215506188762,
+                "recurrent-1729": -0.12631467376276728
+              },
+              "p95_ms": 0.5015871999999999,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.2284546291421328,
+                  "opponent_goal_error_m": 0.9245938445883028,
+                  "separation_m": 1.0157329269422053
+                },
+                "1": {
+                  "goal_error_m": 0.36829357912635274,
+                  "opponent_goal_error_m": 0.9326926605132648,
+                  "separation_m": 0.9677772000877818
+                }
+              },
+              "termination_rate": 0.11
+            },
+            "3": {
+              "worst_cost": 3.222061813116551,
+              "opponent_means": {
+                "passive": 1.997280244498726,
+                "random": 1.0701070489702225,
+                "myopic": 3.222061813116551,
+                "ppo-1729": -0.038509847460597234,
+                "recurrent-1729": 2.8306546523346277
+              },
+              "p95_ms": 0.338958,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.8617135117573135,
+                  "opponent_goal_error_m": 1.1854350489474623,
+                  "separation_m": 1.1439642465510593
+                },
+                "1": {
+                  "goal_error_m": 2.4047352441739624,
+                  "opponent_goal_error_m": 0.9611343699153788,
+                  "separation_m": 2.7739191638819563
+                }
+              },
+              "termination_rate": 0.668
+            },
+            "4": {
+              "worst_cost": 6.179341803443179,
+              "opponent_means": {
+                "passive": 2.5608704527797523,
+                "random": 1.2374378532244814,
+                "myopic": 6.179341803443179,
+                "ppo-1729": 2.808260285091314,
+                "recurrent-1729": 5.665997563674082
+              },
+              "p95_ms": 0.51746105,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 2.681977927283983,
+                  "opponent_goal_error_m": 1.0864802128378745,
+                  "separation_m": 2.8945544692872422
+                },
+                "1": {
+                  "goal_error_m": 2.3160427200167932,
+                  "opponent_goal_error_m": 0.950421012198351,
+                  "separation_m": 2.6955559299989322
+                }
+              },
+              "termination_rate": 0.108
+            }
+          }
+        },
+        "recurrent": {
+          "worst_cost": {
+            "mean": -0.08503671531318818,
+            "training_seeds": 5,
+            "ci95": [
+              -0.12491959529113376,
+              -0.02913182290992159
+            ]
+          },
+          "p95_ms": {
+            "mean": 0.49416958,
+            "training_seeds": 5,
+            "ci95": [
+              0.39225293999999994,
+              0.5960862199999999
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": -0.11138892115491411,
+              "opponent_means": {
+                "passive": -0.614658082882695,
+                "random": -1.566658108573969,
+                "myopic": -0.1118639861053239,
+                "ppo-1729": -0.29697521335896193,
+                "recurrent-1729": -0.11138892115491411
+              },
+              "p95_ms": 0.3464503999999999,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.4431595930398877,
+                  "opponent_goal_error_m": 0.9368425416808163,
+                  "separation_m": 1.179319500903882
+                },
+                "1": {
+                  "goal_error_m": 0.36625825501055187,
+                  "opponent_goal_error_m": 0.9311379766652542,
+                  "separation_m": 0.9556800846738066
+                }
+              },
+              "termination_rate": 0.11
+            },
+            "1": {
+              "worst_cost": -0.14079649746607092,
+              "opponent_means": {
+                "passive": -0.6695743108896289,
+                "random": -1.653132091742217,
+                "myopic": -0.15306349329943555,
+                "ppo-1729": -0.3239957293262093,
+                "recurrent-1729": -0.14079649746607092
+              },
+              "p95_ms": 0.5994149,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.24555526399581767,
+                  "opponent_goal_error_m": 0.9101352284759286,
+                  "separation_m": 1.1099855586497724
+                },
+                "1": {
+                  "goal_error_m": 0.42335525359862575,
+                  "opponent_goal_error_m": 0.9444127100291434,
+                  "separation_m": 0.9694963598353128
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "2": {
+              "worst_cost": -0.11580803018430644,
+              "opponent_means": {
+                "passive": -0.5148288324126389,
+                "random": -1.5040321908041685,
+                "myopic": -0.14693379998414918,
+                "ppo-1729": -0.23416495884543978,
+                "recurrent-1729": -0.11580803018430644
+              },
+              "p95_ms": 0.5724585,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.24803562107422722,
+                  "opponent_goal_error_m": 0.9306665452232596,
+                  "separation_m": 1.0347933251890347
+                },
+                "1": {
+                  "goal_error_m": 0.36554666854144324,
+                  "opponent_goal_error_m": 0.9507455519159705,
+                  "separation_m": 0.9587667505146293
+                }
+              },
+              "termination_rate": 0.11
+            },
+            "3": {
+              "worst_cost": 0.025706242586740088,
+              "opponent_means": {
+                "passive": -0.3473128768345493,
+                "random": -1.3327586681045434,
+                "myopic": -0.0997116973374013,
+                "ppo-1729": 0.025706242586740088,
+                "recurrent-1729": -0.09225310673817017
+              },
+              "p95_ms": 0.3479526999999999,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3640819362788059,
+                  "opponent_goal_error_m": 0.9851003416885216,
+                  "separation_m": 1.0012598369082086
+                },
+                "1": {
+                  "goal_error_m": 0.4200308942423975,
+                  "opponent_goal_error_m": 0.9621370414416606,
+                  "separation_m": 0.8365991858781694
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "4": {
+              "worst_cost": -0.0828963703473895,
+              "opponent_means": {
+                "passive": -0.4961569255043344,
+                "random": -1.4656454098206135,
+                "myopic": -0.0828963703473895,
+                "ppo-1729": -0.3552900611086917,
+                "recurrent-1729": -0.08338943367936656
+              },
+              "p95_ms": 0.6045714,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.21573169074578308,
+                  "opponent_goal_error_m": 0.9574357911956424,
+                  "separation_m": 0.9851893974748823
+                },
+                "1": {
+                  "goal_error_m": 0.3783753776424215,
+                  "opponent_goal_error_m": 0.9408851180036997,
+                  "separation_m": 0.9342107878872679
+                }
+              },
+              "termination_rate": 0.11
+            }
+          }
+        },
+        "riccati": {
+          "worst_cost": {
+            "mean": 0.003197014328054612,
+            "training_seeds": 5,
+            "ci95": [
+              0.0031909732283620885,
+              0.0032035541716021387
+            ]
+          },
+          "p95_ms": {
+            "mean": 1.6596755499999998,
+            "training_seeds": 5,
+            "ci95": [
+              1.52186436,
+              1.79748674
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": 0.0032066940829391616,
+              "opponent_means": {
+                "passive": -0.6875802861591065,
+                "random": -1.7222772244730478,
+                "myopic": 0.0032066940829391616,
+                "ppo-1729": -0.5685463509807793,
+                "recurrent-1729": -0.053094648124407035
+              },
+              "p95_ms": 1.5033791499999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3481303673606154,
+                  "opponent_goal_error_m": 0.7994907880165406,
+                  "separation_m": 1.1451176223473283
+                },
+                "1": {
+                  "goal_error_m": 0.38972263146990477,
+                  "opponent_goal_error_m": 0.8437539343341967,
+                  "separation_m": 1.0887616955618145
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "1": {
+              "worst_cost": 0.003203934627541096,
+              "opponent_means": {
+                "passive": -0.6875826871874109,
+                "random": -1.7222810843794412,
+                "myopic": 0.003203934627541096,
+                "ppo-1729": -0.5685464061822271,
+                "recurrent-1729": -0.0530958798478826
+              },
+              "p95_ms": 1.5127381499999994,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34812941098388456,
+                  "opponent_goal_error_m": 0.7994911451326372,
+                  "separation_m": 1.1451169669622772
+                },
+                "1": {
+                  "goal_error_m": 0.38972324501821604,
+                  "opponent_goal_error_m": 0.8437534206749876,
+                  "separation_m": 1.088762081602578
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "2": {
+              "worst_cost": 0.0031940197177751572,
+              "opponent_means": {
+                "passive": -0.6875777556288998,
+                "random": -1.7222560914098226,
+                "myopic": 0.0031940197177751572,
+                "ppo-1729": -0.56768571273051,
+                "recurrent-1729": -0.053055166139460104
+              },
+              "p95_ms": 1.865834,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34795642929611675,
+                  "opponent_goal_error_m": 0.7995086666142639,
+                  "separation_m": 1.1449538939637798
+                },
+                "1": {
+                  "goal_error_m": 0.3900963462854847,
+                  "opponent_goal_error_m": 0.8438124831817558,
+                  "separation_m": 1.0888714356707907
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "3": {
+              "worst_cost": 0.0031866692303655314,
+              "opponent_means": {
+                "passive": -0.6875829615525653,
+                "random": -1.7222615275213926,
+                "myopic": 0.0031866692303655314,
+                "ppo-1729": -0.5676751118690258,
+                "recurrent-1729": -0.053059426822214345
+              },
+              "p95_ms": 1.8393392499999999,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.3479548050210964,
+                  "opponent_goal_error_m": 0.799507914972067,
+                  "separation_m": 1.1449514055801873
+                },
+                "1": {
+                  "goal_error_m": 0.3901022500384818,
+                  "opponent_goal_error_m": 0.8438142734419792,
+                  "separation_m": 1.0888736575531213
+                }
+              },
+              "termination_rate": 0.108
+            },
+            "4": {
+              "worst_cost": 0.003193753981652113,
+              "opponent_means": {
+                "passive": -0.6875777091376274,
+                "random": -1.7222592665437488,
+                "myopic": 0.003193753981652113,
+                "ppo-1729": -0.5676835856954857,
+                "recurrent-1729": -0.053055283443610914
+              },
+              "p95_ms": 1.5770872,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.34795551554918364,
+                  "opponent_goal_error_m": 0.7995077272575145,
+                  "separation_m": 1.1449519667619432
+                },
+                "1": {
+                  "goal_error_m": 0.39009855473936483,
+                  "opponent_goal_error_m": 0.8438125016264822,
+                  "separation_m": 1.0888737885608093
+                }
+              },
+              "termination_rate": 0.108
+            }
+          }
+        }
+      }
+    },
+    "paired_riccati_vs": {
+      "flight-bullet": {
+        "immediate": {
+          "win_fraction": {
+            "mean": 0.47759999999999997,
+            "training_seeds": 5,
+            "ci95": [
+              0.37239999999999995,
+              0.5828
+            ]
+          },
+          "tie_fraction": {
+            "mean": 0.0,
+            "training_seeds": 5,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "cost_difference": {
+            "mean": 2.1526585820556473e-05,
+            "training_seeds": 5,
+            "ci95": [
+              -4.8149788966600624e-05,
+              8.97345065446537e-05
+            ]
+          },
+          "worst_cost_difference": {
+            "mean": 1.3464353718162843e-05,
+            "training_seeds": 5,
+            "ci95": [
+              5.761518479914952e-06,
+              2.2006584986134988e-05
+            ]
+          },
+          "both_within_budget": true
+        },
+        "cams": {
+          "win_fraction": {
+            "mean": 0.9464,
+            "training_seeds": 5,
+            "ci95": [
+              0.916,
+              0.9795999999999999
+            ]
+          },
+          "tie_fraction": {
+            "mean": 0.0,
+            "training_seeds": 5,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "cost_difference": {
+            "mean": -3.6630873828389383,
+            "training_seeds": 5,
+            "ci95": [
+              -4.222444184651126,
+              -2.69408927269387
+            ]
+          },
+          "worst_cost_difference": {
+            "mean": -4.851201484003279,
+            "training_seeds": 5,
+            "ci95": [
+              -5.629030460077593,
+              -3.5630065384854213
+            ]
+          },
+          "both_within_budget": true
+        },
+        "extragradient": {
+          "win_fraction": {
+            "mean": 0.08919999999999999,
+            "training_seeds": 5,
+            "ci95": [
+              0.08759999999999998,
+              0.09
+            ]
+          },
+          "tie_fraction": {
+            "mean": 0.0,
+            "training_seeds": 5,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "cost_difference": {
+            "mean": 0.0007900420943246775,
+            "training_seeds": 5,
+            "ci95": [
+              0.0007886309331759043,
+              0.000791391603248736
+            ]
+          },
+          "worst_cost_difference": {
+            "mean": 0.0007574652192311429,
+            "training_seeds": 5,
+            "ci95": [
+              0.0007564087380371652,
+              0.0007583461865585191
+            ]
+          },
+          "both_within_budget": true,
+          "cost_matched": true,
+          "p95_speedup_numerical_over_riccati": {
+            "mean": 2.065172861736536,
+            "training_seeds": 5,
+            "ci95": [
+              1.8437344628701582,
+              2.2500730762559726
+            ]
+          }
+        }
+      }
+    },
+    "primary_tasks": [
+      "navigation",
+      "cartpole",
+      "flight-bullet",
+      "manipulation"
+    ]
+  },
+  "fixed": {
+    "budget_ms": 50.0,
+    "cost_tolerance": 0.01,
+    "timing_by_task": {
+      "flight-bullet": "simultaneous"
+    },
+    "tasks": {
+      "flight-bullet": {
+        "fixed": {
+          "worst_cost": {
+            "mean": 1.139517960734523,
+            "training_seeds": 5,
+            "ci95": [
+              1.1394811339218052,
+              1.1395567711552415
+            ]
+          },
+          "p95_ms": {
+            "mean": 1.72557936,
+            "training_seeds": 5,
+            "ci95": [
+              1.6512839400000001,
+              1.8484552
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": 1.139475190125053,
+              "opponent_means": {
+                "passive": 1.1342948987143844,
+                "random": 1.0096535761895569,
+                "myopic": 1.139475190125053,
+                "ppo-1729": 0.9774474289814915,
+                "recurrent-1729": 1.1242929122797203
+              },
+              "p95_ms": 1.9696646,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9605006778501938,
+                  "opponent_goal_error_m": 1.3917902135341411,
+                  "separation_m": 0.739224263771025
+                },
+                "1": {
+                  "goal_error_m": 1.2703660337012341,
+                  "opponent_goal_error_m": 1.0967689778780365,
+                  "separation_m": 0.5343200539467806
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "1": {
+              "worst_cost": 1.1394985677112623,
+              "opponent_means": {
+                "passive": 1.1343195879967647,
+                "random": 1.0096784362553428,
+                "myopic": 1.1394985677112623,
+                "ppo-1729": 0.9774637250383438,
+                "recurrent-1729": 1.1243161437486493
+              },
+              "p95_ms": 1.63930865,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9604809827055334,
+                  "opponent_goal_error_m": 1.391789741005037,
+                  "separation_m": 0.739283705830896
+                },
+                "1": {
+                  "goal_error_m": 1.2704667807375527,
+                  "opponent_goal_error_m": 1.0967698428667532,
+                  "separation_m": 0.5344513333359171
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "2": {
+              "worst_cost": 1.1394783608238286,
+              "opponent_means": {
+                "passive": 1.1342994990058515,
+                "random": 1.0096579802148868,
+                "myopic": 1.1394783608238286,
+                "ppo-1729": 0.9774468444083504,
+                "recurrent-1729": 1.1242955543050686
+              },
+              "p95_ms": 1.6528523999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9604745756484163,
+                  "opponent_goal_error_m": 1.3917897304913922,
+                  "separation_m": 0.7392945458209925
+                },
+                "1": {
+                  "goal_error_m": 1.2703765593131036,
+                  "opponent_goal_error_m": 1.0967689709246196,
+                  "separation_m": 0.5343250664111536
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "3": {
+              "worst_cost": 1.139583904969954,
+              "opponent_means": {
+                "passive": 1.1344033070393378,
+                "random": 1.0097626850233758,
+                "myopic": 1.139583904969954,
+                "ppo-1729": 0.9775442194126552,
+                "recurrent-1729": 1.1244061122867688
+              },
+              "p95_ms": 1.69397355,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9605153224849039,
+                  "opponent_goal_error_m": 1.3917928257491794,
+                  "separation_m": 0.7391254566905725
+                },
+                "1": {
+                  "goal_error_m": 1.27050149674566,
+                  "opponent_goal_error_m": 1.096769777722688,
+                  "separation_m": 0.5344945027498671
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "4": {
+              "worst_cost": 1.1395537800425162,
+              "opponent_means": {
+                "passive": 1.1343726761007236,
+                "random": 1.0097319693493652,
+                "myopic": 1.1395537800425162,
+                "ppo-1729": 0.9775231074084167,
+                "recurrent-1729": 1.1243750211171841
+              },
+              "p95_ms": 1.6720976,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.960515325267082,
+                  "opponent_goal_error_m": 1.3917928081920627,
+                  "separation_m": 0.7391254109613222
+                },
+                "1": {
+                  "goal_error_m": 1.2704667785600028,
+                  "opponent_goal_error_m": 1.0967698226237752,
+                  "separation_m": 0.5344513972344495
+                }
+              },
+              "termination_rate": 0.0
+            }
+          }
+        },
+        "riccati": {
+          "worst_cost": {
+            "mean": 1.1395051762855541,
+            "training_seeds": 5,
+            "ci95": [
+              1.1394858969796873,
+              1.139521508394481
+            ]
+          },
+          "p95_ms": {
+            "mean": 1.8235267699999997,
+            "training_seeds": 5,
+            "ci95": [
+              1.67204099,
+              1.97501255
+            ]
+          },
+          "within_budget": true,
+          "by_seed": {
+            "0": {
+              "worst_cost": 1.139474707940457,
+              "opponent_means": {
+                "passive": 1.1342943876877891,
+                "random": 1.0096530437605014,
+                "myopic": 1.139474707940457,
+                "ppo-1729": 0.9774470921444168,
+                "recurrent-1729": 1.1242924301680517
+              },
+              "p95_ms": 2.0427999999999997,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9605011245683646,
+                  "opponent_goal_error_m": 1.3917902203435308,
+                  "separation_m": 0.7392229517306895
+                },
+                "1": {
+                  "goal_error_m": 1.2703660337142204,
+                  "opponent_goal_error_m": 1.0967689777927885,
+                  "separation_m": 0.5343200559033804
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "1": {
+              "worst_cost": 1.1394894453391051,
+              "opponent_means": {
+                "passive": 1.1343073641193142,
+                "random": 1.0096647537964942,
+                "myopic": 1.1394894453391051,
+                "ppo-1729": 0.977448311314169,
+                "recurrent-1729": 1.1243066985074361
+              },
+              "p95_ms": 2.0338244,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9605104583377644,
+                  "opponent_goal_error_m": 1.3917906383196965,
+                  "separation_m": 0.7391760013521034
+                },
+                "1": {
+                  "goal_error_m": 1.270366037905422,
+                  "opponent_goal_error_m": 1.0967689717611966,
+                  "separation_m": 0.5343200773640454
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "2": {
+              "worst_cost": 1.13951591573796,
+              "opponent_means": {
+                "passive": 1.1343373213865624,
+                "random": 1.0096961385182817,
+                "myopic": 1.13951591573796,
+                "ppo-1729": 0.9774716250285931,
+                "recurrent-1729": 1.1243338657383817
+              },
+              "p95_ms": 1.7218139499999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9604734823430502,
+                  "opponent_goal_error_m": 1.3917897239129084,
+                  "separation_m": 0.7392969901143707
+                },
+                "1": {
+                  "goal_error_m": 1.270470057641786,
+                  "opponent_goal_error_m": 1.0967693930767535,
+                  "separation_m": 0.534440677790468
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "3": {
+              "worst_cost": 1.139529898086236,
+              "opponent_means": {
+                "passive": 1.1343512104440796,
+                "random": 1.0097089903258039,
+                "myopic": 1.139529898086236,
+                "ppo-1729": 0.9774812792237426,
+                "recurrent-1729": 1.1243481721276687
+              },
+              "p95_ms": 1.6555600999999998,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9604734753963584,
+                  "opponent_goal_error_m": 1.3917897579807343,
+                  "separation_m": 0.7392970823713936
+                },
+                "1": {
+                  "goal_error_m": 1.270494949132253,
+                  "opponent_goal_error_m": 1.0967696544241203,
+                  "separation_m": 0.5344759533379891
+                }
+              },
+              "termination_rate": 0.0
+            },
+            "4": {
+              "worst_cost": 1.1395159143240121,
+              "opponent_means": {
+                "passive": 1.1343373184949475,
+                "random": 1.0097048317737087,
+                "myopic": 1.1395159143240121,
+                "ppo-1729": 0.977471596777998,
+                "recurrent-1729": 1.1243338639592704
+              },
+              "p95_ms": 1.6636354,
+              "physical_by_type": {
+                "0": {
+                  "goal_error_m": 0.9604734779757532,
+                  "opponent_goal_error_m": 1.3917897413258165,
+                  "separation_m": 0.7392970383555373
+                },
+                "1": {
+                  "goal_error_m": 1.2704734183177793,
+                  "opponent_goal_error_m": 1.0967693737140392,
+                  "separation_m": 0.5344457781871559
+                }
+              },
+              "termination_rate": 0.0
+            }
+          }
+        }
+      }
+    },
+    "paired_riccati_vs": {
+      "flight-bullet": {
+        "fixed": {
+          "win_fraction": {
+            "mean": 0.5776,
+            "training_seeds": 5,
+            "ci95": [
+              0.36279999999999996,
+              0.8187999999999999
+            ]
+          },
+          "tie_fraction": {
+            "mean": 0.0256,
+            "training_seeds": 5,
+            "ci95": [
+              0.0,
+              0.0568
+            ]
+          },
+          "cost_difference": {
+            "mean": -1.4372472954910577e-05,
+            "training_seeds": 5,
+            "ci95": [
+              -4.149635403775518e-05,
+              1.3380387124761574e-05
+            ]
+          },
+          "worst_cost_difference": {
+            "mean": -1.2784448968794493e-05,
+            "training_seeds": 5,
+            "ci95": [
+              -4.0073710850840885e-05,
+              1.4735922719030249e-05
+            ]
+          },
+          "both_within_budget": true
+        }
+      }
+    },
+    "primary_tasks": [
+      "navigation",
+      "cartpole",
+      "flight-bullet",
+      "manipulation"
+    ]
+  }
+}
