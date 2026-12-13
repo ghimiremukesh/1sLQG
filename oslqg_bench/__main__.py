@@ -1,7 +1,9 @@
 """Command-line entry point for the simulator suite."""
 
 import argparse
+
 import torch
+
 from .experiment import BASE_OPPONENTS, METHODS, evaluate, train
 from .tasks import NAMES
 
@@ -54,6 +56,14 @@ def main():
         "--unit-state", action="store_true",
         help="train on unit directions and condition signaling on direction (CartPole LQ planners only)",
     )
+    t.add_argument(
+        "--align-horizon", action="store_true",
+        help="index signaling heads by decisions remaining",
+    )
+    t.add_argument(
+        "--backward-stage-updates", type=nonnegative, default=0,
+        help="unfreeze one more signaling level from the end every N updates (0 disables)",
+    )
     t.add_argument("--resume", action="store_true")
     t.add_argument(
         "--signal", choices=("learned", "immediate", "nonrevealing"), default="learned"
@@ -101,7 +111,7 @@ def main():
         )
         cmd.add_argument("--threads", type=positive, default=1)
         cmd.add_argument("--output", required=True)
-    from .report import summarize, plot
+    from .report import plot, summarize
 
     s = commands.add_parser(
         "summarize", help="aggregate paired evaluations across training seeds"

@@ -65,6 +65,51 @@ python experiments/compare_navigation.py "$archive/episodes.zip" runs/simultaneo
 
 The checker verifies policy and opponent hashes, pairing, configuration and termination. Inspect maximum absolute differences in cost and first posterior before replacing any measurement. For a portability check only, use `--root runs/checks --scenarios 2` for the test commands, extract the policies under `runs/checks/paper/navigation`, and pass that path with `--scenarios 2` to the checker. Never use those timings in the paper.
 
+## Learning delayed revelation
+
+For a new navigation fit, use the two training options together. They preserve
+the four-step objective and the number of network parameters. Both are opt-in
+so the original benchmarks and saved policies remain reproducible.
+
+~~~bash
+python -m oslqg_bench train --task navigation --method riccati --seed 0 --updates 300 \
+    --align-horizon --backward-stage-updates 60 --output runs/nav-backward.pt
+python -m oslqg_bench evaluate --checkpoint runs/nav-backward.pt --mode learned \
+    --scenarios 4 --trace --output runs/nav-backward.json
+~~~
+
+The evaluation above is a quick check. To use a saved fit, unzip
+[the five policies](results/simultaneous/navigation-training/policies.zip)
+into a fresh directory and pass `both-0.pt` through `both-4.pt` as the checkpoint.
+The checkpoint records the output indexing. At depth h the network uses its
+last h levels. The root can therefore learn different splits for three and
+four moves remaining. During training the active levels start at the last
+move and grow by one every 60 updates. Earlier levels use uniform branch
+probabilities until released. The last 120 updates train all levels jointly.
+Evaluation uses the network's probabilities directly with no online refinement
+or comparison of revelation times.
+
+To reproduce Appendix I, unpack the original policies as in the frozen replay
+above and run the following from the repository root with a new output path.
+
+~~~bash
+bash scripts/check_navigation_training.sh runs/simultaneous/paper/navigation runs/nav-training
+~~~
+
+The script trains both single-change ablations and the combined policy for
+seeds 0–4. It reports the root derivative at validation state 900001 and
+the mean planning costs and branch separation on states 900000–900029.
+Separation is total variation between the two types' branch distributions.
+Accuracy uses the most probable goal after each history, weighted by its
+probability under the prior. The original and combined policies face the
+same five opponents on validation and on fresh scenarios 1200000–1200099.
+Each test trajectory is replayed to check cost and recover the posterior.
+The [saved summary](results/simultaneous/navigation-training/summary.json)
+reports the mean across seeds of the largest opponent-specific mean cost,
+with a paired bootstrap over training seeds for the change. These runs do
+not replace the original timing comparison. The guarded mode in the older
+planning checks below is a separate diagnostic.
+
 ## 2. Train the policies and freeze the comparison
 
 For each task, `pool` trains the two held-out P2 policies once with seed 1729. All P1 methods and training seeds for that task face the same two checkpoints plus passive, uniform-random and two-step model-based opponents. Use a shared output root per task across seeds. If nodes have separate disks, copy the frozen `pool-1729/` directory byte-for-byte to each node. Concurrent `pool` jobs on a shared POSIX filesystem acquire a file lock.

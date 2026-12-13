@@ -1,11 +1,11 @@
 """Training, versioned policy checkpoints and paired native rollouts."""
 
-from contextlib import contextmanager
 import json
-from importlib import metadata
 import os
-from pathlib import Path
 import platform
+from contextlib import contextmanager
+from importlib import metadata
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import perf_counter
 
@@ -51,6 +51,7 @@ def hardware(device, task):
             subprocess.run(
                 ["sysctl", "-n", "machdep.cpu.brand_string"],
                 capture_output=True,
+                check=False,
                 text=True,
             ).stdout.strip()
             or cpu
@@ -111,6 +112,7 @@ def build(cfg, device):
     return TreePlanner(
         task, method, cfg["depth"], cfg["width"], device, cfg["inner"],
         unit_state=cfg.get("unit_state", False),
+        align_horizon=cfg.get("align_horizon", False),
     )
 
 
@@ -124,7 +126,7 @@ def restore(path, device):
 
 
 def sample_contexts(task, engine, seed, steps, count):
-    reset_seed, p, kind, rng, _ = scenario(seed)
+    reset_seed, _, kind, rng, _ = scenario(seed)
     x = engine.reset(reset_seed, kind)
     states = [x.copy()]
     for _ in range(steps):
@@ -158,6 +160,12 @@ def train(args):
         )
     }
     cfg["steps"] = steps
+    stage = getattr(args, "backward_stage_updates", 0)
+    align = getattr(args, "align_horizon", False)
+    if stage or align:
+        if args.method not in ("riccati", "extragradient") or args.signal != "learned":
+            raise ValueError("Backward training requires learned LQ signaling.")
+        cfg.update(align_horizon=align, backward_stage_updates=stage)
     if getattr(args, "unit_state", False):
         if args.method in ("ppo", "recurrent"):
             raise ValueError("Unit-state training requires a CartPole LQ planner.")
@@ -227,6 +235,7 @@ def train(args):
                 opt = optimizers[0]
                 opt.zero_grad()
                 total = 0.0
+                train_levels = min(args.depth, 1 + update // stage) if stage else None
                 for seed in seeds:
                     for x, p in sample_contexts(
                         task, engine, int(seed), steps, args.contexts
@@ -237,9 +246,9 @@ def train(args):
                             if rng.random() < 0.2
                             else depth
                         )
-                        loss = model.train_objective(x, p, depth, args.signal) / (
-                            args.episodes * args.contexts
-                        )
+                        loss = model.train_objective(
+                            x, p, depth, args.signal, train_levels=train_levels
+                        ) / (args.episodes * args.contexts)
                         if loss.requires_grad:
                             loss.backward()
                         total += float(loss.detach())
@@ -248,6 +257,8 @@ def train(args):
                 )
                 opt.step()
                 stats = {"model_objective": total}
+                if stage:
+                    stats["train_levels"] = train_levels
             if not np.isfinite(list(stats.values())).all():
                 raise FloatingPointError(f"Nonfinite update {update + 1}")
             elapsed += perf_counter() - start

@@ -12,9 +12,10 @@ from oslqg_bench.lq.outer_opt.amortized_alpha import (
     AmortizedAlphaParam,
     primal_objective_from_alpha,
 )
-from oslqg_bench.lq.tree.indexing import FullIaryTreeIndexer
-from oslqg_bench.lq.tree.belief_tree import build_belief_tree
 from oslqg_bench.lq.tree.averaged_costs import compute_averaged_costs
+from oslqg_bench.lq.tree.belief_tree import build_belief_tree
+from oslqg_bench.lq.tree.indexing import FullIaryTreeIndexer
+
 from .tasks import PlanningGame
 
 
@@ -138,12 +139,24 @@ class StateDirection(nn.Module):
 
 
 class TreePlanner(nn.Module):
-    def __init__(self, task, method, depth, width, device, inner, *, unit_state=False):
+    def __init__(
+        self,
+        task,
+        method,
+        depth,
+        width,
+        device,
+        inner,
+        *,
+        unit_state=False,
+        align_horizon=False,
+    ):
         super().__init__()
         if unit_state and (
             task.name != "cartpole" or method not in ("riccati", "extragradient")
         ):
             raise ValueError("Unit-state training requires a CartPole LQ planner.")
+        self.align_horizon = align_horizon
         self.unit_state = unit_state
         self.state_features = StateDirection() if unit_state else nn.Identity()
         self.task = task
@@ -174,7 +187,17 @@ class TreePlanner(nn.Module):
             for head in (self.min_controls, self.max_controls)
         )
 
-    def objective(self, state, prior, depth, mode="learned", want_plan=False, online=0):
+    def objective(
+        self,
+        state,
+        prior,
+        depth,
+        mode="learned",
+        want_plan=False,
+        online=0,
+        *,
+        train_levels=None,
+    ):
         if mode == "guarded" and self.method != "riccati":
             raise ValueError("Revelation comparisons require a Riccati policy.")
         game = self.game
@@ -186,7 +209,15 @@ class TreePlanner(nn.Module):
         # Only the signaling network sees direction at deployment. Both the
         # saddle value and the feedback controls must retain the physical scale.
         direction = self.state_features(x) if self.unit_state else x
-        logits = self.net.forward_logits(direction, p)[0, :depth, :n]
+        # With aligned heads, nodes with h moves left always use output
+        # level self.depth - h, including during the final shorter solves.
+        start = self.depth - depth if self.align_horizon else 0
+        logits = self.net.forward_logits(direction, p)[0, start : start + depth, :n]
+        if train_levels is not None and train_levels < depth:
+            # Untrained levels do not convey information. Keep the full
+            # planning problem and backpropagate through the active suffix.
+            prefix = depth - train_levels
+            logits = torch.cat((torch.zeros_like(logits[:prefix]), logits[prefix:]))
         alpha = logits.softmax(-1)
         if mode == "immediate":
             alpha = alpha.clone()
@@ -250,7 +281,9 @@ class TreePlanner(nn.Module):
         )
         return (out[0], out[1]["riccati_solution"]) if details else out
 
-    def train_objective(self, state, prior, depth, mode="learned"):
+    def train_objective(
+        self, state, prior, depth, mode="learned", *, train_levels=None
+    ):
         if self.unit_state:
             # Evaluate the quadratic on the unit sphere to weight directions
             # equally. The zero state has zero value for every signaling tree.
@@ -258,7 +291,7 @@ class TreePlanner(nn.Module):
                 torch.as_tensor(state, device=self.game.A.device, dtype=self.game.dtype)
             )
         if self.method != "cams":
-            return self.objective(state, prior, depth, mode)
+            return self.objective(state, prior, depth, mode, train_levels=train_levels)
         # Reverse only the ascent player's output gradient before backpropagating
         # through the maximizer network. The two controls have separate parameters.
         x = self.game.A.new_tensor(state)

@@ -20,6 +20,8 @@ Training seed 0, scenario 1000000, recurrent opponent 1729. The replay shows two
 
 Start with one end-to-end navigation run. Use the hardware guide for the four CPU environments, the supplemental landing payoff, the frozen opponent pool, and the five-seed comparisons. [Paper experiments](EXPERIMENTS.md)
 
+For navigation, see [Learning delayed revelation](EXPERIMENTS.md#learning-delayed-revelation) for five trained policies and the training procedure. Each decision uses one network evaluation and one tree solve.
+
 ```bash
 bash scripts/install_simulator.sh navigation
 .venv/bin/python experiments/run.py --task navigation --profile smoke
