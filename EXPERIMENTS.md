@@ -170,6 +170,28 @@ opponent to record which drone crosses the altitude threshold.
 Intervals resample the five learned seeds, conditional on the test
 contexts and opponents. Parallel worker times are excluded.
 
+### Landing with private terminal weights over three seconds
+
+The [landing networks](experiments/landing_full.py) receive both initial
+positions centered at their nominal starts and divided by the 0.04 m
+perturbation radius, along with the prior. Both vehicles start at rest.
+The inner solve uses physical coordinates, including the type-specific
+terminal matrices. We use the CartPole training budget and held-out scenario
+indices, with 6 or 3 original transitions per decision. Results are
+unconstrained primal costs, separate from the four-move PyBullet policies.
+
+~~~bash
+archive=results/simultaneous/full-horizon/flight-landing
+mkdir -p runs/landing-replay
+unzip -n "$archive/policies.zip" -d runs/landing-replay
+python -m experiments.landing_full runs/landing-replay --replay --workers 8
+~~~
+
+Compare `landing-scores.json` to the archived `scores.json`. To refit,
+use `python -m experiments.landing_full runs/new-landing --workers 8` in a fresh
+directory. The reported upper bound on suboptimality uses a single P2
+open-loop sequence across types. It is loose in this game.
+
 ### Historical simulator comparison
 
 The historical `experiments/run.py --profile paper` matrix preserves Table 1's

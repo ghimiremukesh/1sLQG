@@ -167,7 +167,7 @@ def run(job):
     }
 
 
-def summarize(records):
+def summarize(records, seconds=2.0):
     summary = []
     for k in GRIDS:
         rows = [r for d in records if d["k"] == k for r in d["rows"]]
@@ -176,7 +176,7 @@ def summarize(records):
         summary.append(
             {
                 "k": k,
-                "seconds": 2.0,
+                "seconds": seconds,
                 "seeds": len(SEEDS),
                 "contexts": len(SCENARIOS),
                 "mean_gap_bound": float(gaps.mean()),
