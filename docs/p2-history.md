@@ -116,4 +116,30 @@ For landing, P1 separately optimizes type-dependent distributions over the move 
 
 We solve for continuous P1 deviations in both coordinate systems, replay the physical dynamics and check the realized cost against both bounds. CartPole also rebuilds the two response quadratics at 40 decimal digits using mpmath. The unstable open-loop dynamics lead to cancellation in ordinary double precision.
 
-For nominal landing, a separate calculation bounds the best possible security of any affine P2. Let $F_i$ be the Hessian in $U$ against the saved policy, and $U_i^*$ the minimizing sequence. Replace each minimum by an expectation with mean $U_i^*$ and covariance $2\mu F_i^{-1}$ for $\mu=10^{-9}$. For any alternative affine P2 the expectation upper bounds its minimum. The expected payoff is a concave quadratic in the free P2 coefficients, so we can maximize it with one linear solve. Its value is −0.5234969386, less than 5e−8 above the fit. The remaining game interval could reflect the restriction on P1, the affine restriction on P2, or both. It gives no evidence that P2 needs randomization.
+For nominal landing, a separate calculation bounds the best possible security of any affine P2. Let $F_i$ be the Hessian in $U$ against the saved policy, and $U_i^*$ the minimizing sequence. Replace each minimum by an expectation with mean $U_i^*$ and covariance $2\mu F_i^{-1}$ for $\mu=10^{-9}$. For any alternative affine P2 the expectation upper bounds its minimum. The expected payoff is a concave quadratic in the free P2 coefficients, so we can maximize it with one linear solve. Its value is −0.5234969386, less than 5e−8 above the fit.
+
+### Nonlinear feedback in nominal landing
+
+The [switching policy](../experiments/landing_certificate.py) chooses a common opening action. From the second move onward it applies one of two affine laws to the completed history, according to whether P1's first horizontal acceleration exceeded 9. The threshold was selected empirically. It has no access to the site or the opponent's current move.
+
+At the nominal start and uniform prior the policy guarantees −0.5225761030. Every single globally affine law of the completed P1 controls has security at most −0.5234969. The improvement exceeds 0.00092 even if the affine law uses all past controls. With the same P1 strategy as in the table, the gap falls to 0.1238452. The switching policy remains deterministic. Its optimality is open, and these bounds apply only to the unconstrained ten-move game.
+
+Run the first command to verify the [saved coefficients](../results/simultaneous/security/landing-switch.json) without fitting. The second refits the policy and generates a fresh certificate using the saved affine fit to construct four P1 sequences. It requires an unused output path. Use the single-thread settings above.
+
+~~~bash
+python -m experiments.landing_certificate
+python -m experiments.fit_landing_switch runs/landing-refit.json
+python -m pytest -q tests/test_landing_certificate.py
+~~~
+
+The fit uses a log barrier with a multiplier for each type and half-space. Altitude separates and remains at its saddle during fitting. For verification we include all three axes and treat the integers in the file as numerators with denominator 1,000,000,000. For each type and piece we minimize over 29 controls at fixed first horizontal acceleration and then minimize the scalar quadratic over its half-line. We include the limiting cost at the open endpoint.
+
+To bound the affine class from above, P1 draws one of two sequences per type with equal probability. The four rows of `coords` supply coordinates $a,b$. The first seven controls use $[1,a]$ times `early`, the eighth uses $[1,a,b]$ times `late`, and `tails` gives the last two controls. A causal affine law must give a common first move and can depend affinely only on $a$ for moves 1 through 7 (zero-based), then on both coordinates at move 8. We allow a distinct last response to every path. Maximizing the expected cost over these responses gives an upper bound. Both calculations use exact rational elimination before converting the displayed results to decimals.
+
+~~~python
+from experiments.landing_certificate import SwitchingPolicy
+
+p2 = SwitchingPolicy()
+opening = p2.action([])
+second_move = p2.action([[9.0, 0.0, 0.0]])
+~~~
