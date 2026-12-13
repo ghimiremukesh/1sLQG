@@ -131,6 +131,30 @@ Transfer that directory to the common evaluation host and verify the manifest
 again before validation. Keep the training hardware metadata with the checkpoints.
 Run latency measurements serially on the evaluation host.
 
+### Headless flight training on Phoenix HTC
+
+Submit from a scratch checkout with a Python 3.12 environment in
+`runs/flight/env` containing the CPU PyTorch and PyBullet dependencies in
+`scripts/install_simulator.sh`. Use a fresh output directory for a new study.
+The two smoke jobs use the separate `smoke/` tree. Check both before training.
+
+```bash
+mkdir -p runs/flight/logs
+sbatch --array=0-1 --time=00:15:00 scripts/slurm_flight.sh smoke
+# After both smoke jobs finish successfully
+sbatch scripts/slurm_flight.sh
+# After all training jobs finish
+bash scripts/slurm_flight.sh verify
+```
+
+Even indices run coupled flight and odd indices run the landing comparison.
+Each task has twelve single-policy RL workers and five planner workers.
+Every job requests one CPU, 3 GiB and at most four hours. If a job times out,
+resubmit its index with `sbatch --array=INDEX scripts/slurm_flight.sh` after the
+previous job has stopped. Each fit resumes from its most recent complete update.
+Verify both 37-file manifests again on the common evaluation host. Keep the
+Linux training metadata separate from evaluation timings.
+
 ## 3. Held-out and fixed-tree evaluations
 
 ```bash

@@ -7,15 +7,16 @@ import pytest
 from experiments import run
 
 
-@pytest.mark.parametrize("workers", [1, 2, 8, 12, 13, 16, 24])
-def test_same_training_commands(tmp_path, monkeypatch, workers):
+@pytest.mark.parametrize("workers", [1, 2, 8, 12, 13, 16, 17, 24])
+@pytest.mark.parametrize("task", ["manipulation", "flight-bullet", "flight-landing"])
+def test_same_training_commands(tmp_path, monkeypatch, workers, task):
     commands = []
     monkeypatch.setattr(run, "run", lambda *args: commands.append(tuple(map(str, args))))
 
     def collect(*args):
         monkeypatch.setattr(
             sys, "argv",
-            ["run.py", "--root", str(tmp_path), "--task", "manipulation", "--profile", "paper", *args],
+            ["run.py", "--root", str(tmp_path), "--task", task, "--profile", "paper", *args],
         )
         run.main()
 
