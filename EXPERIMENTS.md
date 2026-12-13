@@ -2,6 +2,8 @@
 
 Run Hexner once to check numerical accuracy. The [three-dimensional drone landing game](docs/hexner.md#three-dimensional-drone-landing) uses type-dependent terminal position penalties and a zero-velocity target. The primary suite consists of four headless CPU tasks. Use coupled PyBullet flight in the four-family score. Run the landing payoff comparison separately. The optional Isaac adapter is outside this protocol. The source, cost coefficients, observations, native dependencies and single-policy commands are in the [benchmark guide](docs/benchmarks.md).
 
+The [P1 strategy gap study](docs/p1-gaps.md) evaluates frozen policies against continuous simultaneous responses.
+
 See the [full-horizon LQ diagnostics](docs/lq-diagnostics.md) for the separate analytical checks, gradient tests and two information patterns.
 
 See [amortized P2 and history-dependent randomization](docs/p2-amortized.md) for held-out strategy pairs and the four-move counterexample.

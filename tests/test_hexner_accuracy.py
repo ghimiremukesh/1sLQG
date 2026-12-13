@@ -71,3 +71,26 @@ def test_hexner_against_direct_control_solve(theta):
         np.testing.assert_array_equal(data[prefix+'v_traj'][:6], data[f'type{-theta}_v_traj'][:6])
         np.testing.assert_array_equal(data[prefix+'belief_traj'][:6], data[f'type{-theta}_belief_traj'][:6])
         assert data[prefix+'belief_traj'][6, int(theta > 0)] > .99
+
+
+def test_hexner_cost_convention_and_simultaneous_value():
+    """Compare the solver's half-quadratic payoff with the notebook norms."""
+    from experiments.lq_audit import hexner
+
+    game = hexner(10)
+    np.testing.assert_allclose(game.R.numpy() / 2, [np.diag([.05, .025])] * 2)
+    np.testing.assert_allclose(game.S.numpy() / 2, [np.diag([.05, .1])] * 2)
+    with np.load(DATA) as data:
+        for i, theta in enumerate([-1., 1.]):
+            base = f'type{theta}_analytical_'
+            u, v = data[base + 'u_traj'], data[base + 'v_traj']
+            x = game.default_initial_state().numpy()
+            running = 0.
+            for a, b in zip(u, v, strict=True):
+                running += game.cfg.tau * (a @ game.R[i].numpy() @ a -
+                                           b @ game.S[i].numpy() @ b) / 2
+                x = game.A.numpy() @ x + game.B1.numpy() @ a + game.B2.numpy() @ b
+            np.testing.assert_allclose(x, data[base + 'x_traj'][-1], atol=1e-13)
+            terminal = (x @ game.Q[i].numpy() @ x / 2
+                        + x @ game.q[i].numpy() + game.c[i].item())
+            assert running + terminal == pytest.approx(-2880 / 6413, abs=1e-12)
