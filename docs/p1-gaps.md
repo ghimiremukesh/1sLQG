@@ -283,3 +283,75 @@ for seed in 0 1 2 3 4; do
 done
 python -m experiments.p1_private_report runs runs/held.json
 ~~~
+
+## Native decisions with private effort or terminal weights
+
+![P1 strategy gap and primal optimization error on the full CartPole and flight approach grids.](assets/private-gaps.png)
+
+The [checkpoint scores](../results/simultaneous/p1/private-native.json)
+have columns for the iteration, unencoded primal cost, a lower level on
+the primal minimum, and the feasible and upper simultaneous response
+costs. The separate lower level for simultaneous play comes from a
+feasible P2 policy acting before it sees the current command. All three
+panels use the same initial state and uniform prior as the corresponding
+reference pair. The gap for a single P1 is distinct from the gain of
+one player in a fixed pair.
+
+| Problem and training | Updates | Mean upper bound on P1 gap | Largest upper bound on primal error | Mean training time (s) | Peak process memory (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CartPole, direct | 2,000 | 3.52e−9 | 2.39e−9 | 4.20 | 257 |
+| Flight approach, direct | 5,000 | 0.01156 | 9.32e−6 | 41.26 | 269 |
+| Flight approach, network | 2,000 | 0.01156 | 2.69e−5 | 28.11 | 285 |
+
+These times are for the CPU runs with one Torch thread per seed.
+Training time excludes scoring. Peak memory includes the Python process
+and evaluations. Five seeds ran concurrently. The timings are provided
+for reproduction planning. The optimizers use different batch sizes
+and the hardware was shared.
+
+[CartPole](ordered-effort.md) has 50 independent conditional log odds on the
+continuing history. For the [amortized comparison](../results/simultaneous/p1/cartpole-network)
+we augment the state direction with its pairwise products and retain
+the original prior inputs. At 5,000 updates the mean simultaneous gap
+upper bound across 64 evaluation contexts and five seeds was 1.70e−8.
+Since these contexts helped diagnose saturation, we also score 128
+additional paired inputs. On average the trained tree cost 2.28e−8
+less than immediate revelation in the primal game and 5.91e−9 more
+in simultaneous play. These are signed differences in expected cost.
+A paired win fraction has no optimality interpretation.
+
+The [flight approach](flight-tree.md) has 30 decisions, each of duration
+0.1 s. On the original 100 held-out starts and priors the mean upper
+bound for the network was 0.01165. These scores apply to the unbounded
+LQ model. The [observation timing check](../experiments/flight_timing.py)
+uses the fixed start and uniform prior only. There the encoded primal
+cost of each of the ten fits is below −0.30255. Every such policy in
+this class has a simultaneous gap exceeding 0.01124.
+
+### Reproduction
+
+~~~bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+out=runs/native
+mkdir -p "$out"
+for i in 0 1 2 3 4; do
+  python -m experiments.cartpole_ordered "$i" "$out/cartpole" --direct
+  python -m experiments.cartpole_ordered "$i" "$out/products" --quadratic --updates 5000
+  python -m experiments.cartpole_response "$out/products" "$i" "$out/cartpole-network"
+  python -m experiments.flight_native "$i" "$out/flight/direct-$i"
+  python -m experiments.flight_native "$i" "$out/flight/net-$i" --network --updates 2000
+done
+python -m experiments.flight_bound
+python -m experiments.flight_timing
+python -m experiments.private_native "$out/cartpole" "$out/flight" "$out/curves.json"
+python -m tools.plot_private_gaps "$out/curves.json" "$out/figure.pdf"
+python -m pytest -q tests/test_ordered_effort.py tests/test_flight_tree.py
+~~~
+
+The rational verification only requires the stored matrices. To fit
+new ones in a separate directory use the following commands.
+
+~~~bash
+python -m experiments.flight_bound --construct "$out/primal.npy"
+python -m experiments.flight_timing --construct "$out/timing.npy"
+~~~
