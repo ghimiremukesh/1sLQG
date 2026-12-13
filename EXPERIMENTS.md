@@ -107,6 +107,38 @@ command separation and simultaneous opponent timing affect simulator scores.
 The reduction does not apply to the type-dependent quadratic terms in
 CartPole or landing.
 
+### CartPole over two seconds
+
+The [full-duration CartPole study](experiments/cartpole_full.py) holds both
+controls constant over each of five or ten intervals. One interval composes
+ten or five native linear transitions respectively. Both control effort
+and the terminal state are evaluated over two seconds. Each network maps
+the initial state direction and prior to one complete signaling tree.
+Training weights directions equally because every fixed-tree cost is
+homogeneous quadratic. Evaluation uses physical states. We train on 16
+contexts per update for 300 updates and report all five seeds per grid.
+
+Replay the archived networks without retraining.
+
+~~~bash
+archive=results/simultaneous/full-horizon/cartpole
+mkdir -p runs/cartpole-replay
+unzip -n "$archive/policies.zip" -d runs/cartpole-replay
+python -m experiments.cartpole_full runs/cartpole-replay --replay --workers 8
+~~~
+
+To fit from scratch, run `python -m experiments.cartpole_full runs/cartpole-new --workers 8`
+with a fresh destination. The [scores](results/simultaneous/full-horizon/cartpole/scores.json)
+include scenarios 1200000–1200099. Compare floating-point values with tolerance
+across platforms. The primal and immediate costs allow P2 to respond to the
+current public branch. The transfer column recomputes controls with one P2
+action per parent for the same split law. The lower bound fixes a common
+open-loop P2 sequence and optimizes the two type-specific responses before
+maximizing over that sequence. These are unconstrained linearized game values.
+The native simulator comparison in Table 1 has its own training protocol.
+
+### Historical simulator comparison
+
 The historical `experiments/run.py --profile paper` matrix preserves Table 1's
 four-move window for the dense planners. For a standalone dense run specify
 `--depth H` (1–8) explicitly. The horizon is stored in the checkpoint.
