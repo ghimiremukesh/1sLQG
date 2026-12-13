@@ -17,7 +17,7 @@ Upstream implementations are available from [MPE2](https://mpe2.farama.org/envir
 
 ## Flight comparison
 
-[Coupled flight results and reproduction files](results/flight-bullet.md) include the held-out comparisons and the separate fixed-tree experiment.
+The [coupled flight](results/flight-bullet.md) and [landing approach](results/flight-landing.md) reports include held-out comparisons, separate fixed-tree experiments and reproduction files.
 
 Use `flight-bullet` for the flight column. P1 minimizes squared terminal target error minus 0.35 times squared inter-vehicle separation, plus signed effort. In `flight-landing`, replace the terminal term by the difference of weighted squared target errors for P1 and P2. The diagonal weights are (1, 20, 1) for the left goal and (20, 1, 1) for the right. The same private bit selects both the destination and the high-precision axis.
 
