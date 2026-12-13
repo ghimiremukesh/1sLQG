@@ -41,6 +41,57 @@ starts and priors per game. The mean bounds across the 320 seed–context
 pairs are 2.77e−6 for navigation, 1.06e−4 for coupled flight and 1.71e−8 for
 TwoArmLift. Each seed uses the same 64 contexts.
 
+## A finite-grid obstruction in nominal landing
+
+For the same P1 policy let $B^\uparrow$ denote the cost against a best
+response that observes the current action and $B$ the cost when P2
+moves simultaneously. The nominal landing plant separates by player.
+For fixed signal probabilities, P1's actions depend on its own past
+controls and private randomness alone. This remains true after encoding.
+We can therefore use the **same** realization $U$ against both opponents.
+
+The [two rational matrices](../results/simultaneous/security/landing-timing.json)
+provide deviations $E$ and $S$ under the respective observation rules.
+Each acts on $(1,U)$, with the constant first and controls in time order.
+Divide each entry by $10^{10}$. The verification checks the observation
+masks and minimizes two quadratics exactly using positive rational pivots.
+
+$$
+4 B^\uparrow+B \geq \tfrac12 \sum_i \inf_U
+[4J_i(U,E(U))+J_i(U,S(U))] > 0.2827.
+$$
+
+These deviations supply a lower bound for unrestricted best responses.
+The coefficient 4 is a weight in the inequality. It does not enter
+either game's cost or training procedure. With the independent
+simultaneous upper bound $V<-0.52185$, any such P1 scoring at most
+0.152 in primal play must have $B-V>0.1965$.
+
+The verifier also demonstrates attainability with an independent
+three-path tree of cost 0.15188528 before encoding. It uses rounded
+joint masses from the archived opening and posterior split as a
+feasibility witness only. The largest possible increment due to
+encoding at separation 0.001 is 0.0000343575, even if every step
+needs a shift. This follows by holding future controls fixed and
+bounding the curvature by the running effort plus terminal tracking
+curvature along a unit acceleration. All five final primal scores in
+the figure are below 0.15192 before encoding. Further reducing those
+scores cannot eliminate the simultaneous gap. The inequality is specific
+to this grid, payoff and prior. For P1 policies reacting to past P2
+controls the two realizations of $U$ could differ.
+
+~~~bash
+python -m experiments.landing_timing
+python -m pytest -q tests/test_landing_timing.py tests/test_landing_certificate.py
+~~~
+
+The saved matrices suffice for the exact proof. To search for other
+witnesses, call `experiments.landing_timing.construct()` and pass its
+result to `verify`. The numerical search uses the existing causal matrix
+fitter with two copies of P2. Only its outputs are rounded, and the
+verification uses the original ten-move costs. Different numerical
+libraries may produce different witnesses.
+
 ## Continuous responses
 
 With P1 fixed, write the action on an edge as $u_a=K_a x+k_a$ including
