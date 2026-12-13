@@ -10,6 +10,57 @@ For Hexner the [analytical reference](hexner-reference.md) assigns a unit innova
 
 The released direct checkpoint has a ten-step primal gap of 0.0001990. With simultaneous responses the ideal branch gap is 0.00008806. Encoding adds 0.0000001711 to the [continuous-response audit](../experiments/exploitability.py). The separate archived amortized checkpoint has a primal gap of 0.00000829 at the default state. Across 64 fresh contexts the mean is 0.00000795 and the maximum is 0.00002853. Positions vary independently by up to 0.4, velocities stay zero and prior probabilities range from 0.05 to 0.95. The network receives the initial state and prior. Its output already has separate entries for each time and history.
 
+## Uniform saddle conditions on the full grids
+
+The [comparison certificate](../experiments/saddle_certificate.py) checks
+every reachable primal edge of every signaling tree at once. We use the
+typewise common off-diagonal entries and take diagonal minima and maxima
+of the signed control cost and terminal matrices. For these games that
+gives matrix lower and upper bounds. The verifier rejects varying
+off-diagonal entries instead of ordering matrices entry by entry.
+
+Given child bounds, form the two comparison Hessians. Test the lower
+P1 block and the negative of the upper P2 block for positive definiteness.
+Setting the affine terms to zero leaves the quadratic update unchanged.
+The quadratic stage plus continuation payoff is ordered at each state and
+pair of controls. Maximization, minimization and branch averaging preserve
+the order. Two backward recursions therefore enclose the entire tree.
+
+| Game | Moves | Lower bound for P1 curvature | Lower bound for negative P2 curvature | Upper bound for edge condition number |
+| --- | ---: | ---: | ---: | ---: |
+| Hexner | 10 | 0.005050 | 0.010050 | 12 |
+| Nominal landing | 10 | 0.001860 | 0.001495 | 14 |
+| Navigation | 25 | 0.012000 | 0.060000 | 15 |
+| CartPole | 50 | 0.015468 | 0.396630 | 78 |
+| TwoArmLift | 32 | 0.007784 | 0.022180 | 16 |
+| Coupled flight | 30 | 0.018666 | 0.060857 | 10 |
+| Flight landing | 30 | 0.018668 | 0.062067 | 17 |
+
+All input doubles are interpreted as exact binary rationals. Each Schur
+complement uses rational arithmetic. Rounding a symmetric matrix to the
+nearest multiple of $10^{-15}$ changes its spectral norm by at most
+$n\,10^{-15}/2$. Subtract this amount times the identity at the lower
+endpoint and add it at the upper endpoint. Maximum absolute row sums bound
+the spectral error. For the inverse bound, let $J$ have signs +1 on P1
+and −1 on P2. The mixed terms of $w^\top JHw$ cancel, so the smaller
+curvature bound times $\|w\|^2$ is at most $\|w\|\|Hw\|$. Condition
+numbers are in the Euclidean norm. The verifier rounds reported margins
+down and condition bounds up.
+
+These checks concern the inner unconstrained solve. They do not verify
+convergence of the outer optimizer or the correspondence to the simulator.
+The [tests](../tests/test_saddle_certificate.py) additionally check the
+matrix bounds on mixed subtrees and differentiate the complete Hexner
+tree twice. With zero logits the primal cost and its gradient vanish.
+Changing only the two rows at every history with five decisions left to
+$(t,-t)$ and $(-t,t)$ gives cost $-(1980/5989)\tanh^2(t)$. A zero gradient
+can therefore occur at a strictly suboptimal policy.
+
+~~~bash
+python -m experiments.saddle_certificate
+python -m pytest -q tests/test_saddle_certificate.py
+~~~
+
 ## Exact reduction for two types with common quadratic terms
 
 Assume $Q,R,S$ are shared, the two types differ only in their terminal affine terms, and the local saddle blocks have strict signs. Use the complete-information Riccati solutions for both types. Their quadratic matrices are identical. The belief-dependent value is the prior average of these solutions plus $p_0 p_1 C_h$ for $h$ moves remaining. Let $H$ be the joint control Hessian, $f=B^T(r_1-r_0)$ the difference of continuation control gradients and
