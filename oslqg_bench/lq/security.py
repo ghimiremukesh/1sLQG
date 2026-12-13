@@ -128,7 +128,7 @@ class SequenceGame:
         sigma, Y, _, _ = self._responses(L)
         return sigma, Y[:, :-1].reshape(-1, self.steps, self.du)
 
-    def worst_cost(self, prior, paths):
+    def worst_cost(self, prior, paths, *, controls=False):
         """Maximize over every P2 strategy against fixed typewise P1 paths.
 
         One P2 decision per distinct completed prefix, shared across types
@@ -160,7 +160,8 @@ class SequenceGame:
             total += p * (T.T @ H @ T)
         np.linalg.cholesky(-total[:-1, :-1])
         v = np.linalg.solve(-total[:-1, :-1], total[:-1, -1])
-        return float((total[-1, -1] + total[-1, :-1] @ v) / 2)
+        value = float((total[-1, -1] + total[-1, :-1] @ v) / 2)
+        return (value, v[ids[indices]]) if controls else value
 
     def _prior(self, prior):
         p = _array(prior)
@@ -182,6 +183,14 @@ class SequenceGame:
         k = self.steps
         delta = np.max(np.abs(responses[0] - responses[1]), axis=1)
         first = next((t for t in range(k) if delta[t] > tol), k)
+
+        return self.shared_prefix(prior, first)
+
+    def shared_prefix(self, prior, first):
+        """Solve the simultaneous saddle with a fixed number of common P1 moves."""
+        k = self.steps
+        if len(prior) != 2 or not 0 <= first <= k:
+            raise ValueError("Expected two types and a valid prefix")
 
         def expand(width, prefix):
             full = k * width

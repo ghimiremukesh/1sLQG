@@ -53,14 +53,16 @@ def record(rows, B, J, L):
 
 
 class Disclosure:
-    """Two opening signals, followed by site disclosure at move 7 or 8."""
+    """Two signals with site disclosure three or two moves from the end."""
 
     def __init__(self, seq):
+        k = seq.steps
+        self.steps = k
         nodes = {}
         ids = []
         for j in range(4):
             signal, site = divmod(j, 2)
-            t = 7 + signal
+            t = k - 3 + signal
 
             def key(player, k, signal=signal, site=site, t=t):
                 if player == 1 and k == 0:
@@ -71,11 +73,11 @@ class Disclosure:
                 [
                     nodes.setdefault(key(player, k), len(nodes))
                     for player in range(2)
-                    for k in range(10)
+                    for k in range(self.steps)
                 ]
             )
         indices = (3 * np.array(ids)[:, :, None] + np.arange(3)).reshape(4, -1)
-        self.idx = indices[:, :30]
+        self.idx = indices[:, : 3 * k]
         n = 3 * len(nodes)
         T = np.eye(n + 1)[np.c_[indices, [n] * 4]]
         self.H = T.transpose(0, 2, 1) @ seq.matrix[[0, 1, 0, 1]] @ T
@@ -91,7 +93,7 @@ class Disclosure:
         hess = -D[:, :-1] @ np.linalg.solve(M[:-1, :-1], D[:, :-1].T) + mu * np.diag(
             1 / w**2 + 1 / (1 - w) ** 2
         )
-        return value, grad, hess, mass, y[self.idx].reshape(4, 10, 3)
+        return value, grad, hess, mass, y[self.idx].reshape(4, self.steps, 3)
 
     def step(self, mu):
         # One damped Newton update on the profiled P1 problem per P2 update.

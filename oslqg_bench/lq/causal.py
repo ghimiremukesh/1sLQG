@@ -105,7 +105,7 @@ def _derivatives(z, mu, A, B, C, p, row, col, *, value_only=False):
     return val, G, (h + h.T) / 2
 
 
-def newton_policy(seq, prior, *, active=None):
+def newton_policy(seq, prior, *, active=None, callback=None):
     """Damped Newton on the one-action tree. Report security without the barrier.
 
     Optionally restrict feedback to selected input/output axes while keeping
@@ -134,7 +134,19 @@ def newton_policy(seq, prior, *, active=None):
     mask[:, -1] = True
     row, col = np.where(mask)
     args = (A, B, C, p, row, col)
+
+    def unpack(z):
+        L = np.zeros((m, n + 1))
+        L[row, col] = z
+        L = left @ L[:, np.r_[-1, 0:n]] @ right
+        L[:, 0] += shift
+        return HistoryPolicy(
+            L[:, 0].reshape(k, seq.dv), L[:, 1:].reshape(k, seq.dv, k, seq.du)
+        )
+
     z = np.zeros(len(row))
+    if callback is not None:
+        callback(unpack(z))
     for mu in 10.0 ** np.arange(-2, -10, -1):
         for _ in range(50):
             v, g, h = _derivatives(z, mu, *args)
@@ -156,12 +168,8 @@ def newton_policy(seq, prior, *, active=None):
                     "Newton line search did not find an interior step"
                 )
             z += step * delta
+            if callback is not None:
+                callback(unpack(z))
         else:
             raise ArithmeticError("Newton iteration limit")
-    L = np.zeros((m, n + 1))
-    L[row, col] = z
-    L = left @ L[:, np.r_[-1, 0:n]] @ right
-    L[:, 0] += shift
-    return HistoryPolicy(
-        L[:, 0].reshape(k, seq.dv), L[:, 1:].reshape(k, seq.dv, k, seq.du)
-    )
+    return unpack(z)
