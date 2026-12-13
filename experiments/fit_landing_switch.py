@@ -15,7 +15,7 @@ from .fit_security import problem
 from .landing_certificate import DEFAULT, SCALE, THRESHOLD, verify
 
 
-def inputs(seq, p, knots):
+def inputs(seq, p, knots, *, observe_current=False):
     """Whiten the game and express the half-space in those coordinates."""
     n = 30
     H = np.tensordot(p, seq.matrix, axes=1)
@@ -32,7 +32,7 @@ def inputs(seq, p, knots):
     A = W[:, inds][:, :, inds]
     B = W[:, n + act][:, :, inds]
     C = -W[:, n + act][:, :, n + act]
-    mask = np.arange(20)[:, None] // 2 > np.arange(21) // 2
+    mask = (np.arange(20)[:, None] // 2 + int(observe_current)) > np.arange(21) // 2
     mask[:, -1] = True
     row, col = np.where(mask)
     e = np.eye(21)[-1]
@@ -62,9 +62,15 @@ def inputs(seq, p, knots):
     )
 
 
-def fit(seq, p, *, knots=(THRESHOLD,), stages=5, callback=None):
-    """Maximize mean guaranteed cost with a log barrier for each piece and type."""
-    A, B, C, r, c, Gs, left, right, shift, act = inputs(seq, p, knots)
+def fit(seq, p, *, knots=(THRESHOLD,), stages=5, callback=None, observe_current=False):
+    """Fit a bound by a log barrier for each piece and type.
+
+    Set observe_current only for evaluating the primal upper game. Those
+    witnesses see the current u and cannot be used for simultaneous play.
+    """
+    A, B, C, r, c, Gs, left, right, shift, act = inputs(
+        seq, p, knots, observe_current=observe_current
+    )
     N = len(r)
     eye = np.eye(21)
     R = 2 * np.outer(eye[-1], eye[-1])
@@ -113,8 +119,8 @@ def fit(seq, p, *, knots=(THRESHOLD,), stages=5, callback=None):
         h[-2:, -2:] += np.diag(1 / lam**2)
         return v, mu * g, mu * (h + h.T) / 2
 
-    # Share the two initial horizontal commands and both type guarantees.
-    shared = 2
+    # The simultaneous opening is common. In the primal game u_0 is visible.
+    shared = 0 if observe_current else 2
     idx = np.r_[0:shared, N, N + 1, shared:N, N + 2, N + 3]
     nc = shared + 2
     z = np.zeros((len(Gs), N + 4))

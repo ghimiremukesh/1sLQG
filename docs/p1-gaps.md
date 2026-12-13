@@ -130,6 +130,41 @@ fitter with two copies of P2. Only its outputs are rounded, and the
 verification uses the original ten-move costs. Different numerical
 libraries may produce different witnesses.
 
+### Accuracy on the original training objective
+
+The nominal ten-move landing tree has minimum primal cost between
+0.15186889 and 0.15188528. The [verifier](../experiments/landing_primal_bound.py)
+uses exact rational arithmetic. Its [test responses](../results/simultaneous/security/landing-primal-bound.json)
+are legal **only when P2 observes the current P1 command**. They cannot
+supply a lower bound on the simultaneous value or serve as a policy in
+the lower dual game.
+
+The first horizontal acceleration of P1 selects one of four response
+matrices using thresholds 9, 10.5 and 10.8. Under primal observations
+each row can use P1's commands up to and including that row's decision.
+The matrices act on $(1,U)$ and all numerators have denominator $10^{12}$.
+For each type and interval we substitute the response, check 29 positive
+pivots, minimize out those 29 coordinates, and take the remaining
+quadratic's infimum over the closed interval or half-line. Every realized
+trajectory satisfies this inequality. Averaging the two typewise minima
+bounds the optimal primal cost from below. The three-path example in
+the preceding section supplies the upper endpoint.
+
+The maximum final training cost among the five seeds is below 0.151916.
+The remaining **primal** error is therefore below $5\times10^{-5}$ for
+each seed before encoding. The larger gap in simultaneous play measures
+a different objective. No claim of convergence of Adam is needed here.
+
+~~~bash
+python -m experiments.landing_primal_bound
+python -m pytest -q tests/test_landing_primal_bound.py
+~~~
+
+To search for new test responses call the module's constructor and
+pass the returned coefficients to its verifier. The generator uses the
+same barrier search as the simultaneous certificates with a different
+observation mask. The proof needs only the verified coefficients.
+
 ## Continuous responses
 
 With P1 fixed, write the action on an edge as $u_a=K_a x+k_a$ including
