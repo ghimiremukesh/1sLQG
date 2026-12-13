@@ -26,6 +26,14 @@ By update 50, each Riccati seed has a validation cost at most 0.01 above its fin
 
 [Navigation results, episode data and reproduction](docs/results/navigation.md)
 
+## Adversarial CartPole
+
+P1 knows how costly it is to apply force. For type 2, the penalty on squared force is four times that for type 1. In this held-out episode, Tree Riccati keeps the pole upright while the public probability of the true type falls from 75% to 37.3%.
+
+![CartPole replay showing the pole angle, public belief in type 2 and simultaneous forces from both players](docs/assets/cartpole.gif)
+
+Training seed 0, scenario 1000000, recurrent opponent 1729. The replay shows two seconds of play at one-third speed with pauses at the endpoints. [Recorded trajectory](docs/results/cartpole-replay.json) · [Render with `python tools/render_cartpole_replay.py`](tools/render_cartpole_replay.py)
+
 ## Exploitability in simultaneous games
 
 Each player can change its entire policy while the other policy stays fixed. We add the two possible improvements to measure exploitability. In the three-move coupled game, changing P2 from zero control to the optimal history policy reduces this gap from 0.028151 to 0.003154 at update 100 with the same learned P1. In Hexner’s game, the analytical pair achieves zero at reveal move 5. The encoded learned tree paired with optimal P2 has a gap of 0.00008823 over all 1,024 paths.
