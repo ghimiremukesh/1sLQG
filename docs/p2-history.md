@@ -59,3 +59,61 @@ When the gap closes, $\sigma$ supports the simultaneous value as a function of t
 The tests compare the computed trajectories against the analytical simultaneous Hexner solution on three grids and the typewise guarantees against the exact coupled example. They also replay off-path controls through the original dynamics. The default navigation and coupled-flight models use a zero initial state and uniform prior. The landing game uses the nominal three-dimensional start. The fixed-altitude approach uses the recorded initial state in the private-curvature diagnostics. These are LQ model checks, separate from the held-out simulator experiments.
 
 For the default Hexner, coupled, navigation and coupled-flight cases the absolute gap was below $10^{-8}$ in double precision. The nominal landing and fixed-altitude approach cases retained gaps of approximately 0.70 and 0.34. Neither is solved by this fit. The full CartPole and TwoArmLift models fail the P2 sequence concavity requirement. The solver rejects them before fitting. This does not rule out a deterministic security policy outside this class.
+
+## Full-horizon feedback results
+
+The [feedback experiment](../experiments/feedback_security.py) revisits the four unresolved cases above. It keeps the physical dynamics, simultaneous timing, initial states and priors fixed. The [policies and results](../results/simultaneous/security) use unconstrained controls at one initial state per game. The two flight models have different dynamics, horizons and private terminal costs.
+
+| Game | Moves | P2 lower bound | P1 upper bound | Absolute gap |
+| --- | ---: | ---: | ---: | ---: |
+| Nominal landing | 10 | −0.52349697 | −0.39873090 | 0.12477 |
+| Landing approach | 30 | −0.44583195 | −0.44583195 | 5.01e−10 or less |
+| CartPole | 50 | 0.00239667 | 0.00239667 | 1.06e−13 or less |
+| TwoArmLift | 32 | 0.01440650 | 0.01440650 | 2e−16 or less |
+
+To replay all four strategies, run the following from the experiment branch.
+
+~~~bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+for game in landing flight-landing cartpole manipulation; do
+  python -m experiments.feedback_security "$game" --load "results/simultaneous/security/$game.npz"
+done
+python -m pytest -q tests/test_causal.py
+~~~
+
+To refit a game use, for example, `python -m experiments.feedback_security flight-landing --save runs/security/approach.npz` with a fresh path. Last digits and optimization trajectories may depend on the linear algebra library. The gap for the evaluated policy pair is the relevant comparison.
+
+### Causal coordinates
+
+For CartPole and TwoArmLift we write $U=W+DV$. The strictly lower triangular block matrix $D$ maps a perturbation of P2's controls to P1's response under the complete-information Riccati gain. We use the higher effort type in CartPole. Both players can reconstruct past $W$ and a fixed plan $W$ remains executable. The [implementation](../oslqg_bench/lq/causal.py) verifies negative definiteness in $V$ at fixed $W$ for each type. The largest eigenvalue changes from 70,258 to −0.390 in CartPole and from 0.530 to −0.0198 in TwoArmLift. We set $D=0$ for both landing models.
+
+Given a fitted $V=d+LW$, the physical P2 policy solves $(I+LD)V=d+LU$. The saved physical coefficients can be used directly, with an empty history at the first move.
+
+~~~python
+import numpy as np
+from oslqg_bench.lq.security import HistoryPolicy
+
+with np.load("results/simultaneous/security/cartpole.npz", allow_pickle=False) as data:
+    p2 = HistoryPolicy(data["physical_offset"], data["physical_gain"])
+    # P1 draws a plan conditional on its own type, here type 0.
+    indices = np.flatnonzero(data["types"] == 0)
+    mass = data["mass"][indices]
+    j = np.random.default_rng(42).choice(indices, p=mass / mass.sum())
+    plan = data["plans"][j]
+    D = data["D"].reshape(len(plan), plan.shape[1], len(plan), -1)
+
+opening = p2.action([])
+# At move t, P1 adds the response to the actual completed P2 controls.
+second_p1 = plan[1] + D[1, :, 0] @ opening
+second_p2 = p2.action(plan[:1])
+~~~
+
+### Numerical verification
+
+For the two landing models and CartPole we differentiate the one-action security objective twice and use damped Newton steps. The log determinant weight decreases from 0.01 to 1e−9. We keep the final iterate inside the positive definite region and recompute its unregularized value. The approach restricts fitted feedback to the two horizontal axes and trains all intercepts. TwoArmLift uses the limited-memory fit in the transformed game. No P1 reference paths enter P2 training.
+
+For landing, P1 separately optimizes type-dependent distributions over the move at which to depart from a common control sequence. We eliminate the private continuation controls and optimize the probabilities jointly from eight initializations. At evaluation, we remove probabilities below 1e−5, renormalize each type and maximize over P2 controls grouped by exact observed prefixes. P2 never receives the departure time or private type. We take the smallest verified upper bound. For CartPole and TwoArmLift we recover a plan per type from the best responses as described above.
+
+We solve for continuous P1 deviations in both coordinate systems, replay the physical dynamics and check the realized cost against both bounds. CartPole also rebuilds the two response quadratics at 40 decimal digits using mpmath. The unstable open-loop dynamics lead to cancellation in ordinary double precision.
+
+For nominal landing, a separate calculation bounds the best possible security of any affine P2. Let $F_i$ be the Hessian in $U$ against the saved policy, and $U_i^*$ the minimizing sequence. Replace each minimum by an expectation with mean $U_i^*$ and covariance $2\mu F_i^{-1}$ for $\mu=10^{-9}$. For any alternative affine P2 the expectation upper bounds its minimum. The expected payoff is a concave quadratic in the free P2 coefficients, so we can maximize it with one linear solve. Its value is −0.5234969386, less than 5e−8 above the fit. The remaining game interval could reflect the restriction on P1, the affine restriction on P2, or both. It gives no evidence that P2 needs randomization.

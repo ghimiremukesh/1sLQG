@@ -8,6 +8,8 @@ See [P2 from observed controls](docs/p2-history.md) to fit a causal affine strat
 
 The [P2 feedback tree guide](docs/p2-tree.md) covers the one-action and binary Hexner fits, saved policies, and independent contingent best responses.
 
+The [full-horizon feedback results](docs/p2-history.md#full-horizon-feedback-results) include both landing models, CartPole and TwoArmLift, with saved strategies for both players.
+
 ## Hardware assignment
 
 | Job | Machine | Scheduling |
