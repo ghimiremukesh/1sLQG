@@ -106,6 +106,10 @@ def best_response(game, alpha, x, prior, delta=1e-3):
             torch.testing.assert_close(sol.K_u[j], shared, atol=1e-11, rtol=1e-11)
             sol.K_u[j] = shared
     offsets = _encoded_offsets(game, sol, x, delta)
+    return _affine_response(game, x, tree, costs, sol, offsets)
+
+
+def _affine_response(game, x, tree, costs, sol, offsets):
     informed = [
         torch.cat([K, b.unsqueeze(-1)], -1)
         for K, b in zip(sol.K_u, offsets, strict=True)
@@ -199,3 +203,64 @@ def common_response(game, strengths, x, prior, delta=1e-3, *, data=None):
         P = (P + P.T) / 2
     z = torch.cat([x, prior])
     return (z @ P @ z / 2).item()
+
+
+@torch.no_grad()
+def response_interval(game, alpha, x, prior, delta=1e-3):
+    """Bracket the true continuous response if encoding depends on the state.
+
+    Compute the exact response in the auxiliary game with completed branch
+    labels and unencoded controls. Play its causal feedback against the
+    encoded strategy to get a feasible cost. Independently bound the supremum
+    by disclosing the current action and charging the Schur encoding allowance.
+    """
+    if game.I != 2 or not 0 < delta < float("inf"):
+        raise ValueError("Expected binary signaling and a finite positive separation")
+    tree, costs, sol = fixed_tree(game, alpha, prior)
+    raw = _affine_response(game, x, tree, costs, sol, sol.kappa_u)
+    tau, U, V = game.cfg.tau, game.B1, game.B2
+    state = x[None]
+    cost = x.new_zeros(())
+    allowance = x.new_zeros(())
+    max_control = 0.0
+    for k, (u_law, v_law) in enumerate(zip(raw.informed, raw.opponent, strict=True)):
+        z = torch.cat([state, x.new_ones(len(state), 1)], -1)
+        u = (u_law @ z[:, None, :, None]).squeeze(-1)
+        v = (v_law @ z[..., None]).squeeze(-1)
+        near = (u[:, 0] - u[:, 1]).norm(dim=-1) <= delta
+        u[near, 1, 0] += 3 * delta
+        if not ((u[:, 0] - u[:, 1]).norm(dim=-1) > delta).all():
+            raise ArithmeticError("Undecodable control")
+        max_control = max(max_control, float(u.abs().max()), float(v.abs().max()))
+        P = sol.P_nodes[k + 1][1::2]
+        Huu = tau * costs.R_bar[k][:, 1] + U.T @ P @ U
+        Huv = U.T @ P @ V
+        negative_Hvv = tau * costs.S_bar[k][:, 1] - V.T @ P @ V
+        schur = Huu + Huv @ torch.linalg.solve(negative_Hvv, Huv.mT)
+        # The offset is always parallel to the first control axis.
+        allowance += (
+            0.5 * (3 * delta) ** 2 * (tree.lambda_node[k + 1][1::2] @ schur[:, 0, 0])
+        )
+        stage = ((costs.R_bar[k] @ u[..., None]).squeeze(-1) * u).sum(-1)
+        stage -= ((costs.S_bar[k] @ v[:, None, :, None]).squeeze(-1) * v[:, None]).sum(
+            -1
+        )
+        cost += 0.5 * tau * (tree.lambda_node[k + 1] @ stage.flatten())
+        state = ((state @ game.A.T + v @ V.T)[:, None] + u @ U.T).flatten(0, 1)
+    terminal = (
+        0.5 * ((costs.P_leaf @ state[..., None]).squeeze(-1) * state).sum(-1)
+        + (costs.r_leaf * state).sum(-1)
+        + costs.c_leaf
+    )
+    cost += tree.lambda_node[-1] @ terminal
+    upper = raw.primal + allowance
+    if not torch.isfinite(cost + upper) or cost > upper + 1e-10:
+        raise ArithmeticError("Invalid response bracket")
+    return {
+        "feasible": cost.item(),
+        "upper": upper.item(),
+        "primal": raw.primal,
+        "unencoded_labeled": raw.value,
+        "allowance": allowance.item(),
+        "max_abs_control": max_control,
+    }

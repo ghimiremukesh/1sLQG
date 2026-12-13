@@ -111,3 +111,51 @@ the initial conditions, original costs, gradients, training budgets,
 response values and resource measurements. The optional `--archive`
 argument to `experiments.p1_common` compares the loss at every training
 update and every final model tensor with a supplied original checkpoint.
+
+## Private effort and terminal costs on the archived decision grids
+
+The [additional response audit](../results/simultaneous/p1/held.json) uses
+the original five- and ten-decision checkpoints. The two seconds of
+CartPole and three seconds of the PyBullet approach are preserved.
+The native games instead have 50 and 30 decisions. Results across grids
+are not interchangeable.
+
+The original transfer calculation optimized P1's physical controls
+again after fixing the split law. To evaluate the frozen strategy, we
+first solve a response to the original controls with the completed
+branch labels available to P2. Then we play that causal response against
+the actual encoded policy. For the flight approach the two plants
+separate, so the encoder depends only on the path of P1 actions. We
+independently solve the encoded response and verify agreement. For
+CartPole, earlier P2 deviations can change the encoder. The feasible
+response is a lower bound on the response supremum. For an upper bound
+we give P2 the current branch and apply the quadratic encoding allowance
+along the first action coordinate. We use a feasible common open-loop
+P2 sequence for the lower bound on the simultaneous value.
+
+| Game | Decisions | Mean upper bound on P1 gap |
+| --- | ---: | ---: |
+| CartPole | 5 | 0.001268 |
+| CartPole | 10 | 0.00003476 |
+| Flight approach | 5 | 0.08132 |
+| Flight approach | 10 | 0.22923 |
+
+Each row covers five policies on the same 100 test inputs. At ten
+decisions, changing only the CartPole encoder distance from 0.001 to
+0.000001 reduces the mean upper bound to 0.000001201. The allowance
+scales quadratically with this distance. These are bounds in the
+unconstrained model. In the flight approach all 1,000 trees contain
+at least one command outside the simulator box under the evaluated
+response. This count does not measure how often saturation occurs in play.
+
+~~~bash
+for seed in 0 1 2 3 4; do
+  for task in cartpole flight-landing; do
+    for k in 5 10; do
+      python -m experiments.p1_private "$task" "$k" "$seed" "runs/p1-held/$task-$k-$seed.json"
+    done
+  done
+  python -m experiments.p1_private cartpole 10 "$seed" "runs/p1-small/cartpole-10-$seed.json" --delta 1e-6
+done
+python -m experiments.p1_private_report runs runs/held.json
+~~~

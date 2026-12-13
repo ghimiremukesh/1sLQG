@@ -178,3 +178,37 @@ def test_private_curvature_gradient_at_saved_policy():
     with torch.no_grad():
         fd = (cost(z + h * direction) - cost(z - h * direction)) / (2 * h)
     torch.testing.assert_close(grad.norm(), fd, atol=1e-9, rtol=1e-6)
+
+
+@pytest.mark.parametrize("name", ["hexner", "landing"])
+def test_response_interval_contains_exact_response(name):
+    from oslqg_bench.lq.primal_response import response_interval
+
+    g, a = archived(name)
+    x, p = g.default_initial_state(), g.default_prior()
+    r = best_response(g, a, x, p)
+    result = response_interval(g, a, x, p)
+    assert result["feasible"] == pytest.approx(r.value, abs=2e-12)
+    assert result["upper"] >= r.value
+    assert result["allowance"] > 0
+    small = response_interval(g, a, x, p, 1e-6)
+    assert small["allowance"] == pytest.approx(result["allowance"] * 1e-6, rel=1e-12)
+
+
+def test_cartpole_timing_and_encoding():
+    from experiments.cartpole_full import game
+    from experiments.timing import simultaneous
+    from oslqg_bench.lq.primal_response import response_interval
+
+    g = game(5)
+    a = torch.randn(
+        5, 32, 2, 2, generator=torch.Generator().manual_seed(9), dtype=g.dtype
+    ).softmax(-1)
+    x = g.A.new_tensor([0.02, 0.03, -0.04, 0.01])
+    p = g.default_prior()
+    with pytest.raises(ValueError, match="Encoder depends"):
+        best_response(g, a, x, p)
+    raw = response_interval(g, a, x, p, 1e-12)
+    assert raw["unencoded_labeled"] == pytest.approx(raw["feasible"], abs=1e-11)
+    assert raw["unencoded_labeled"] > simultaneous(g, a, x, p)[0].item() + 1e-10
+    assert raw["upper"] >= raw["feasible"]
