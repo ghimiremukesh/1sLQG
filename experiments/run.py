@@ -9,7 +9,7 @@ import sys
 from hashlib import file_digest
 
 METHODS = ("riccati", "cams", "extragradient", "ppo", "recurrent")
-TASKS = ("navigation", "cartpole", "flight-bullet", "flight-isaac", "manipulation")
+TASKS = ("navigation", "cartpole", "flight-bullet", "flight-landing", "flight-isaac", "manipulation")
 
 
 def digest(path):

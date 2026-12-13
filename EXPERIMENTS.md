@@ -1,6 +1,6 @@
 # Paper experiments
 
-Run Hexner once to check numerical accuracy. Train the five policies and two signaling ablations on each of the five simulator environments. Use the two flight engines as replications of one task family. The source, cost coefficients, observations, native dependencies and single-policy commands are in the [benchmark guide](docs/benchmarks.md).
+Run Hexner once to check numerical accuracy. The primary suite consists of four headless CPU tasks. Use coupled PyBullet flight in the four-family score. Run the landing payoff comparison separately. The optional Isaac adapter is outside this protocol. The source, cost coefficients, observations, native dependencies and single-policy commands are in the [benchmark guide](docs/benchmarks.md).
 
 ## Hardware assignment
 
@@ -8,9 +8,9 @@ Run Hexner once to check numerical accuracy. Train the five policies and two sig
 | --- | --- | --- |
 | Hexner accuracy | CPU laptop or Linux node, Python 3.12 | One job with the supplied checkpoint. |
 | `navigation`, `cartpole` | CPU workstation or Linux CPU nodes | Shard independent `(task, training seed)` jobs. Small trees and MLPs default to one Torch thread. |
-| `flight-bullet` | CPU nodes with PyBullet | One two-drone DIRECT simulation per process. Use the same planner device and thread count across methods. |
+| `flight-bullet`, `flight-landing` | CPU nodes with PyBullet | One two-drone DIRECT simulation per process. Use the same planner device and thread count across methods. |
 | `manipulation` | CPU nodes with MuJoCo | Allocate independent cores for seeds. Reserve more elapsed time for scripted two-gripper resets. Cameras are disabled during training and timing. |
-| `flight-isaac` | Ubuntu x86-64 with an Isaac Sim 5.1-supported GPU with RT cores (e.g., RTX 4080) | Use one process per GPU. Bind a job with `CUDA_VISIBLE_DEVICES`. Launch each command in the Isaac Python 3.11 environment. |
+| `flight-isaac` (optional) | Ubuntu x86-64 with an Isaac Sim 5.1-supported GPU with RT cores (e.g., RTX 4080) | Use one process per GPU. Bind a job with `CUDA_VISIBLE_DEVICES`. Launch each command in the Isaac Python 3.11 environment. |
 
 An **A100 or H100** can train the PyTorch policies for navigation, CartPole, Bullet flight, and manipulation while the host CPU runs the simulator. Use the same `--device` choice for all methods in a timing comparison. `flight-isaac` starts Isaac Sim in the same process even when cameras are disabled. NVIDIA excludes the A100 and H100 from its supported Isaac Sim 5.1 hardware because they lack RT cores. [NVIDIA hardware requirements](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html)
 
@@ -20,7 +20,7 @@ For an end-to-end check on an A100 or H100 node with CUDA-enabled PyTorch, run t
 python experiments/run.py --task flight-bullet --profile smoke --device cuda:0 --root runs/cuda-smoke
 ```
 
-The runner defaults to CPU policy computation on all five environments. Run latency evaluations on an otherwise idle machine with one process. The CPU backend and simulator version are part of the evaluation metadata. A CPU machine can analyze the JSON files from every engine.
+The runner defaults to CPU policy computation on every task. Run latency evaluations on an otherwise idle machine with one process. The CPU backend and simulator version are part of the evaluation metadata. A CPU machine can analyze the JSON files from every engine.
 
 ## 1. Installation and short checks
 
@@ -32,12 +32,12 @@ source .venv/bin/activate
 python -m pytest -q
 python tools/reproduce.py hexner --threads 1 --output runs/accuracy/hexner
 python tools/compare_runs.py results/simultaneous/hexner runs/accuracy/hexner --output runs/accuracy/comparison.json
-for task in navigation cartpole flight-bullet manipulation; do
+for task in navigation cartpole flight-bullet flight-landing manipulation; do
     python experiments/run.py --profile smoke --task "$task"
 done
 ```
 
-On the RTX machine, follow the [Isaac installation and one-policy check](docs/benchmarks.md#installation). From the same repository revision and activated Isaac environment, run the complete short matrix.
+For optional Isaac checks only, follow the [Isaac installation and one-policy check](docs/benchmarks.md#installation). From the same repository revision and activated Isaac environment, run the complete short matrix.
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python experiments/run.py --profile smoke --task flight-isaac
@@ -45,13 +45,33 @@ CUDA_VISIBLE_DEVICES=0 python experiments/run.py --profile smoke --task flight-i
 
 The smoke profile uses one optimizer update, depth two, four decisions, and two held-out scenarios per split. It exercises checkpointing, policy reload, cross-play, all three ablations and both split directories. Smoke scores measure execution only.
 
+## Frozen navigation replay
+
+The original M2 Pro measurements used concurrent seeds. Preserve that release for policy quality and learning curves. To measure decision times on a new host, evaluate all seven saved policies serially with the two saved opponents, one Torch thread and the default warm-up. Run on an idle host after other training stops. Keep the M2 Pro timing and training metadata separate. Use a fresh root for every timing session.
+
+```bash
+archive=runs/navigation-release
+mkdir -p "$archive" runs/simultaneous/paper/navigation
+for kind in policies episodes; do
+    git show "81321260bd17b00f211f564770fb8afa8073469a:docs/results/navigation-$kind.zip" > "$archive/$kind.zip"
+done
+unzip -q "$archive/policies.zip" -d runs/simultaneous/paper/navigation
+for seed in 0 1 2 3 4; do
+    python experiments/run.py --profile paper --task navigation --phase test --seed "$seed"
+    python experiments/run.py --profile paper --task navigation --phase fixed --seed "$seed"
+done
+python experiments/compare_navigation.py "$archive/episodes.zip" runs/simultaneous/paper/navigation
+```
+
+The checker verifies policy and opponent hashes, pairing, configuration and termination. Inspect maximum absolute differences in cost and first posterior before replacing any measurement. For a portability check only, use `--root runs/checks --scenarios 2` for the test commands, extract the policies under `runs/checks/paper/navigation`, and pass that path with `--scenarios 2` to the checker. Never use those timings in the paper.
+
 ## 2. Train the policies and freeze the comparison
 
 For each task, `pool` trains the two held-out P2 policies once with seed 1729. All P1 methods and training seeds for that task face the same two checkpoints plus passive, uniform-random and two-step model-based opponents. Use a shared output root per task across seeds. If nodes have separate disks, copy the frozen `pool-1729/` directory byte-for-byte to each node. Concurrent `pool` jobs on a shared POSIX filesystem acquire a file lock.
 
 ```bash
 # CPU host. Run each task/seed training job separately on a cluster if available.
-for task in navigation cartpole flight-bullet manipulation; do
+for task in cartpole flight-bullet flight-landing manipulation; do
     python experiments/run.py --profile paper --task "$task" --phase pool
     for seed in 0 1 2 3 4; do
         python experiments/run.py --profile paper --task "$task" --seed "$seed" --phase train
@@ -61,7 +81,7 @@ done
 ```
 
 ```bash
-# RTX host with the activated Isaac Python environment
+# Optional replication only, on an RTX host with the Isaac environment
 export CUDA_VISIBLE_DEVICES=0
 python experiments/run.py --profile paper --task flight-isaac --phase pool
 for seed in 0 1 2 3 4; do
@@ -89,7 +109,7 @@ Check learning with the full `updates` history inside each checkpoint. `train_se
 
 ```bash
 # CPU host, using the trained defaults above
-for task in navigation cartpole flight-bullet manipulation; do
+for task in cartpole flight-bullet flight-landing manipulation; do
     for seed in 0 1 2 3 4; do
         python experiments/run.py --profile paper --task "$task" --seed "$seed" --phase test
         python experiments/run.py --profile paper --task "$task" --seed "$seed" --phase fixed
@@ -97,13 +117,13 @@ for task in navigation cartpole flight-bullet manipulation; do
 done
 ```
 
-On the RTX host run the same two commands for `--task flight-isaac` and seeds 0 through 4. `--phase all` runs every phase sequentially for a single task/seed. Repeating a command resumes training from the last completed update. The runner reuses evaluations only when their checkpoint and opponent hashes, protocol and settings match. Use a fresh output root when changing the experiment design.
+For optional replication on an RTX host run the same two commands for `--task flight-isaac` and seeds 0 through 4. `--phase all` runs every phase sequentially for a single task/seed. Repeating a command resumes training from the last completed update. The runner reuses evaluations only when their checkpoint and opponent hashes, protocol and settings match. Use a fresh output root when changing the experiment design.
 
 Immediate revelation fixes the root type-to-branch map to the identity. Its first observed command reveals the type. Type-independent signaling ties the two probability rows throughout the tree. Both ablations receive their own training runs. The fixed-tree comparison loads one learned Riccati checkpoint for both policies. One policy retains the entire initial tree and evaluates its affine gains at each observed state. The other recomputes the remaining tree. Both use a horizon equal to the tree depth and paired Gaussian execution disturbances on P2’s command (standard deviation 0.1 before clipping). This places both policies on the same complete finite tree. Report this short-horizon comparison separately from the full-length task scores.
 
 ## 4. Aggregate and inspect
 
-Copy `runs/simultaneous/paper/flight-isaac/` from the RTX machine alongside the four CPU task directories. The following example uses a 50 ms decision budget and an absolute cost tolerance of 0.01. Set the values chosen before test evaluation. Use a separate per-task report for task-specific tolerances.
+The four primary tasks must share evaluation hardware, software versions, timing protocol and scenario split for a combined report. Summarize historical measurements separately. The following example uses a 50 ms decision budget and an absolute cost tolerance of 0.01. Set the values chosen before test evaluation. Use a separate per-task report for task-specific tolerances.
 
 ```bash
 python -m oslqg_bench summarize runs/simultaneous/paper/*/seed-*/test/*.json \
@@ -115,8 +135,8 @@ python -m oslqg_bench replay runs/simultaneous/paper/manipulation/seed-0/test/ri
 ```
 
 - **Policy quality.** Each training seed contributes its largest opponent-specific mean cost. The report preserves every opponent mean and aggregates across training seeds. The 95% interval resamples training seeds 4,000 times. A single-seed run has no interval.
-- **Choosing when to reveal.** Pair episodes by opponent, scenario seed, reset seed, type and prior. Count strictly lower Riccati costs and report exact ties separately, keeping ties in the denominator. Average the two flight rates first, then average the four families equally. The family aggregate requires data from all five engines meeting the budget.
-- **Flight replication.** A family win over CAMS-MPC requires lower worst-opponent cost on both flight engines. Disagreement is recorded as `mixed`. Review the two engine columns individually.
+- **Choosing when to reveal.** Pair episodes by opponent, scenario seed, reset seed, type and prior. Count strictly lower Riccati costs and report exact ties separately, keeping ties in the denominator. Average navigation, CartPole, coupled PyBullet flight and manipulation equally. Both methods must meet the budget in all four primary tasks with the same training seeds.
+- **Flight comparison.** Compare methods separately under each payoff. The report retains landing and optional Isaac results by task and excludes both from family aggregates. Check that all five seeds and 100 held-out scenarios are present before using an aggregate in the paper.
 - **Timing.** Per-decision P1 latency includes the public belief update, synchronous policy computation and control emission. Physics, P2 inference and replay are outside the timer. The first held-out episode per opponent is preceded by a warm-up episode. `within_budget` requires each training seed’s measured p95 to meet the bound. A budget is a measured eligibility criterion, not a real-time guarantee. `cost_matched` tests whether the absolute difference of the mean worst-opponent costs is within the chosen tolerance. Report matched-cost timing only for eligible configurations.
 - **Physical outcomes.** The report includes per-type distances, pole-angle RMS and force effort, flight separation, pot pose errors, grasp retention and early-termination frequencies. Use the raw episode JSON to inspect individual opponents and failures. Compare convergence, terminal tracking and effort alongside game cost.
 

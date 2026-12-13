@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Please cite the accompanying paper when using this work."
-title: "Learning Signaling Strategies in Linear-Quadratic Games with One-Sided Information"
+title: "Differentiable Tree Riccati Methods for Games with One-Sided Information"
 authors:
   - family-names: Ghimire
     given-names: Mukesh

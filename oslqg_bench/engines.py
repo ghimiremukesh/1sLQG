@@ -287,5 +287,6 @@ def make_engine(task, render=False):
         "navigation": Navigation,
         "cartpole": CartPole,
         "flight-bullet": BulletFlight,
+        "flight-landing": BulletFlight,
         "manipulation": Manipulation,
     }[task.name](task)

@@ -1,4 +1,4 @@
-# Learning Signaling Strategies in Linear-Quadratic Games with One-Sided Information
+# Differentiable Tree Riccati Methods for Games with One-Sided Information
 
 Mukesh Ghimire, Zhe Xu, and Yi Ren
 
@@ -6,11 +6,11 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 ![Rollouts in hidden-goal navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/benchmarks.jpg)
 
-In Hexner’s homing game, we compare the learned trajectories with the discrete analytical solution and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, Isaac Lab, and robosuite for policy comparison. The figure shows the four CPU environments. [Hexner trajectories](docs/hexner.md)
+In Hexner’s homing game, we compare the learned trajectories with the discrete analytical solution and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, and robosuite for policy comparison. All four run headlessly on CPU. A separate PyBullet comparison changes the terminal payoff to depend on a private destination and axis weights. [Hexner trajectories](docs/hexner.md)
 
 ## Run the experiment matrix
 
-Start with one end-to-end navigation run. Use the hardware guide for the four CPU environments, the Isaac Lab flight replication, the frozen opponent pool, and the five-seed comparisons. [Paper experiments](EXPERIMENTS.md)
+Start with one end-to-end navigation run. Use the hardware guide for the four CPU environments, the supplemental landing payoff, the frozen opponent pool, and the five-seed comparisons. [Paper experiments](EXPERIMENTS.md)
 
 ```bash
 bash scripts/install_simulator.sh navigation
