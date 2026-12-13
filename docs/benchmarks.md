@@ -7,12 +7,19 @@ P1 minimizes the episode cost and privately observes the payoff type. Both playe
 | `navigation` | MPE2 Simple Adversary. One informed agent, one opponent, and two fixed candidate landmarks. The terminal cost is the difference in squared distances to the target. | 25 at 10 Hz | CPU |
 | `cartpole` | safe-control-gym CartPole. Both types have the same upright goal. P1’s force penalty differs by a factor of four. P1 and P2 apply up to 6 N and 1.5 N. Out-of-bounds states terminate the episode. | 50 at 25 Hz | CPU |
 | `flight-bullet` | gym-pybullet-drones `CtrlAviary`. Two Crazyflies receive velocity commands. Terminal cost trades squared goal error against squared separation, with separation weight 0.35. | 30 at 10 Hz | CPU |
-| `flight-isaac` | Isaac Lab Quadcopter on Isaac Sim. Two native Crazyflie articulations share one PhysX scene. This engine uses the same starts, targets, costs, planning model, and velocity-to-wrench tracker as Bullet. | 30 at 10 Hz | Linux x86-64 and an Isaac Sim 5.1-supported GPU with RT cores |
+| `flight-landing` | Supplemental PyBullet payoff comparison. The private type chooses the target and horizontal accuracy weights. Both vehicles aim at the same destination. | 30 at 10 Hz | CPU |
+| `flight-isaac` (optional) | Isaac Lab Quadcopter on Isaac Sim. Two native Crazyflie articulations share one PhysX scene. This engine uses the same starts, targets, costs, planning model, and velocity-to-wrench tracker as Bullet. | 30 at 10 Hz | Linux x86-64 and an Isaac Sim 5.1-supported GPU with RT cores |
 | `manipulation` | robosuite `TwoArmLift` on MuJoCo. Two opposed Pandas grasp a handled pot. The private target defines a displacement and yaw. Reset aligns each gripper with its bar, closes it, and checks the native bilateral contacts. | 32 at 20 Hz | CPU physics. Native rendering requires an OpenGL context. |
 
 Costs include signed quadratic command effort. Both players observe positions and velocities in navigation and flight, the four-dimensional CartPole state, and pot pose plus both end-effector positions in manipulation. The public targets and initial prior are known. Each episode draws its type once. The executable game specification gives the matrices, controller bounds, targets, and time steps. [Task definitions](../oslqg_bench/tasks.py) · [Native adapters](../oslqg_bench/engines.py) · [Isaac adapter](../oslqg_bench/isaac.py)
 
 Upstream implementations are available from [MPE2](https://mpe2.farama.org/environments/simple_adversary/), [safe-control-gym](https://github.com/utiasDSL/safe-control-gym), [gym-pybullet-drones](https://github.com/utiasDSL/gym-pybullet-drones), [Isaac Lab](https://github.com/isaac-sim/IsaacLab/tree/v2.3.0/source/isaaclab_tasks/isaaclab_tasks/direct/quadcopter), and [robosuite](https://robosuite.ai/docs/modules/environments.html#two-arm-lifting).
+
+## Flight comparison
+
+Use `flight-bullet` for the flight column. P1 minimizes squared terminal target error minus 0.35 times squared inter-vehicle separation, plus signed effort. In `flight-landing`, replace the terminal term by the difference of weighted squared target errors for P1 and P2. The diagonal weights are (1, 20, 1) for the left goal and (20, 1, 1) for the right. The same private bit selects both the destination and the high-precision axis.
+
+Both games use two vehicles in PyBullet DIRECT, the same initial distribution, velocity tracker, altitude target, action bounds and termination rules. Each step costs $0.05(0.18\|u\|^2-0.60\|v\|^2)$ before the terminal term. These are approach objectives at a fixed target altitude of 0.85 m. There is no touchdown event. The comparison changes both P2’s objective and the terminal weights, so it cannot identify a weight-only effect. Pair scenarios across games and compare learned, immediate and type-independent signaling **within** each payoff. Use separate training runs and opponent banks. Report the change in cost relative to immediate revelation, first posterior, both goal errors and separation.
 
 ## Installation
 
@@ -28,7 +35,7 @@ The installer uses Python 3.12 and the locked PyTorch stack. Two upstream resear
 
 **A100 and H100.** For `navigation`, `cartpole`, `flight-bullet`, and `manipulation`, the simulator runs on CPU. The default policy device is also CPU. On a Linux node with CUDA-enabled PyTorch, pass `--device cuda:0` to train or evaluate a policy on an A100 or H100. These runs still need CPU cores for rollouts.
 
-**Isaac Lab.** The `flight-isaac` adapter launches Isaac Sim 5.1 even for headless state-only training. NVIDIA lists the A100 and H100 as unsupported because both lack ray-tracing (RT) cores. For this flight replication, use a supported GPU such as a GeForce RTX 4080 (16 GB). Use the NVIDIA compatibility checker to verify the GPU and driver, and allocate at least 32 GB of host RAM and SSD space for Kit and its assets. The CPU environments were exercised on Apple Silicon. The Isaac adapter awaits validation on compatible hardware. [Isaac Sim 5.1 requirements](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html) · [Isaac Lab installation](https://isaac-sim.github.io/IsaacLab/v2.3.0/source/setup/installation/index.html)
+**Optional Isaac Lab replication.** The `flight-isaac` adapter launches Isaac Sim 5.1 even for headless state-only training. NVIDIA lists the A100 and H100 as unsupported because both lack ray-tracing (RT) cores. For this flight replication, use a supported GPU such as a GeForce RTX 4080 (16 GB). Use the NVIDIA compatibility checker to verify the GPU and driver, and allocate at least 32 GB of host RAM and SSD space for Kit and its assets. The CPU environments were exercised on Apple Silicon. The Isaac adapter awaits validation on compatible hardware. [Isaac Sim 5.1 requirements](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html) · [Isaac Lab installation](https://isaac-sim.github.io/IsaacLab/v2.3.0/source/setup/installation/index.html)
 
 The Isaac installation uses a separate Python 3.11 environment on Ubuntu.
 
@@ -77,4 +84,4 @@ The two-step opponent forecasts that P1 will repeat its last observed control, u
 
 Evaluation records every scenario seed, type, prior, cost, termination, physical measurements, and synchronized P1 decision time. `--trace` additionally stores the first public trajectory for each opponent. `plot` uses those recorded values. `replay` reapplies the recorded commands, checks the trajectory against the trace, and writes a spectator GIF. The navigation view draws the native world coordinates. Both flight engines use the same camera framing. Replay has its own process and does not enter policy timing.
 
-The [experiment guide](https://github.com/ghimiremukesh/1sLQG/blob/codex/benchmark-experiments/EXPERIMENTS.md) specifies the training grid, common opponents, held-out splits, ablations, hardware assignments, and report commands.
+The [experiment guide](../EXPERIMENTS.md) specifies the training grid, common opponents, held-out splits, ablations, hardware assignments, and report commands.

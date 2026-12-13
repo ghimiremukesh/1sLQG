@@ -78,7 +78,7 @@ A planner update collects four native exploration episodes. Each alternating PPO
 
 [Episode archive and file checksums](navigation-episodes.zip) · [35 trained policies and two frozen opponents](navigation-policies.zip) · [Seed-level results and policy probes](navigation.json) · [Replay gallery](navigation-replays.md)
 
-Use the [experiment runner](https://github.com/ghimiremukesh/1sLQG/blob/codex/benchmark-experiments/EXPERIMENTS.md) with `--profile paper --task navigation` and seeds 0–4. The saved planner trees optimize the primal objective. The PPO baselines and frozen opponents train in simultaneous self-play.
+Use the [experiment runner](../../EXPERIMENTS.md) with `--profile paper --task navigation` and seeds 0–4. The saved planner trees optimize the primal objective. The PPO baselines and frozen opponents train in simultaneous self-play.
 
 ```bash
 unzip -q docs/results/navigation-episodes.zip -d runs/published-navigation
@@ -86,7 +86,7 @@ python -m oslqg_bench summarize runs/published-navigation/seed-*/test/*.json \
     --budget-ms 50 --cost-tolerance 0.01 --output runs/navigation-scores.json
 ```
 
-To score the released weights on a fresh split, unzip `navigation-policies.zip` into `runs/navigation-policies` and run the evaluator from the experiment branch.
+To score the released weights on a fresh split, unzip `navigation-policies.zip` into `runs/navigation-policies` and run the evaluator from the repository root.
 
 ```bash
 python -m oslqg_bench evaluate --checkpoint runs/navigation-policies/seed-0/policies/riccati.pt \

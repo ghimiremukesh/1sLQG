@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 from .experiment import save_json
-from .tasks import NAMES, make_task
+from .tasks import PRIMARY_TASKS, make_task
 
 
 def interval(values):
@@ -168,7 +168,7 @@ def summarize(args):
             if tag == "extragradient":
                 match = abs(np.mean(diff)) <= args.cost_tolerance
                 item["cost_matched"] = bool(match)
-                if match:
+                if match and eligible:
                     item["p95_speedup_numerical_over_riccati"] = interval(
                         [
                             methods[tag][i][1]["p95_ms"] / base[i][1]["p95_ms"]
@@ -182,39 +182,37 @@ def summarize(args):
         "tasks": tables,
         "paired_riccati_vs": comparisons,
     }
-    if set(NAMES) <= pairs.keys():
-        seed_sets = [set(pairs[t]) for t in NAMES]
-        if not all(s == seed_sets[0] for s in seed_sets):
+    # Keep optional flight variants visible in per-task tables only.
+    report["primary_tasks"] = list(PRIMARY_TASKS)
+    if set(PRIMARY_TASKS) <= pairs.keys() or set(PRIMARY_TASKS) <= family_outcomes.keys():
+        # Horizons differ by task. Splits, timing convention and evaluation host must match.
+        def session(task):
+            timing, start, count, _, noise, _, hardware = protocol[task]
+            return timing, start, count, noise, hardware
+
+        if any(session(t) != session("navigation") for t in PRIMARY_TASKS):
             raise ValueError(
-                "The family aggregate needs the same training seeds in all five engines."
+                "Use the same evaluation hardware, timing protocol and split across "
+                "primary tasks, or summarize each task separately."
             )
-        report["equal_family_immediate_revelation"] = {}
-        for metric in ("win_fraction", "tie_fraction"):
-            per_seed = []
-            for seed in sorted(seed_sets[0]):
-                flight = np.mean(
-                    [pairs[t][seed][metric] for t in ("flight-bullet", "flight-isaac")]
-                )
-                per_seed.append(
-                    np.mean(
-                        [flight]
-                        + [
-                            pairs[t][seed][metric]
-                            for t in ("navigation", "cartpole", "manipulation")
-                        ]
-                    )
-                )
-            report["equal_family_immediate_revelation"][metric] = interval(per_seed)
-    if set(NAMES) <= family_outcomes.keys():
-        flight = [family_outcomes[t] for t in ("flight-bullet", "flight-isaac")]
-        labels = {1: "win", 0: "tie", -1: "loss"}
-        families = {
-            t: labels[family_outcomes[t]]
-            for t in ("navigation", "cartpole", "manipulation")
-        }
-        families["flight"] = labels[flight[0]] if flight[0] == flight[1] else "mixed"
-        report["riccati_vs_cams_families"] = families
-        report["families_won"] = list(families.values()).count("win")
+        seeds = sorted(runs["navigation"].get("riccati", {}))
+        if any(sorted(runs[t].get("riccati", {})) != seeds for t in PRIMARY_TASKS):
+            raise ValueError("The four primary tasks need the same Riccati training seeds.")
+        if set(PRIMARY_TASKS) <= pairs.keys():
+            report["equal_family_immediate_revelation"] = {
+                metric: interval([
+                    np.mean([pairs[t][seed][metric] for t in PRIMARY_TASKS])
+                    for seed in seeds
+                ])
+                for metric in ("win_fraction", "tie_fraction")
+            }
+        if set(PRIMARY_TASKS) <= family_outcomes.keys():
+            labels = {1: "win", 0: "tie", -1: "loss"}
+            families = {
+                make_task(t).family: labels[family_outcomes[t]] for t in PRIMARY_TASKS
+            }
+            report["riccati_vs_cams_families"] = families
+            report["families_won"] = list(families.values()).count("win")
     save_json(args.output, report)
     print(args.output)
 

@@ -43,7 +43,8 @@ class Task:
         return float(cost)
 
 
-NAMES = ("navigation", "cartpole", "flight-bullet", "flight-isaac", "manipulation")
+PRIMARY_TASKS = ("navigation", "cartpole", "flight-bullet", "manipulation")
+NAMES = PRIMARY_TASKS + ("flight-landing", "flight-isaac")
 
 
 def make_task(name):
@@ -119,12 +120,16 @@ def make_task(name):
         if family in ("navigation", "flight"):
             ps, opp = slice(0, d), slice(2 * d, 3 * d)
             target = targets[i]
-            Q[i, ps, ps] = 2 * np.eye(d)
-            q[i, ps] = -2 * target
-            c[i] = target @ target
-            if family == "navigation":
-                Q[i, opp, opp] = -2 * np.eye(d)
-                q[i, opp] = 2 * target
+            weight = np.eye(d)
+            if name == "flight-landing":
+                # One private bit selects both the goal and the precise horizontal axis.
+                weight = np.diag([1., 20., 1.] if i == 0 else [20., 1., 1.])
+            Q[i, ps, ps] = 2 * weight
+            q[i, ps] = -2 * weight @ target
+            c[i] = target @ weight @ target
+            if family == "navigation" or name == "flight-landing":
+                Q[i, opp, opp] = -2 * weight
+                q[i, opp] = 2 * weight @ target
                 c[i] = 0
             else:
                 gamma = 0.35

@@ -90,13 +90,20 @@ def test_paired_scoring_keeps_ties_and_uses_worst_opponent_mean():
 
 
 @pytest.mark.parametrize("opponent", ["myopic", "ppo", "recurrent"])
-def test_private_goal_cannot_change_simultaneous_first_move(monkeypatch, opponent):
-    pytest.importorskip("mpe2")
+@pytest.mark.parametrize("task_name,dependency", [
+    ("navigation", "mpe2"),
+    ("cartpole", "safe_control_gym"),
+    ("flight-bullet", "gym_pybullet_drones"),
+    ("flight-landing", "gym_pybullet_drones"),
+    ("manipulation", "robosuite"),
+])
+def test_private_goal_cannot_change_simultaneous_first_move(monkeypatch, opponent, task_name, dependency):
+    pytest.importorskip(dependency)
     from oslqg_bench import rollout as protocol
     from oslqg_bench.engines import make_engine
     from oslqg_bench.learning import Learners
 
-    task = make_task("navigation")
+    task = make_task(task_name)
     engine = make_engine(task)
     model = TreePlanner(task, "riccati", 2, 12, "cpu", 8)
     other = opponent if opponent == "myopic" else Learners(task, opponent, 12, "cpu").p2
@@ -143,3 +150,97 @@ def test_homing_opponent_pools_indistinguishable_public_histories():
         torch.testing.assert_close(public.controls(1, x, sol), torch.tensor([5.0]))
         _, belief = public.observe(1, branch, branch)
         torch.testing.assert_close(belief, torch.eye(2)[branch])
+
+
+@pytest.mark.parametrize("numerical_latency,eligible", [(2.0, True), (60.0, False)])
+def test_matched_cost_speedup_requires_both_methods_within_budget(tmp_path, numerical_latency, eligible):
+    import json
+    from types import SimpleNamespace
+    from oslqg_bench.report import summarize
+
+    files = []
+    for method, latency in (("riccati", 1.0), ("extragradient", numerical_latency)):
+        doc = {
+            "config": {"task": "navigation", "seed": 0, "method": method},
+            "mode": "learned", "updates": 1, "online": 0,
+            "timing": "simultaneous", "start": 10, "scenarios": 1, "steps": 2,
+            "hardware": {"device": "cpu"}, "opponents": {"passive": None},
+            "episodes": [{
+                "opponent": "passive", "scenario": 10, "reset_seed": 10,
+                "type": 0, "prior": [0.5, 0.5], "cost": 1.0,
+                "latency_ms": [latency, latency], "metrics": {},
+                "native_terminated": False,
+            }],
+        }
+        path = tmp_path / f"{method}.json"
+        path.write_text(json.dumps(doc))
+        files.append(str(path))
+    output = tmp_path / "summary.json"
+    summarize(SimpleNamespace(files=files, budget_ms=50, cost_tolerance=0.01, output=output))
+    comparison = json.loads(output.read_text())["paired_riccati_vs"]["navigation"]["extragradient"]
+    assert comparison["cost_matched"]
+    assert comparison["both_within_budget"] is eligible
+    assert ("p95_speedup_numerical_over_riccati" in comparison) is eligible
+
+
+@pytest.mark.parametrize("kind,weights", [(0, [1, 20, 1]), (1, [20, 1, 1])])
+def test_flight_payoffs_share_plant_and_effort(kind, weights):
+    coupled = make_task("flight-bullet")
+    landing = make_task("flight-landing")
+    for field in ("A", "B1", "B2", "R", "S", "targets", "steps", "dt"):
+        np.testing.assert_array_equal(getattr(landing, field), getattr(coupled, field))
+    x = np.linspace(-0.45, 0.95, 12)
+    u, v = x[3:6], x[9:12]
+    target = landing.targets[kind]
+    p, q = x[:3], x[6:9]
+    effort = 0.05 * (0.18 * (u @ u) - 0.6 * (v @ v))
+    assert landing.cost(x, u, v, kind, False) == pytest.approx(effort)
+    assert landing.cost(x, u, v, kind, True) == pytest.approx(
+        effort + weights @ ((p - target) ** 2 - (q - target) ** 2)
+    )
+    assert coupled.cost(x, u, v, kind, True) == pytest.approx(
+        effort + sum((p - target) ** 2) - 0.35 * sum((p - q) ** 2)
+    )
+
+
+def test_optional_flight_results_do_not_change_primary_scores(tmp_path):
+    import json
+    from types import SimpleNamespace
+    from oslqg_bench.report import summarize
+    from oslqg_bench.tasks import PRIMARY_TASKS
+
+    files = []
+    for task in NAMES:
+        for tag in ("riccati", "immediate", "cams"):
+            cost = 0 if tag == "riccati" else (1 if task in PRIMARY_TASKS else -1)
+            doc = {
+                "config": {"task": task, "seed": 0,
+                           "method": "cams" if tag == "cams" else "riccati"},
+                "mode": "immediate" if tag == "immediate" else "learned",
+                "updates": 1, "online": 0, "timing": "simultaneous",
+                "start": 10, "scenarios": 1, "steps": 2,
+                "hardware": {"device": "cpu"}, "opponents": {"passive": None},
+                "episodes": [{
+                    "opponent": "passive", "scenario": 10, "reset_seed": 10,
+                    "type": 0, "prior": [0.5, 0.5], "cost": cost,
+                    "latency_ms": [1.0, 2.0], "metrics": {}, "native_terminated": False,
+                }],
+            }
+            path = tmp_path / f"{task}-{tag}.json"
+            path.write_text(json.dumps(doc))
+            files.append(path)
+    output = tmp_path / "summary.json"
+    for sample in (files[:3 * len(PRIMARY_TASKS)], files):
+        summarize(SimpleNamespace(files=sample, budget_ms=50, cost_tolerance=0.01, output=output))
+        result = json.loads(output.read_text())
+        assert result["families_won"] == 4
+        assert result["equal_family_immediate_revelation"]["win_fraction"]["mean"] == 1
+    assert result["paired_riccati_vs"]["flight-landing"]["immediate"]["win_fraction"]["mean"] == 0
+
+    for path in files:
+        doc = json.loads(path.read_text())
+        if doc["config"]["task"] == "navigation":
+            doc["hardware"]["cpu"] = "historical CPU"
+            path.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="same evaluation hardware"):
+        summarize(SimpleNamespace(files=files, budget_ms=50, cost_tolerance=0.01, output=output))

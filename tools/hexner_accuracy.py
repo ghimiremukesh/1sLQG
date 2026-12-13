@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from hexner_reference import simultaneous_path, simultaneous_reveal_step
 
 
 def tracking_path(A, B, gains, x0, targets):
@@ -74,13 +75,21 @@ def run(root, out, threads):
     notebook_step = int(np.flatnonzero(distinct)[0]) if distinct.any() else None
     arrays = dict(time=grid, analytical_time=analytical_time, analytical_indices_at_rollout_times=shared,
                   theta=np.array(goals), prior=prior)
-    summary = dict(analytical_solution='gt_discrete', critical_time=float(gt.tr), step_duration=game.cfg.tau,
-                   analytical_step_duration=analytical_dt, notebook_first_informative_step=notebook_step,
-                   position_comparison_times='rollout timestamps', by_goal={})
+    effort = np.stack([np.diag(matrix[0].numpy()).astype(float) / 2 for matrix in (game.R, game.S)])
+    reveal = simultaneous_reveal_step(grid, effort[:, 1])
+    summary = dict(analytical_solution='simultaneous', step_duration=game.cfg.tau,
+                   analytical_first_revealing_step=reveal, analytical_first_p2_response_step=reveal+1,
+                   notebook_critical_time=float(gt.tr), notebook_step_duration=analytical_dt,
+                   notebook_first_informative_step=notebook_step, by_goal={})
     for i, theta in enumerate(goals):
         ro = ns['learned_rollouts'][theta]
         learned = {f: getattr(ro, f).detach().cpu().numpy() for f in ('x_traj', 'u_traj', 'v_traj', 'belief_traj')}
         complete = complete_information_path(game, gains, theta)
+        reference = simultaneous_path(grid, game.default_initial_state().numpy(), theta, effort)
+        for field, lower, upper in (('u_traj', game.cfg.u_min, game.cfg.u_max),
+                                    ('v_traj', game.cfg.v_min, game.cfg.v_max)):
+            if np.any((reference[field] < lower) | (reference[field] > upper)):
+                raise ValueError('The analytical solution exceeds the control bounds')
         # Cell 27 of the notebook plots these two state arrays directly.
         for j in (1, 2):
             arrays[f'type{theta}_notebook_x{j}'] = getattr(gt, f'x{j}_paths')[theta].numpy()
@@ -89,11 +98,10 @@ def run(root, out, threads):
         targets = (p[:-1] @ np.array(goals))[:, None] * game.target_z.numpy()
         expected_v = np.einsum('kij,kj->ki', gains[1], targets - learned['x_traj'][:-1, game.dx1:])
         np.testing.assert_allclose(learned['v_traj'], expected_v, atol=2e-6, rtol=0)
-        for label, path in [('', learned), ('complete_', complete)]:
+        for label, path in [('', learned), ('complete_', complete), ('analytical_', reference)]:
             for field, value in path.items():
                 arrays[f'type{theta}_{label}{field}'] = value
-        analytical = np.column_stack((gt.x1_paths[theta].numpy(), gt.x2_paths[theta].numpy()))
-        delta = learned['x_traj'].astype(float) - analytical[shared]
+        delta = learned['x_traj'].astype(float) - reference['x_traj']
         crosses = np.flatnonzero(p[:, i] >= .99)
         summary['by_goal'][str(theta)] = dict(
             learned_first_posterior_99_step=int(crosses[0]) if len(crosses) else None,
@@ -105,7 +113,8 @@ def run(root, out, threads):
     metadata = dict(case='hexner', timing='simultaneous', notebook=notebook.name,
                     notebook_sha256=hashlib.sha256(notebook.read_bytes()).hexdigest(),
                     checkpoint=str(checkpoint.relative_to(root)), checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
-                    horizon=game.cfg.T, decisions=game.cfg.K, analytical_steps=ns['K'],
+                    horizon=game.cfg.T, decisions=game.cfg.K, analytical_steps=game.cfg.K,
+                    notebook_reference_steps=ns['K'], notebook_reference_timing='same-step response',
                     complete_information_decisions=game.cfg.K, prior=prior.tolist(),
                     branch_selection='most probable branch given the true type',
                     completed_cells=[*setup_cells, 14, 22], threads=torch.get_num_threads(),
