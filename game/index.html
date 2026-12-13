@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#122621" />
+    <meta
+      name="description"
+      content="Play as either player against trained navigation policies for games with one-sided information."
+    />
+    <title>Hidden goal · One-sided games</title>
+    <link rel="stylesheet" href="./style.css?v=2" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <a class="brand" href="./"
+          ><i class="brandmark" aria-hidden="true"></i>One-sided games</a
+        >
+        <nav>
+          <a href="./replays.html">Replays</a>
+          <a href="https://arxiv.org/abs/2605.03112"
+            >Paper <span aria-hidden="true">↗</span></a
+          ><a href="https://github.com/ghimiremukesh/1sLQG"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="kicker">MPE2 <span>/</span> SIMPLE ADVERSARY</p>
+          <h1>Hidden goal</h1>
+          <p class="lead">
+            Only the other player knows the target. Watch how it moves and steer
+            toward the same landmark while conserving force.
+          </p>
+        </div>
+        <button type="button" class="secondary" id="settings" disabled>
+          <span aria-hidden="true">↻</span> New round
+        </button>
+      </div>
+      <div class="prior-strip" role="group" aria-label="Choose your player">
+        <span>Play as</span>
+        <div class="prior-choices">
+          <button type="button" data-role="p1" disabled>P1 <small>Know the goal</small></button>
+          <button type="button" data-role="p2" disabled>P2 <small>Infer the goal</small></button>
+        </div>
+      </div>
+      <div
+        class="prior-strip"
+        role="group"
+        aria-label="Start a round with a goal prior"
+      >
+        <span>Goal prior <small>left / right</small></span>
+        <div class="prior-choices">
+          <button type="button" data-prior="0.5" disabled>
+            50 / 50 <small>Symmetric</small>
+          </button>
+          <button type="button" data-prior="0.75" disabled>
+            75 / 25 <small>Left favored</small>
+          </button>
+          <button type="button" data-prior="0.25" disabled>
+            25 / 75 <small>Right favored</small>
+          </button>
+        </div>
+      </div>
+      <div class="layout">
+        <section class="arena-card" aria-labelledby="arena-title">
+          <div class="arena-head">
+            <span id="arena-title"
+              ><i class="live-dot"></i> Navigation arena</span
+            ><span id="step">Loading policy…</span>
+          </div>
+          <canvas
+            id="arena"
+            tabindex="0"
+            aria-label="Navigation arena. Hold arrow keys to steer or drag on the arena. Both landmarks and both players are public. Exact coordinates and velocities are available under Public state."
+          ></canvas>
+          <div class="legend">
+            <span><i class="dot p1"></i> <span id="label-p1">Informed player</span></span
+            ><span><i class="diamond p2"></i> <span id="label-p2">You</span></span
+            ><span><i class="landmark"></i> Candidate goal</span>
+          </div>
+        </section>
+        <aside class="control" aria-labelledby="move-title">
+          <div class="control-head">
+            <p class="kicker" id="role-label">PLAYER 2</p>
+            <h2 id="move-title">Ready to steer</h2>
+          </div>
+          <div id="live-controls">
+            <p class="instruction">
+              Hold the arrow keys to steer. Release to coast. On touchscreens,
+              drag on the arena or the pad.
+            </p>
+            <div class="input-row">
+              <div id="pad" class="pad" aria-hidden="true">
+                <i class="pad-h"></i><i class="pad-v"></i><i id="puck"></i>
+              </div>
+              <div class="sliders">
+                <label for="fx">Force X <output id="vx">0.00</output></label
+                ><input
+                  id="fx"
+                  type="range"
+                  min="-1"
+                  max="1"
+                  step="0.01"
+                  value="0"
+                  aria-label="Horizontal force"
+                /><label for="fy">Force Y <output id="vy">0.00</output></label
+                ><input
+                  id="fy"
+                  type="range"
+                  min="-1"
+                  max="1"
+                  step="0.01"
+                  value="0"
+                  aria-label="Vertical force"
+                /><button type="button" class="text-button" id="coast">
+                  Zero force
+                </button>
+              </div>
+            </div>
+            <div class="clock-controls">
+              <button class="primary" type="button" id="clock" disabled>
+                Start clock
+              </button>
+              <label class="pace"
+                >Speed<select id="speed">
+                  <option value="1">1×</option>
+                  <option value="0.5" selected>½×</option>
+                  <option value="0.25">¼×</option>
+                </select></label
+              >
+            </div>
+            <p class="keys">
+              <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> steer
+              <span>·</span> <kbd>Space</kbd> pause / resume
+            </p>
+          </div>
+          <div id="outcome" hidden>
+            <p id="reveal"></p>
+            <div class="score">
+              <span>Your score</span><strong id="score"></strong>
+            </div>
+            <dl class="compact">
+              <div>
+                <dt>Your goal distance</dt>
+                <dd id="your-dist"></dd>
+              </div>
+              <div>
+                <dt>Opponent distance</dt>
+                <dd id="their-dist"></dd>
+              </div>
+            </dl>
+            <button class="primary" id="again" type="button">
+              Play again <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div class="readouts">
+            <div>
+              <span>Opponent</span><strong id="model-name">—</strong>
+            </div>
+            <div>
+              <span>Prior (left / right)</span><strong id="prior">—</strong>
+            </div>
+            <div>
+              <span>Starting layout</span><strong id="layout-name">—</strong>
+            </div>
+          </div>
+          <details class="belief">
+            <summary>Show public belief</summary>
+            <p id="belief">—</p>
+          </details>
+        </aside>
+      </div>
+      <div class="extras">
+        <details>
+          <summary>How to play</summary>
+          <p>
+            P1 controls the green circle and knows the goal. P2 controls the rust diamond and must infer it. Both players see the positions and
+            velocities and choose their controls simultaneously. After each
+            step, the other player’s arrow shows its last control. Aim
+            by holding one or two arrow keys, or drag with a finger. Your first
+            steering input starts the clock. Releasing the keys or your finger
+            cuts thrust, and your velocity decays. The sliders let you set a
+            steady force. Space pauses and resumes play.
+          </p>
+          <p>
+            Each round lasts 25 decisions at 0.1 seconds of simulator time per
+            decision. Half speed gives you five seconds to steer. At the end we
+            show the target and your score. Higher is better for you. Your score
+            adds the opponent’s squared distance to the goal, subtracts yours, and
+            accounts for both players’ control effort. A strong command costs
+            you even if it gets you closer.
+          </p>
+        </details>
+        <details>
+          <summary>Public state</summary>
+          <dl class="compact state" id="state"></dl>
+        </details>
+        <details>
+          <summary>About the policies</summary>
+          <p>
+            The full-game pair uses all 25 moves. P1 follows a goal-dependent plan. P2 responds to your past controls without observing the goal. Both policies use bounded commands here, so the equilibrium guarantee of the unconstrained model does not apply.</p>
+          <p>Each of the four other opponents uses the informed player from a seed-0 navigation
+            checkpoint. The tree Riccati policy chooses its own signaling
+            probabilities. Its type-independent ablation uses the same action
+            distribution for both goals. The two PPO policies sample continuous
+            commands. All four respond to the current game state in your
+            browser.
+          </p>
+          <a
+            href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/results/navigation.md"
+            >Held-out benchmark results ↗</a
+          >
+        </details>
+      </div>
+      <p role="status" id="status" class="sr"></p>
+      <noscript
+        >This game needs JavaScript to evaluate the policy on your
+        device.</noscript
+      >
+    </main>
+    <dialog id="setup">
+      <form id="setup-form">
+        <div class="dialog-head">
+          <h2>New round</h2>
+          <button type="button" id="close" aria-label="Close settings">
+            ×
+          </button>
+        </div>
+        <label for="opponent">Opponent</label
+        ><select id="opponent">
+          <option value="security">Full-game P1</option><option value="response">Full-game P2</option><option value="riccati">Tree Riccati</option>
+          <option value="nonrevealing">Type-independent Riccati</option>
+          <option value="ppo">Public-belief PPO</option>
+          <option value="recurrent">Recurrent PPO</option></select
+        ><label for="initial">Goal prior (left / right)</label
+        ><select id="initial">
+          <option value="0.25">25 / 75 · Right favored</option>
+          <option value="0.5" selected>50 / 50 · Symmetric</option>
+          <option value="0.75">75 / 25 · Left favored</option>
+        </select>
+        <label for="layout">Starting positions</label>
+        <select id="layout">
+          <option value="p2" selected>P2 starts closer to both goals</option>
+          <option value="split">One player near each goal</option>
+          <option value="p1">P1 starts closer to both goals</option>
+          <option value="random">Unrestricted benchmark draw</option>
+        </select>
+        <p>
+          Each round draws new starting positions and a private goal from the
+          selected prior, independently of the layout.
+        </p>
+        <button class="primary" type="submit">
+          Start round <span aria-hidden="true">→</span>
+        </button>
+      </form>
+    </dialog>
+    <script type="module" src="./game.mjs?v=5"></script>
+  </body>
+</html>

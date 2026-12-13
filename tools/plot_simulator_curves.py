@@ -74,11 +74,16 @@ def collect(folder, output):
 
 
 def plot(root, output):
+    for native in (False, True):
+        draw(root, output, native)
+
+
+def draw(root, output, native):
     output.mkdir(exist_ok=True, parents=True)
     with plt.rc_context(STYLE):
-        fig, axes = plt.subplots(1, 5, figsize=(6.75, 1.96), sharey=True)
+        fig, axes = plt.subplots(1, 5, figsize=(6.75, 1.78), sharey=True)
         fig.subplots_adjust(
-            left=0.084, right=0.985, top=0.805, bottom=0.310, wspace=0.20
+            left=0.084, right=0.985, top=0.805, bottom=0.278, wspace=0.20
         )
         for ax, (name, title), letter in zip(
             axes, TITLES.items(), "abcde", strict=True
@@ -88,8 +93,8 @@ def plot(root, output):
             panel(fig, ax.get_position().x0 - 0.012, 0.905, letter, title)
             end = len(data["rows"]) - 1
             ax.set_yscale("log")
-            ax.set_ylim(2e-13, 4)
-            ax.set_yticks([1, 1e-4, 1e-8, 1e-12])
+            ax.set_ylim(*((7e-5, 2) if native else (2e-13, 2)))
+            ax.set_yticks([1, 1e-2, 1e-4] if native else [1, 1e-4, 1e-8, 1e-12])
             ax.yaxis.set_minor_locator(NullLocator())
             ax.grid(axis="y", lw=0.45, color="#d5d5d5")
             ax.set_axisbelow(True)
@@ -100,36 +105,32 @@ def plot(root, output):
                 + ([1000] if end > 1000 else [])
             )
             ax.set_xticks(np.log1p(ticks), ticks)
-            ax.plot(
-                np.log1p(np.arange(end + 1)),
-                np.maximum([r["exploitability"] for r in data["rows"]], 1e-12),
-                color=INK,
-                lw=1.15,
-                label="LQ game",
-            )
-            ax.plot(
-                [np.log1p(r["iteration"]) for r in data["native"]],
-                np.maximum([r["lower_bound"] for r in data["native"]], 1e-12),
-                color=BLUE,
-                lw=0.85,
-                ls="--",
-                marker="o",
-                ms=3,
-                mfc="white",
-                mew=0.8,
-                label="Simulator lower bound",
-            )
-        axes[0].set_ylabel("Exploitability")
-        fig.text(0.535, 0.132, "Solver iteration", ha="center", size=8)
-        fig.legend(
-            *axes[0].get_legend_handles_labels(),
-            loc="lower center",
-            ncol=2,
-            bbox_to_anchor=(0.53, -0.012),
-            fontsize=8,
-        )
-        fig.savefig(output / "simulator_curves.pdf", metadata={"CreationDate": None})
-        fig.savefig(output / "simulator_curves.png", dpi=200)
+            if native:
+                ax.plot(
+                    [np.log1p(r["iteration"]) for r in data["native"]],
+                    np.maximum([r["lower_bound"] for r in data["native"]], 1e-12),
+                    color=BLUE,
+                    lw=0.85,
+                    ls="--",
+                    marker="o",
+                    ms=3,
+                    mfc="white",
+                    mew=0.8,
+                    label="Simulator lower bound",
+                )
+            else:
+                ax.plot(
+                    np.log1p(np.arange(end + 1)),
+                    np.maximum([r["exploitability"] for r in data["rows"]], 1e-12),
+                    color=INK,
+                    lw=1.15,
+                    label="LQ game",
+                )
+        axes[0].set_ylabel("Mean gain found" if native else "Exploitability")
+        fig.text(0.535, 0.038, "Solver iteration", ha="center", size=8)
+        stem = "simulator_deviations" if native else "simulator_curves"
+        fig.savefig(output / (stem + ".pdf"), metadata={"CreationDate": None})
+        fig.savefig(output / (stem + ".png"), dpi=200)
         plt.close(fig)
 
 

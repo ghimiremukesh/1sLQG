@@ -52,3 +52,17 @@ To refit, replace the directory with a new path and omit `--load`. The shipped H
 [The dual mixture solver](../oslqg_bench/lq/atomic.py) accepts one typewise guarantee vector per candidate action. It solves a linear program at the observed history and returns at most I positive probabilities, their action indices and child duals. Its optimality concerns the supplied menu. An independent argument is needed to cover the continuous action space.
 
 The [four-move example](../experiments/two_atom.py) in Appendix F.8 uses a history-dependent distribution at move 1. P2 attains −1/2. Any deterministic policy guarantees at most −211/400. The independent bound permits all real actions. The example has strict complete-information saddles, but a pooled continuation violates strict edge concavity. The [earlier dual tree](p2-tree.md) restricts each node's mixing probabilities to be constant across P1 histories.
+
+## Landing with private terminal weights
+
+The frozen [landing model](../oslqg_bench/lq/landing_context.py) returns types, joint masses, plans, a P2 history policy and its estimated security. Given a type i, sample its plan with probability mass / prior[i]. P2 has no access to this draw. The code uses separability between the two players' terminal costs. It fits two opening posteriors at the uniform prior across 128 states and evaluates both common prefixes by precomputed generalized eigenvectors. P2 selects the largest predicted security among fixed gains. The gains are fitted at the priors in [the experiment](../experiments/landing_context.py), keeping the best accepted iterate and shrinking it by a factor 0.999999 for numerical conditioning. The six nominal fits at priors 0.05 through 0.10 reached the Newton iteration limit. Independent full-sequence responses evaluate the returned pair even when the optimizer stops early.
+
+The initial test seed was used in development. We use 2026121303 for the fresh 64-context evaluations of each landing game. Nominal landing perturbs each position coordinate by up to 0.1, the approach by 0.05, and velocities by one tenth of those amounts. Estimates for the affine strategy across inputs have larger gaps than the separate piecewise solution at one nominal input.
+
+~~~bash
+for game in landing flight-landing; do
+  python -m experiments.landing_context "$game" results/simultaneous/amortized --load
+done
+~~~
+
+Use an empty destination and omit `--load` to refit. See also the [two-role navigation preview](../game/README.md).
