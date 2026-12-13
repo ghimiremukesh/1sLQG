@@ -141,3 +141,36 @@ python -m oslqg_bench replay runs/simultaneous/paper/manipulation/seed-0/test/ri
 - **Physical outcomes.** The report includes per-type distances, pole-angle RMS and force effort, flight separation, pot pose errors, grasp retention and early-termination frequencies. Use the raw episode JSON to inspect individual opponents and failures. Compare convergence, terminal tracking and effort alongside game cost.
 
 Each `seed-N/policies/` directory contains the seven P1 checkpoints. `validation/`, `test/` and `fixed/` contain one JSON file per evaluated configuration. The raw per-decision timings and paired scenario identifiers are retained so alternative summaries can be computed without rerunning the simulators.
+
+## 5. Simultaneous exploitability in the LQ games
+
+Run from the experiment checkout with the locked CPU environment. The audit uses the saved Hexner logits, NumPy, PyTorch, SymPy and Matplotlib. It requires no native simulators. Keep Python assertions enabled.
+
+```bash
+python experiments/p2_security.py
+python experiments/exploitability.py --output runs/exploitability
+python -m pytest -q tests/test_security.py
+```
+
+The first command checks the security strategies with rational arithmetic. The second writes `audit.json`, `exploitability.pdf` and a PNG preview. The PDF supplies the three-panel appendix figure. The JSON records the checkpoint hash, reveal-step sweep, posterior variance contributions and every coupled-game iterate. The [reference data](results/simultaneous/exploitability/audit.json) are separate from simulator scores.
+
+For a fixed simultaneous pair, write J for its payoff, B for the best P2 response against P1 and L for the best P1 response against P2. Report P1's gain J − L, P2's gain B − J and the sum B − L. The upper certificate minus L is a separate bound. The five-opponent pool does not compute exploitability.
+
+- **Hexner.** Re-evaluate the ten-step checkpoint logits in float64 over all 1,024 paths with an action separation threshold of 0.001. P1 tracks the branch posterior mean. The maximizing response tracks the mean before the current moves. The reference security policy instead maps P1's previous implied target to P2's current one, so it is defined even after deviations. The reveal-step sweep uses analytical policies, with step 10 denoting no revelation. The learned-policy gap is recorded separately. The audit checks direct trajectory payoffs against an orthogonal-increment calculation.
+- **Coupled scalar game.** The NumPy tree routines match the manuscript companion. Use initialization 20261207, logit radius 3 and 100 projected updates. For each tree, optimize one continuous P2 control per internal node before observing P1's current branch. Enumerate the 64 nonroot encoder cases and bound each infeasible quadratic maximizer using its distance to the switching thresholds. The best feasible payoff must agree with the largest case bound to within 1e-10 on every iterate. Compare the zero policy with the analytical P2 policy that uses the observed opening control. This is one deterministic convergence trace. No policy is selected using simulator test data.
+
+## 6. Reproducing the manuscript figures
+
+Use the paper archives for the figures. The simulator overview uses the original three simulator images in `tools/figure_assets` and the eight-step navigation paths from the same illustration. It does not read the smoke runs. The solver diagram is typeset directly in the manuscript.
+
+```sh
+mkdir -p runs/figures
+python tools/plot_hexner.py results/simultaneous/hexner/raw_arrays.npz runs/figures/hexner_discrete.pdf
+python tools/plot_simulators.py runs/figures/simulator_benchmarks.pdf
+python tools/plot_homing.py results/simultaneous/disturbed-homing/raw_arrays.npz runs/figures/homing_feedback.pdf
+git show 81321260bd17b00f211f564770fb8afa8073469a:docs/results/navigation.json > runs/figures/navigation.json
+python tools/plot_navigation_results.py --data runs/figures/navigation.json --output runs/figures/navigation_results.pdf
+python experiments/exploitability.py --output runs/figures
+```
+
+For new figures, use `tools/paper_style.py` to keep type sizes, panel headings, axes and colors consistent at the final printed width. Use blue for P1 and red for P2 when identifying players. Include a distinct marker, line pattern or direct label alongside color. Export vector PDFs with embedded fonts. The plots prefer Arial and fall back to Liberation Sans or DejaVu Sans.

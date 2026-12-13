@@ -3,25 +3,25 @@ import argparse
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 import numpy as np
 from hexner_reference import simultaneous_path
+from matplotlib.lines import Line2D
+from paper_style import BLUE, INK, RED, STYLE, panel
 
-
-COLORS = ('#166a79', '#a54825')
-INK = '#29353b'
+COLORS = (BLUE, RED)
 STYLES = {
-    'complete_': dict(linestyle=(0, (1, 2)), linewidth=1.7),
-    '': dict(linestyle='-', linewidth=1.45),
-    'analytical': dict(linestyle='none', marker='o', markersize=3.2,
-                       markerfacecolor='none', markeredgewidth=.65),
+    'complete_': {'linestyle': (0, (1, 2)), 'linewidth': 1.15},
+    '': {'linestyle': '-', 'linewidth': 1.05},
+    'analytical': {'linestyle': 'none', 'marker': 'o', 'markersize': 3.2,
+                       'markerfacecolor': 'none', 'markeredgewidth': .65},
 }
 
 
 def plot(archive, output):
-    style = {**plt.rcParamsDefault, 'font.size': 8, 'pdf.fonttype': 42}
+    style = {**plt.rcParamsDefault, **STYLE}
     with np.load(archive) as data, plt.rc_context(style):
         fig, axes = plt.subplots(1, 3, figsize=(7.05, 2.02), gridspec_kw={'width_ratios': [1.15, 1.15, 1]})
         fig.subplots_adjust(left=.073, right=.98, top=.85, bottom=.34, wspace=.50)
@@ -46,8 +46,10 @@ def plot(archive, output):
                     xy = np.vstack((xy.reshape(-1, 2), states[-1, :2]))
                     ax.plot(*xy.T, color=color, markevery=10, **style)
             ax.plot(0, theta, '*', color=INK, markersize=7)
-            ax.set(xlim=(-1.08, 1.08), xticks=[-1, 0, 1], xlabel='Horizontal position',
-                   title=rf'Target $(0,{theta:+.0f})$')
+            for x, name, ink in [(-.93, 'P1', BLUE), (.93, 'P2', RED)]:
+                ax.text(x, .26 * theta, name, fontsize=7, color=ink, weight='bold', ha='center', va='center')
+            ax.set(xlim=(-1.08, 1.08), xticks=[-1, 0, 1], xlabel='Horizontal position')
+            panel(fig, .005 if ax is axes[0] else .345, .93, 'a' if ax is axes[0] else 'b', f'Target (0, {theta:+.0f})'.replace('-', '−'))
             ax.set(ylim=(-1.12, .12) if theta < 0 else (-.12, 1.12), yticks=[0, theta / 2, theta])
             ax.set_aspect('equal')
             belief = data[prefix + 'belief_traj'][:, 1]
@@ -58,13 +60,14 @@ def plot(archive, output):
                              ha='right', va='top' if upper else 'bottom', fontsize=7, color=INK)
         axes[0].set_ylabel('Vertical position')
         axes[2].set(xlim=(-.02, 1.02), ylim=(-.07, 1.07), xticks=[0, .6, 1], yticks=[0, .5, 1],
-                    xlabel='Time (s)', ylabel=r'$P(\theta=+1)$', title="P2's belief")
+                    xlabel='Time (s)', ylabel=r'$P(\theta=+1)$', )
+        panel(fig, .682, .93, "c", "P2’s belief")
         for ax in axes:
             ax.spines[['right', 'top']].set_visible(False)
             ax.tick_params(length=2.5, labelsize=7)
             ax.xaxis.labelpad = 2
             ax.yaxis.labelpad = 2
-        handles = [Line2D([], [], color=c, lw=2.3, label=f'P{j}') for j, c in enumerate(COLORS, 1)]
+        handles = [Line2D([], [], color=c, lw=1.8, label=f'P{j}') for j, c in enumerate(COLORS, 1)]
         for key, label in [('', 'Learned'), ('analytical', 'Analytical solution'),
                            ('complete_', 'Complete information')]:
             handles.append(Line2D([], [], color=INK, label=label, **STYLES[key]))
