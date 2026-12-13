@@ -13,6 +13,9 @@ dependencies = [
   "scipy==1.14.1",
 ]
 
+[project.optional-dependencies]
+control = ["casadi==3.7.2"]
+
 [dependency-groups]
 dev = ["pytest>=8,<10"]
 
