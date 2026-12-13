@@ -69,6 +69,24 @@ def _kernel():
         f64,
     ]
     lib.solve_tree.restype = ct.c_int
+    lib.simultaneous.argtypes = [
+        ct.c_int,
+        ct.c_int,
+        i32,
+        i32,
+        f64,
+        ct.c_int,
+        f64,
+        f64,
+        ct.c_double,
+        ct.c_double,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+    ]
+    lib.simultaneous.restype = ct.c_int
     return lib
 
 

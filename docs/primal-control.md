@@ -178,3 +178,55 @@ mass, physical limits and agreement with the calculated cost.
 The nonlinear solve may fail outside a regular region. Failures are
 raised and must be accounted for. These one-state comparisons measure
 feasible responses. They do not measure NashConv or generalization.
+
+## Amortized CartPole evaluation
+
+Run `bash scripts/cartpole_control.sh runs/cartpole-reproduction 6` in the
+activated project environment. The output folder must be new. The second
+argument is the number of parallel workers. We used Python 3.12, NumPy
+1.26.4, SciPy 1.14.1, Torch 2.9.1, CasADi 3.7.2, safe-control-gym 2.0.0
+and pybullet-arm64 3.2.8. The [results](../results/simultaneous/cartpole-control)
+contain all 20 training traces, both attack scores for every policy and
+case, and the paired summaries. The script also saves policy checkpoints,
+states, disturbances and branch masses for replay.
+
+For each model and seed we train one network for 5,000 updates with two
+fresh examples per update. The two 64-unit hidden layers use SiLU. We pass
+the state divided by 0.05, the prior and all 16 pairwise products of the
+scaled state entries to the network. Dynamics and costs use the original
+physical units. Each output head indexes a time, history, type and label.
+The prefix initialization is shared across models. Training samples use
+the same distribution as the earlier ordered-effort experiment. Here we
+retain the physical scale in the inner solve, since scaling the state to
+unit norm changes constrained and nonlinear problems. Validation uses a
+separate fixed set of 16 starts. We evaluate the final iterate regardless
+of its validation rank.
+
+The three protocols share 64 state and prior draws. The first uses
+the standard reset range and a separation threshold of 0.001. The second
+triples each state component with no retraining. The third uses the
+standard starts and reduces only the threshold to 0.00001. These two
+sensitivity checks are exploratory. Each protocol evaluates four models,
+five network seeds per model and two fixed disclosure baselines per model.
+Seed −1 denotes an untrained baseline. The pooling baseline uses one path.
+Immediate disclosure uses one path per type with different initial labels.
+The same physical solve and execution limits apply to all policies.
+
+Each of two searches is allowed 40 evaluations per input. A search can
+terminate early, fail its line search or exhaust its budget. We retain the
+higher feasible cost in all cases. The native evaluator conditions each
+continuation on the actual state and solves through move 50. For a linear
+homogeneous model the evaluator first checks feasibility of the entire
+unconstrained continuation, using a bounded solve if any component could
+bind. Tests compare actions, states, gradients and stopping times with
+the independent Python implementation. Verification restores each policy,
+recomputes the stronger attack and checks every reached transition and
+the aggregate cost in headless PyBullet. The comparison is between feasible
+attacks, without a claim of global best response.
+
+The training CSV reports cumulative training time excluding setup and
+validation. Its memory column is peak process RSS in bytes. Evaluation
+times include both response searches and depend on parallel load. Peak
+evaluation RSS includes preceding jobs on the same worker. Pairing is by
+training seed and state–prior pair. Bootstrap intervals use 10,000 independent
+resamples of the two factors, retaining the original method pairing.

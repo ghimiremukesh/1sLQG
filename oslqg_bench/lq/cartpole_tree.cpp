@@ -241,3 +241,157 @@ extern "C" int solve_tree(int count,const int* parent,const double* masses,
         return 9;
     } catch(...) {return 10;}
 }
+
+// The response has exactly one v per parent. Reuse the physical solver for
+// conditional continuations, retaining only the current P1 action and gain.
+namespace {
+struct Realized {
+    std::vector<int> children;
+    double mass[2]{}, jac[6][4]{}, du[4]{}, adjoint[4]{};
+    bool reached=false, stopped=false;
+};
+}
+
+extern "C" int simultaneous(int count,int parents,const int* parent,const int* label,
+        const double* m,int native,const double* linear,const double* cost,double bound,
+        double delta,const double* v,double* state,double* action,double* gradient,
+        double* stats) {
+    try {
+        if(count<=1 || parents<=0 || parents>=count) return 10;
+        std::vector<Realized> tree(count);
+        for(int i=count-1;i>0;--i) {
+            int h=parent[i];
+            if(h<0 || h>=i || h>=parents || label[i]<0 || label[i]>1) return 10;
+            tree[h].children.push_back(i);
+            for(int j=0;j<2;++j) {
+                if(i>=parents) tree[i].mass[j]=m[2*i+j];
+                tree[h].mass[j]+=tree[i].mass[j];
+            }
+        }
+        for(int h=0;h<parents;++h) {
+            auto& c=tree[h].children;
+            if(c.empty() || c.size()>2) return 10;
+            if(c.size()==2) {
+                if(label[c[0]]==label[c[1]]) return 10;
+                if(label[c[0]]==1) std::swap(c[0],c[1]);
+            }
+        }
+        std::vector<int> ids(count),local(count);
+        std::vector<double> weights(2*count),data(10*count),gains(8*count),
+                            prices(2*count),unbounded(8*count),nominal(4*count);
+        double info[4]{};
+        if(!native) {
+            // Homogeneous linear games have no intercept. Check feasibility
+            // of every future command before using the unconstrained gain.
+            int code=solve_tree(count,parent,m,0,linear,cost,INFINITY,1e-12,45,
+                                data.data(),unbounded.data(),prices.data(),info);
+            if(code) return code;
+        }
+        const double limit=std::min(1.,bound);
+        tree[0].reached=true;
+        for(int h=0;h<parents;++h) {
+            auto& node=tree[h];
+            if(!node.reached || node.stopped) continue;
+            const auto* x=state+4*h;
+            const auto& c=node.children;
+            int size=1;
+            ids[0]=h;
+            local[0]=-1;
+            for(int j=0;j<size;++j) {
+                for(int k:tree[ids[j]].children) {
+                    if(size>=count) return 10;
+                    local[size]=j;
+                    ids[size++]=k;
+                }
+            }
+            bool free=!native;
+            if(free) {
+                std::copy_n(x,4,nominal.data());
+                for(int l=1;l<size;++l) {
+                    const int i=ids[l];
+                    const auto* K=unbounded.data()+8*i;
+                    const auto* z=nominal.data()+4*local[l];
+                    double w[6]={z[0],z[1],z[2],z[3],0,0};
+                    for(int j=0;j<4;++j) {
+                        w[4]+=K[j]*z[j];
+                        w[5]+=K[j+4]*z[j];
+                    }
+                    if(std::max(std::abs(w[4]),std::abs(w[5]))>=bound-1e-10) {
+                        free=false;
+                        break;
+                    }
+                    if(local[l]==0) {
+                        data[10*l+4]=w[4];
+                        std::copy_n(K,4,gains.data()+8*l);
+                    }
+                    if(std::isinf(bound) && l==static_cast<int>(c.size())) break;
+                    for(int j=0;j<4;++j) {
+                        double val=0;
+                        for(int k=0;k<6;++k) val+=linear[6*j+k]*w[k];
+                        nominal[4*l+j]=val;
+                    }
+                }
+            }
+            if(!free) {
+                std::fill_n(data.data(),10*size,0.);
+                std::copy_n(x,4,data.data());
+                double reach=node.mass[0]+node.mass[1];
+                if(!(reach>0)) return 1;
+                for(int j=0;j<size;++j)
+                    for(int k=0;k<2;++k)
+                        weights[2*j+k]=tree[ids[j]].mass[k]/reach;
+                int code=solve_tree(size,local.data(),weights.data(),native,linear,cost,
+                                    bound,1e-12,45,data.data(),gains.data(),prices.data(),info);
+                if(code) { stats[3]=h; return code; }
+            }
+            for(int l=1;l<=static_cast<int>(c.size());++l) {
+                int i=ids[l];
+                auto& e=tree[i];
+                double u=data[10*l+4];
+                if(std::abs(u)<limit) std::copy_n(gains.data()+8*l,4,e.du);
+                u=std::clamp(u,-limit,limit);
+                if(l==2 && std::abs(u-action[c[0]])<=delta) {
+                    u+=(u+3*delta<=limit ? 3*delta:-3*delta);
+                    stats[1]+=e.mass[0]+e.mass[1];
+                }
+                if(!(std::abs(u)<=limit)) return 7;
+                action[i]=u;
+                e.reached=true;
+                double w[6]={x[0],x[1],x[2],x[3],u,v[h]};
+                double zero[4]{},H[36]{};
+                const double* in[]={w,zero};
+                auto* next=state+4*i;
+                double* out[]={next,e.jac[0],H};
+                transition(in,out,nullptr,nullptr,0);
+                e.stopped=std::abs(next[0])>2.4 || std::abs(next[2])>1.5707963267948966;
+                double reach=e.mass[0]+e.mass[1];
+                double R=e.mass[0]*cost[4]+e.mass[1]*cost[5];
+                stats[0]+=.5*(R*u*u-reach*cost[6]*v[h]*v[h]);
+                if(e.stopped || i>=parents) {
+                    if(e.stopped && i<parents) stats[2]+=reach;
+                    for(int j=0;j<4;++j) {
+                        e.adjoint[j]=reach*cost[j]*next[j];
+                        stats[0]+=.5*next[j]*e.adjoint[j];
+                    }
+                }
+            }
+        }
+        for(int i=count-1;i>0;--i) {
+            const auto& e=tree[i];
+            if(!e.reached) continue;
+            int h=parent[i];
+            double du=action[i]*(e.mass[0]*cost[4]+e.mass[1]*cost[5]);
+            gradient[h]-=(e.mass[0]+e.mass[1])*cost[6]*v[h];
+            for(int j=0;j<4;++j) {
+                du+=e.jac[4][j]*e.adjoint[j];
+                gradient[h]+=e.jac[5][j]*e.adjoint[j];
+            }
+            for(int j=0;j<4;++j) {
+                tree[h].adjoint[j]+=du*e.du[j];
+                for(int k=0;k<4;++k)
+                    tree[h].adjoint[j]+=e.jac[j][k]*e.adjoint[k];
+            }
+        }
+        return 0;
+    } catch(...) {return 10;}
+}
