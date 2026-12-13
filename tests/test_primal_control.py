@@ -153,3 +153,75 @@ def test_separate_even_at_saturation():
         assert abs(actions[1][0] - actions[0][0]) == pytest.approx(0.003)
     with pytest.raises(ValueError, match="room"):
         solver.opening_actions(sol, delta=0.1)
+
+
+def test_feedback_after_deviations_matches_riccati_at_every_branch():
+    from oslqg_bench.lq.primal_control import FrozenSignals
+
+    solver, x, M = example("flight-bullet")
+    law = FrozenSignals(solver, M, delta=1e-8)
+    M[:] = 0
+    g = PlanningGame(solver.task, solver.depth, "cpu").double()
+    g.dtype = torch.float64
+    for key in ("A", "B1", "B2", "Q", "q", "c", "R", "S"):
+        getattr(g, key).copy_(torch.tensor(getattr(solver.task, key)))
+    m = torch.tensor(law.mass)
+    tr = evaluate(g, torch.tensor(x), m.sum(0), torch.tensor(solver.paths), m)
+    # Perturb the state independently of the nominal trajectory at each visit.
+    rng = np.random.default_rng(12)
+    for t in (0, 1, solver.depth // 3, solver.depth - 1):
+        for parent in tr.prefixes[t].tolist():
+            y = rng.normal(scale=0.2, size=len(x))
+            h = tuple(parent)
+            decision = law.decide(y, h)
+            layer = law.layers[h]
+            assert layer.depth + layer.elapsed == solver.depth and layer.elapsed == t
+            U, b, *_ = tr.feedback[t]
+            for a, u in decision.actions.items():
+                j = tr.prefixes[t + 1].tolist().index([*parent, a])
+                np.testing.assert_allclose(
+                    U[j].numpy() @ y + b[j].numpy(), u, atol=1e-10, rtol=0
+                )
+                np.testing.assert_allclose(
+                    decision.jacobians[a], U[j].numpy(), atol=1e-10, rtol=0
+                )
+                for i in (0, 1):
+                    expected = (
+                        law.mass[solver.groups[(*h, a)], i].sum()
+                        / law.mass[solver.groups[h], i].sum()
+                    )
+                    assert decision.probabilities(i)[a] == pytest.approx(expected)
+    with pytest.raises(ValueError):
+        law.decide(x, solver.paths[0])
+
+
+def test_nonlinear_action_after_simultaneous_deviation():
+    from oslqg_bench.cartpole import advance
+    from oslqg_bench.lq.primal_control import FrozenSignals
+
+    solver, x, M = example(bound=1.0, nonlinear=True)
+    law = FrozenSignals(solver, M)
+    opening = law.decide(x, ())
+    assert opening.shifted == (1,)
+    u = opening.actions[1][0]
+
+    def at(v):
+        y = np.array(advance(x, u, v))
+        return law.decide(y, (1,)), y
+
+    before, _ = at(0.1)
+    after, _ = at(-0.1)
+    assert abs(before.actions[1][0] - after.actions[1][0]) > 1e-5
+    np.testing.assert_allclose(before.joint[1], after.joint[1])
+    np.testing.assert_allclose(
+        at(0.1)[0].actions[1], before.actions[1], atol=1e-12, rtol=0
+    )
+    eps = 1e-5
+    plus, Yp = at(-0.1 + eps)
+    minus, Ym = at(-0.1 - eps)
+    np.testing.assert_allclose(
+        (plus.actions[1] - minus.actions[1]) / (2 * eps),
+        after.jacobians[1] @ ((Yp - Ym) / (2 * eps)),
+        rtol=1e-6,
+        atol=1e-8,
+    )

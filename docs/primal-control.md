@@ -57,3 +57,47 @@ of cost, so the unconstrained quadratic encoding allowance does not
 automatically carry over. This step acts only on the solved root.
 The next state must be computed using the actual controls. Evaluation of
 the resulting strategy under simultaneous deviations is a separate task.
+
+## Feedback under deviations
+
+`FrozenSignals.decide(state, history)` takes the actual pre-move state and
+only completed public labels. It conditions the original path law on
+this prefix and resolves the physical controls for all remaining moves
+through the original terminal time. The policy never refits signal
+probabilities. Its cache holds symbolic equations only. A deviation
+changes subsequent states and physical controls without giving P1
+access to P2's current command. A type that cannot reach the given
+history has no conditional probability defined by this law.
+
+For a fixed start and deterministic dynamics, one P2 decision variable
+per completed history suffices to parametrize an arbitrary deterministic
+response to the encoded tree. Earlier P2 commands and all earlier
+states are then determined on each history. P2 can infer the history
+from past actions by applying the same encoder. Siblings must share
+a single P2 command. This response problem has different information
+than the inner solve used to train P1.
+
+On a region with constant activity, encoding choices and stopping times,
+write $D_e$ for the Jacobian of the frozen P1 command with respect to
+the pre-move state. Along an edge, let $A,B,C$ be the Jacobians of the
+plant with respect to state, P1 and P2. Weight stage and terminal
+derivatives by the unconditional joint masses at that edge. The next
+adjoint $a_e$ is the terminal gradient at a leaf. At each parent h,
+$$
+a_h=\sum_{e\text{ child of } h}\left[D_e^\top r_{u,e}+
+(A+B D_e)^\top a_e\right],\qquad
+\nabla_{v_h} J=\sum_{e\text{ child of } h}\left[r_{v,e}+C^\top a_e\right].
+$$
+The formula uses state-independent running costs. At activity, label
+or termination switches, a finite difference crossing that boundary
+need not agree with this smooth derivative. A local maximization of
+this objective supplies only a feasible response.
+
+The independent response search in `primal_deviation.py` uses a fixed
+evaluation budget, a feasible starting command for every completed
+history, and box-constrained L-BFGS-B. It retains the best actual score
+even if the search exhausts its budget. The boolean solver termination
+flag describes the numerical optimizer only. No optimal response to
+the nonlinear model is assumed. Inner failures are propagated to the
+caller. Run `python -m pytest -q tests/test_primal_deviation.py` to check
+the adjoint and the LQ reference response.

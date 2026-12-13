@@ -44,19 +44,30 @@ class PrimalControl:
     """
 
     def __init__(self, task, paths, *, nonlinear=False, bound=1.0):
+        self._build(task, paths, nonlinear, bound, 0)
+
+    def _build(self, task, paths, nonlinear, bound, elapsed):
         import casadi as ca
 
+        self.elapsed = elapsed
         self.task = task
         self.nonlinear = nonlinear
         self.paths = tuple(map(tuple, paths))
         if not self.paths or len(set(self.paths)) != len(self.paths):
             raise ValueError("Supply distinct public paths")
         k = len(self.paths[0])
-        if k != task.steps or any(
-            len(path) != k or any(a not in (0, 1) for a in path) for path in self.paths
+        if (
+            k < 1
+            or k + elapsed != task.steps
+            or any(
+                len(path) != k or any(a not in (0, 1) for a in path)
+                for path in self.paths
+            )
         ):
             raise ValueError("Inconsistent tree depth")
-        if nonlinear and (task.name != "cartpole" or k != 50 or task.dt != 0.04):
+        if nonlinear and (
+            task.name != "cartpole" or task.steps != 50 or task.dt != 0.04
+        ):
             raise ValueError("No verified nonlinear transition for this task")
         if not np.isfinite(bound) or bound <= 0:
             raise ValueError("Expected a positive command limit")
@@ -140,6 +151,20 @@ class PrimalControl:
                 ca.gradient(cost + constraints, x0),
             ],
         )
+
+    def continuation(self, history):
+        """Condition on a completed public prefix. Keep the original terminal time."""
+        history = tuple(history)
+        if history not in self.children:
+            raise ValueError("Unknown or terminal history")
+        if not history:
+            return self
+        child = object.__new__(type(self))
+        paths = [self.paths[j][len(history) :] for j in self.groups[history]]
+        child._build(
+            self.task, paths, self.nonlinear, self.bound, self.elapsed + len(history)
+        )
+        return child
 
     def _check_saddles(self, H, active):
         """Eliminate each subtree after restricting binding controls.
@@ -347,3 +372,64 @@ def differentiable_solve(solver, x, mass):
             ).view_as(dm)
 
     return Layer.apply(x, mass)
+
+
+@dataclass(frozen=True)
+class Decision:
+    actions: dict
+    joint: dict
+    jacobians: dict
+    shifted: tuple
+
+    def probabilities(self, kind):
+        if kind not in (0, 1):
+            raise ValueError("Invalid type")
+        prior = sum(q[kind] for q in self.joint.values())
+        if prior <= 0:
+            raise ValueError("Type cannot reach this history")
+        return {label: q[kind] / prior for label, q in self.joint.items()}
+
+
+class FrozenSignals:
+    """P1 feedback for a fixed root law, conditioned on completed labels.
+
+    No nominal state or internal P2 control is passed to the next decision.
+    Every continuation solves to the original terminal time. Cache only
+    symbolic equations. No warm starts are shared between deviations.
+    """
+
+    def __init__(self, root, mass, delta=1e-3):
+        weights = np.array(mass, dtype=float, copy=True)
+        if (
+            root.elapsed != 0
+            or weights.shape != (len(root.paths), 2)
+            or (weights < 0).any()
+            or not np.isclose(weights.sum(), 1.0, atol=1e-12, rtol=0)
+            or (weights.sum(1) <= 0).any()
+            or not 0 < 3 * delta <= root.bound
+        ):
+            raise ValueError("Invalid root law or encoder")
+        weights.setflags(write=False)
+        self.mass = weights
+        self.root = root
+        self.delta = delta
+        self.layers = {(): root}
+
+    def decide(self, state, history):
+        h = tuple(history)
+        if h not in self.layers:
+            self.layers[h] = self.root.continuation(h)
+        solver = self.layers[h]
+        m = self.mass[self.root.groups[h]]
+        m = m / m.sum()
+        result = solver.solve(state, m)
+        actions = solver.opening_actions(result, self.delta)
+        joint = {a: m[solver.groups[(a,)]].sum(0) for a in actions}
+        jac = {a: result.state_derivative[solver.u[(a,)]] for a in actions}
+        shifted = tuple(
+            a
+            for a, u in actions.items()
+            if np.linalg.norm(u - result.variables[solver.u[(a,)]]) > self.delta
+        )
+        # Valid only in the interior of a region with fixed encoding flags.
+        return Decision(actions, joint, jac, shifted)
