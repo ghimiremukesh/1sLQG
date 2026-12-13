@@ -4,6 +4,8 @@ Run Hexner once to check numerical accuracy. The [three-dimensional drone landin
 
 See the [full-horizon LQ diagnostics](docs/lq-diagnostics.md) for the separate analytical checks, gradient tests and two information patterns.
 
+See [P2 from observed controls](docs/p2-history.md) to fit a causal affine strategy, replay it after deviations and compute both players' best-response values for the simultaneous LQ game.
+
 ## Hardware assignment
 
 | Job | Machine | Scheduling |
