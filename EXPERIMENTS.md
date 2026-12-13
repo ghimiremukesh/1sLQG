@@ -2,6 +2,8 @@
 
 Run Hexner once to check numerical accuracy. The primary suite consists of four headless CPU tasks. Use coupled PyBullet flight in the four-family score. Run the landing payoff comparison separately. The optional Isaac adapter is outside this protocol. The source, cost coefficients, observations, native dependencies and single-policy commands are in the [benchmark guide](docs/benchmarks.md).
 
+See the [full-horizon LQ diagnostics](docs/lq-diagnostics.md) for the separate analytical checks, gradient tests and two information patterns.
+
 ## Hardware assignment
 
 | Job | Machine | Scheduling |
