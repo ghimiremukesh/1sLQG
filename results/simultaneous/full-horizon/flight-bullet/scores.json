@@ -1,0 +1,166 @@
+{
+  "task": "flight-bullet",
+  "start": 1200000,
+  "count": 100,
+  "opponents": {
+    "passive": "passive",
+    "myopic": "myopic",
+    "random": "random",
+    "ppo-1729": "06ed8b07147dac519def4263c922ac5d0a0dbcde75307dcdc6f5e826e8efda82",
+    "recurrent-1729": "f7e762c1e52ff06af6a5f7995b4363db91f4661e863ccdfc88ace6d55bcd8a6c"
+  },
+  "summary": {
+    "worst": {
+      "immediate": -0.180206065610435,
+      "learned": -0.03852990034217811,
+      "change": {
+        "mean": 0.1416761652682569,
+        "training_seeds": 5,
+        "ci95": [
+          0.14147022355877933,
+          0.14195529328137044
+        ]
+      }
+    },
+    "uniform": {
+      "immediate": -0.6377018081913539,
+      "learned": -0.5715483609096129,
+      "change": {
+        "mean": 0.066153447281741,
+        "training_seeds": 5,
+        "ci95": [
+          0.0661123401314114,
+          0.0662025124656557
+        ]
+      }
+    }
+  },
+  "runs": [
+    {
+      "ppo_early": 48,
+      "ppo_p2_only": 48,
+      "mode": "immediate",
+      "seed": 0,
+      "by_opponent": {
+        "passive": -0.724595980153048,
+        "myopic": -0.19819499415235936,
+        "random": -1.7956853782828701,
+        "ppo-1729": -0.2898266227580574,
+        "recurrent-1729": -0.180206065610435
+      },
+      "worst": -0.180206065610435,
+      "uniform": -0.6377018081913539,
+      "early": 58,
+      "paired": {
+        "win_fraction": 0.0,
+        "tie_fraction": 1.0,
+        "cost_difference": 0.0
+      }
+    },
+    {
+      "ppo_early": 73,
+      "ppo_p2_only": 73,
+      "mode": "learned",
+      "seed": 0,
+      "by_opponent": {
+        "passive": -0.6874711074524267,
+        "myopic": -0.2206116048578748,
+        "random": -1.7327104326733485,
+        "ppo-1729": -0.03849212296754918,
+        "recurrent-1729": -0.17840646587156306
+      },
+      "worst": -0.03849212296754918,
+      "uniform": -0.5715383467645524,
+      "early": 83,
+      "paired": {
+        "win_fraction": 0.32,
+        "tie_fraction": 0.0,
+        "cost_difference": 0.06616346142680155
+      }
+    },
+    {
+      "ppo_early": 73,
+      "ppo_p2_only": 73,
+      "mode": "learned",
+      "seed": 1,
+      "by_opponent": {
+        "passive": -0.6874660085228932,
+        "myopic": -0.22066321801635896,
+        "random": -1.7326947320997204,
+        "ppo-1729": -0.03882918982150963,
+        "recurrent-1729": -0.17841508113534146
+      },
+      "worst": -0.03882918982150963,
+      "uniform": -0.5716136459191647,
+      "early": 83,
+      "paired": {
+        "win_fraction": 0.32,
+        "tie_fraction": 0.0,
+        "cost_difference": 0.06608816227218915
+      }
+    },
+    {
+      "ppo_early": 73,
+      "ppo_p2_only": 73,
+      "mode": "learned",
+      "seed": 2,
+      "by_opponent": {
+        "passive": -0.6874566892090636,
+        "myopic": -0.22070990478865313,
+        "random": -1.7326995972048274,
+        "ppo-1729": -0.037977516285421356,
+        "recurrent-1729": -0.1784235709673003
+      },
+      "worst": -0.037977516285421356,
+      "uniform": -0.5714534556910531,
+      "early": 83,
+      "paired": {
+        "win_fraction": 0.318,
+        "tie_fraction": 0.0,
+        "cost_difference": 0.06624835250030069
+      }
+    },
+    {
+      "ppo_early": 73,
+      "ppo_p2_only": 73,
+      "mode": "learned",
+      "seed": 3,
+      "by_opponent": {
+        "passive": -0.6874705149594981,
+        "myopic": -0.22059466963533153,
+        "random": -1.7327015161488595,
+        "ppo-1729": -0.0386701579788487,
+        "recurrent-1729": -0.1784034201657919
+      },
+      "worst": -0.0386701579788487,
+      "uniform": -0.5715680557776659,
+      "early": 83,
+      "paired": {
+        "win_fraction": 0.32,
+        "tie_fraction": 0.0,
+        "cost_difference": 0.06613375241368798
+      }
+    },
+    {
+      "ppo_early": 73,
+      "ppo_p2_only": 73,
+      "mode": "learned",
+      "seed": 4,
+      "by_opponent": {
+        "passive": -0.6874618357215335,
+        "myopic": -0.220594110575859,
+        "random": -1.7327022952403397,
+        "ppo-1729": -0.03868051465756169,
+        "recurrent-1729": -0.17840274578284843
+      },
+      "worst": -0.03868051465756169,
+      "uniform": -0.5715683003956284,
+      "early": 83,
+      "paired": {
+        "win_fraction": 0.32,
+        "tie_fraction": 0.0,
+        "cost_difference": 0.06613350779572545
+      }
+    }
+  ]
+}

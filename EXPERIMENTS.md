@@ -137,6 +137,39 @@ open-loop P2 sequence and optimizes the two type-specific responses before
 maximizing over that sequence. These are unconstrained linearized game values.
 The native simulator comparison in Table 1 has its own training protocol.
 
+### Coupled flight over three seconds
+
+We use the five saved 30-move policies for both the LQ calculation
+and the headless PyBullet test. For every date, condense the effect
+of a posterior innovation into a terminal control problem. Under
+simultaneous play, the response of P2 to that innovation starts one
+move later. The final entry in each coefficient vector corresponds
+to retaining the information. The equal-prior gap in the simultaneous
+column holds the split law fixed and re-solves the controls.
+
+Replay the [archived results](results/simultaneous/full-horizon/flight-bullet)
+without training or running a physics engine.
+
+~~~bash
+archive=results/simultaneous/full-horizon/flight-bullet
+run=runs/full-flight-replay
+mkdir -p "$run"
+unzip -n "$archive/policies.zip" -d "$run"
+unzip -n "$archive/episodes.zip" -d "$run"
+python -m experiments.full_duration_check flight-bullet "$run" "$run/model.json"
+python -m experiments.full_duration_scores "$run"
+~~~
+
+For a fresh PyBullet run, extract the policies into a new directory
+and extract `pool-1729/*` from `docs/results/flight-bullet-policies.zip`
+there. Run `scripts/full_flight.sh DIRECTORY` with that directory.
+We use the five original opponents and scenarios 1200000–1200099.
+The immediate baseline is run once. Each opponent sees exactly the
+same contexts across the five learned policies. We replay the PPO
+opponent to record which drone crosses the altitude threshold.
+Intervals resample the five learned seeds, conditional on the test
+contexts and opponents. Parallel worker times are excluded.
+
 ### Historical simulator comparison
 
 The historical `experiments/run.py --profile paper` matrix preserves Table 1's
