@@ -103,3 +103,33 @@ def test_checkpoint_to_simultaneous_policy(tmp_path):
     torch.save(data, path)
     with pytest.raises(ValueError, match="Nonfinite"):
         freeze(tmp_path, "native", 2, 0, reset, 0.5)
+
+
+def test_last_retry_uses_original_law_and_checks(monkeypatch):
+    from types import SimpleNamespace
+
+    import experiments.flight_train as trainer
+
+    t = trainer.tree(2)
+    m = np.full((len(t.paths), 2), 0.5 / len(t.paths))
+    attempts = []
+    seen = []
+
+    def attempt(tree, start, mass, **options):
+        assert tree is t and mass is m
+        attempts.append((options["proximal"], options["repeated"], options["budget"]))
+        if len(attempts) < len(trainer.SEARCH):
+            raise ArithmeticError("stalled")
+        return SimpleNamespace(rollout=start), ()
+
+    def check(tree, q, guards):
+        seen.append(q)
+        return SimpleNamespace(margin=1.0, residual=0.0)
+
+    monkeypatch.setattr(trainer, "solve_active", attempt)
+    monkeypatch.setattr(trainer, "check_trajectory", check)
+    r, info = trainer.solve(2, np.zeros(12), m, None)
+    assert attempts == list(trainer.SEARCH)
+    assert attempts[-1] == (3.0, True, 600)
+    assert len(seen) == 1 and seen[0].rollout is r
+    assert info["retries"] == ["stalled"] * (len(attempts) - 1)
