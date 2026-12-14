@@ -2,7 +2,7 @@
 
 State per vehicle is position, world velocity, rotation vector and world
 angular velocity. Attitudes are reconstructed from completed commands.
-Contact and stopping require the original simulator, see flight tests.
+Verify contact-free trajectories against the original simulator.
 """
 
 from functools import lru_cache
@@ -66,22 +66,24 @@ def _allocation(arm):
 
 @lru_cache(maxsize=1)
 def transition():
-    """Full 0.1 second move of one vehicle in free flight, before stopping."""
+    """Full 0.1 second move of one vehicle in free flight."""
     return tracker()
 
 
 @lru_cache(maxsize=64)
-def tracker(switches=(), *, monitor=False, initial=False):
+def tracker(switches=(), *, monitor=False, initial=False, single_tick=False):
     """Expose controller guards. A pinned acceleration is a solver variable only."""
     import casadi as ca
 
     def box(y, bound):
         return ca.fmin(bound, ca.fmax(-bound, y))
 
-    x = ca.SX.sym("x", 12)
+    if single_tick and (switches or monitor or initial):
+        raise ValueError("Single ticks require the ordinary physical controller")
+    x = ca.SX.sym("x", 18 if single_tick else 12)
     command = ca.SX.sym("command", 3)
-    p, v, r, w = x[:3], x[3:6], x[6:9], x[9:]
-    R = _exp(r)
+    p, v, w = x[:3], x[3:6], x[-3:]
+    R = ca.reshape(x[6:15], 3, 3) if single_tick else _exp(x[6:9])
     dt = 0.005
     inertia = ca.DM([1.4e-5, 1.4e-5, 2.17e-5])
     mass = 0.027
@@ -90,7 +92,7 @@ def tracker(switches=(), *, monitor=False, initial=False):
     physical = ca.DM(_allocation(0.028))
     pinned = ca.SX.sym("pinned", len(switches))
     raw = []
-    for tick in range(10):
+    for tick in range(1 if single_tick else 10):
         error = command - v
         raw.append(error)
         desired = box(4 * error, 4)
@@ -127,7 +129,7 @@ def tracker(switches=(), *, monitor=False, initial=False):
             p = p + dt * v
             R = _exp(dt * w) @ R
     args = [x, command]
-    out = [ca.vertcat(p, v, _log(R), w)]
+    out = [ca.vertcat(p, v, ca.vec(R) if single_tick else _log(R), w)]
     if switches:
         args.append(pinned)
         out.append(ca.vertcat(*[raw[k][j] for k, j in switches]))

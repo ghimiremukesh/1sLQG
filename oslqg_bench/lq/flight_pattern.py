@@ -9,6 +9,7 @@ from functools import lru_cache
 import numpy as np
 from scipy.sparse import csr_matrix, vstack
 
+from .flight_compiled import batch
 from .flight_history import Rollout
 from .flight_switch import Switches
 from .flight_transition import transition
@@ -39,7 +40,8 @@ class Candidate:
 
 
 class Pattern:
-    def __init__(self, tree, observed, *, guards=()):
+    def __init__(self, tree, observed, *, guards=(), compiled=False):
+        self.batch = batch if compiled else _batch
         if tree.simultaneous:
             raise ValueError("Expected an ordered primal tree")
         self.tree = tree
@@ -88,7 +90,7 @@ class Pattern:
         jac = np.empty((N, 2, 12, 15))
         for idx in self.levels:
             z = x[self.tree.parent[idx]].reshape(-1, 12)
-            y, G = _batch(len(z))(z.T, a[idx].reshape(-1, 3).T)
+            y, G = self.batch(len(z))(z.T, a[idx].reshape(-1, 3).T)
             x[idx] = np.asarray(y).T.reshape(-1, 2, 12)
             jac[idx] = np.asarray(G).T.reshape(-1, 2, 15, 12).swapaxes(2, 3)
             self.switches.apply(idx, x, a, jac)

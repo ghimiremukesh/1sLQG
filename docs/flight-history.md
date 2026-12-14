@@ -53,3 +53,24 @@ python -m experiments.flight_contact_audit runs/flight-contact/audit.json
 ~~~
 
 The tests cover all thirty moves, both information patterns, derivatives, a local solve and the native replay gate. The contact audit perturbs both players' commands on a full path to check numerical sensitivity. It does not measure exploitability.
+
+## Compiled derivatives and local feedback
+
+The compiled implementation passes the rotation matrix between controller calls. It converts to rotation vectors only at the two decision times. The ten calls of the same controller and their twenty physics steps are differentiated as one map. Code generation uses a local C compiler, with contraction disabled for comparisons against the original unrolled expression.
+
+For a smooth edge write $J=[A,B]$ for the state and command Jacobian of that map. Let $p,P$ be the conditional state gradient and Hessian after this edge. At the terminal time take the posterior average of the type derivatives. Including the running cost $r$ in conditional units gives
+$$
+ g=r'+J^\top p, \qquad H=r''+J^\top P J+\sum_j p_j f_j''.
+$$
+The last term is essential to checking the actual nonlinear game. Hold strictly active box coordinates fixed. Check their multiplier signs, the residual on the free coordinates $F$, and strict convexity and concavity of the two free diagonal blocks. Solve $K_F=-H_{FF}^{-1} H_{Fx}$ and set the remaining rows to zero. Average $g_x$ and $H_{xx}+H_{xF}K_F$ over siblings to obtain the parent coefficients. This test is local to a regular branch. The routine rejects ambiguous command bounds and any unaccounted acceleration switch. It does not validate free-flight dynamics through contact. Other controller operations, including the rotor allocation, must be smooth locally.
+
+For a specified set of acceleration switches let $C=[C_x,C_F]$ be the Jacobian of their equalities on an edge. Each equality involves only one vehicle and its own commands. Recover the conditional multipliers $\lambda$ in the original payoff convention from $g_F+C_F^\top\lambda=0$. Require full row rank of $C_F$, accurate equalities, strict box multipliers and strict one-sided inequalities, using $\theta=\lambda$ for the minimizer and $\theta=-\lambda$ for the maximizer. Differentiate the Lagrangian, adding $C^\top\lambda$ to the gradient and the weighted second derivatives of the equalities to $H$. Test the signed diagonal blocks on the respective null spaces of the command constraints. On a regular branch the local feedback and multiplier sensitivities satisfy
+$$
+\begin{bmatrix}H_{FF}&C_F^\top\\ C_F&0\end{bmatrix}
+\begin{bmatrix}K_F\\ \Lambda\end{bmatrix}
+=-\begin{bmatrix}H_{Fx}\\ C_x\end{bmatrix}.
+$$
+The conditional state Hessian entering the sibling average is $H_{xx}+H_{xF}K_F+C_x^\top\Lambda$. The tests compare the resulting commands at every depth, the root value derivatives and the signaling gradient to independent re-solves. These are local derivatives of the ordered inner problem. A simultaneous opponent observing the completed history cannot condition its current command on the current draw.
+
+Run the compiled derivative and local curvature checks with
+`python -m pytest -q tests/test_flight_curvature.py`.
