@@ -15,6 +15,8 @@ Lines show means and shading spans five seeds. Smaller values favor P1. We subtr
 
 Tree Riccati learns 4,092 logit entries. Joint Adam additionally updates 12,276 command entries by descent for P1 and ascent for P2. These are stored scalars, including redundant logit offsets. We use step size 0.03. With command step sizes 0.01 and 0.003, keeping the logit step fixed, the joint method gives 0.7168 and 1.1172 at about 20 seconds. This direct baseline implements a joint optimization on this tree. It does not reproduce the CAMS-MPC software. Pooling and immediate disclosure fix the signal law and solve the controls analytically.
 
+At the last time sample, a best guess of the type from the first action has mean error 6.28% for tree Riccati and 0.000169% for default joint Adam. With the uniform prior this is half the sum over signals of the smaller of the two type-conditional probabilities. The saved opening distributions are in each row's `opening` field.
+
 The players drive separate vehicles, so the trained P1 controls can be tabulated along each label path independently of P2. Both methods separate nearby actions with the same encoder. Tree feedback can correct for past encoding shifts. Executing its commands as a table instead changed the score by at most 0.000029 across the saved checkpoints.
 
 Measurements use an Apple M1 Pro with five concurrent single-threaded seed processes. Each seed alternates which primary method runs first by seed parity. The clock sums wall time inside optimizer updates, excluding initialization, checkpoint copies and scoring. Each time marker uses the first completed update at or above the target. The final observations occurred between 20 and 20.075 seconds. Reported memory is the process high-water mark before scoring. The result concerns this game and optimization protocol.
@@ -25,6 +27,7 @@ From the repository root with the locked environment active, redraw the plot fro
 
 ~~~sh
 mkdir -p runs
+python -m experiments.landing_pair
 python -m experiments.landing_report results/simultaneous/landing-match runs/comparison.pdf
 python -m pytest -q tests/test_landing_match.py
 ~~~

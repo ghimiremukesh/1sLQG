@@ -14,7 +14,7 @@ import torch
 from oslqg_bench.lq.dual_actor import DualActor, branch_loss
 from oslqg_bench.lq.dual_binary import backward
 
-from .amortized_security import COMMON, TEST, TRAIN, contexts
+from .contexts import COMMON, TEST, TRAIN, contexts
 from .fit_security import problem
 
 

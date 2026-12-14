@@ -12,7 +12,7 @@ from oslqg_bench.engines import make_engine
 from oslqg_bench.lq.cartpole_response import Response
 from oslqg_bench.lq.cartpole_signals import CartPoleFeedback
 
-from .amortized_security import TEST, contexts
+from .contexts import TEST, contexts
 from .cartpole_amortized import load
 from .cartpole_transfer import baseline
 

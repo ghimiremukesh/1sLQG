@@ -43,6 +43,7 @@ def replay(folder, group, arm, seed):
         for j, row in enumerate(rows.values()):
             z = torch.from_numpy(ck["param0"][j])
             u = torch.from_numpy(ck["param1"][j]) if arm == "joint" else None
+            np.testing.assert_allclose(z[0].softmax(-1).numpy(), row["opening"], atol=1e-12, rtol=0)
             b = score(g, z, u)["B"]
             np.testing.assert_allclose(b, row["B"], atol=1e-10, rtol=0)
             if u is None:
@@ -52,12 +53,13 @@ def replay(folder, group, arm, seed):
 
 
 def report(folder, output):
+    plt.rcParams["pdf.fonttype"] = 42
     fig, axes = plt.subplots(1, 2, figsize=(7, 2.6), layout="constrained", sharey=True)
     steps = np.arange(0, 2001, 100)
     limits = [0, 5, 10, 15, 20]
     fixed = None
     for index, (group, arm) in enumerate(ARMS):
-        by_step, by_time, elapsed, peak = [], [], [], []
+        by_step, by_time, elapsed, peak, errors = [], [], [], [], []
         for seed in range(5):
             run, rows = load(folder, group, arm, seed)
             if fixed is None:
@@ -67,10 +69,14 @@ def report(folder, output):
             timed = [rows[i] for i in [0, *run["milestones"]]]
             if any(r["seconds"] < t for r, t in zip(timed, limits, strict=True)):
                 raise ValueError("Budget checkpoint too early")
+            opening = np.array(timed[-1]["opening"])
+            np.testing.assert_allclose(opening.sum(1), 1, atol=1e-12, rtol=0)
+            errors.append(0.5 * opening.min(0).sum())
             by_step.append([rows[i]["gap_upper"] for i in steps])
             by_time.append([r["gap_upper"] for r in timed])
             elapsed.append(rows[2000]["seconds"])
             peak.append(run["peak_mib"])
+        print("First-signal Bayes error at the last time sample", np.mean(errors), min(errors), max(errors))
         print(group, arm, "mean time to 2000, peak MiB", np.mean(elapsed), np.mean(peak))
         for axis, x, series in zip(axes, [steps, limits], [by_step, by_time], strict=True):
             y = np.array(series)

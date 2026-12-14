@@ -133,7 +133,8 @@ def train(arm, seed, updates, seconds, output, lr=0.03):
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     rows = []
     for j, args in snapshots.items():
-        rows.append(dict(step=j, seconds=times[j], **score(g, *args)))
+        opening = args[0][0].softmax(-1).tolist()
+        rows.append(dict(step=j, seconds=times[j], opening=opening, **score(g, *args)))
     doc = dict(arm=arm, seed=seed, logit_lr=0.03, command_lr=lr if commands is not None else None, updates=updates, limits=limits,
                milestones=milestones, variables=sum(q.numel() for q in params),
                peak_mib=rss / (2**20 if sys.platform == 'darwin' else 1024),

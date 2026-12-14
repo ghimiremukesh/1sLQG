@@ -12,7 +12,7 @@ from torch import nn
 
 from oslqg_bench.lq.cartpole_signals import Signals, envelope
 
-from .amortized_security import TEST, contexts
+from .contexts import TEST, contexts
 from .cartpole_tree import ARMS
 
 

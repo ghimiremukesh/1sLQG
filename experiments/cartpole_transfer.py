@@ -16,7 +16,7 @@ from oslqg_bench.lq.cartpole_signals import CartPoleFeedback
 from oslqg_bench.lq.cartpole_tree import CartPoleTree
 from oslqg_bench.lq.primal_deviation import search
 
-from .amortized_security import TEST, contexts
+from .contexts import TEST, contexts
 from .cartpole_amortized import load
 from .cartpole_tree import ARMS
 
