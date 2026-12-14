@@ -92,7 +92,7 @@ def choose(task, t, base, trial, device, batch=8192):
     return result, mask, stats
 
 
-def run(folder, start, workers, steps):
+def run(folder, start, workers, steps, tail=0):
     task, t, *_ = setup(folder)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     with np.load(folder / start) as src:
@@ -100,6 +100,9 @@ def run(folder, start, workers, steps):
     best = metrics(t, task, **base)
     print(device, best, flush=True)
     shared = np.bincount(t.idx.ravel()) > 1
+    if tail:
+        shared |= t.depth < task.steps - tail
+    active = np.flatnonzero(~shared)
     with (
         closing(make_engine(task)) as plant,
         ProcessPoolExecutor(
@@ -120,11 +123,19 @@ def run(folder, start, workers, steps):
             a, X = rollout(loc, snap, t, base["X"], base["a"], step, 1.0)
             trial = dict(base, a=a, X=X)
             pieces = pool.map(
-                evaluate, [(k, workers, t.parent, a, X) for k in range(workers)]
+                evaluate,
+                [
+                    (k, workers, t.parent, a, X, active[k::workers])
+                    for k in range(workers)
+                ],
             )
             rows = sorted(row for group in pieces for row in group)
-            idx, trial["A"], trial["B"] = map(np.stack, zip(*rows, strict=True))
-            np.testing.assert_array_equal(idx, np.arange(t.n))
+            idx, A, B = map(np.stack, zip(*rows, strict=True))
+            np.testing.assert_array_equal(idx, active)
+            np.testing.assert_array_equal(X[shared], base["X"][shared])
+            for key, values in [("A", A), ("B", B)]:
+                trial[key] = base[key].copy()
+                trial[key][idx] = values
             data, mask, stats = choose(task, t, base, trial, device)
             print(
                 json.dumps(
@@ -134,11 +145,14 @@ def run(folder, start, workers, steps):
             )
             if stats["max"] <= best["max"] and stats["weighted"] < best["weighted"]:
                 base, best = data, stats
-                np.savez(folder / "branch.npz", **base)
+                np.savez(
+                    folder / (f"tail-{tail}.npz" if tail else "branch.npz"), **base
+                )
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
+    p.add_argument("--tail", type=int, default=0)
     p.add_argument("--workers", type=int, default=5)
     p.add_argument("--steps", type=int, default=6)
     p.add_argument("--start", default="corrected.npz")

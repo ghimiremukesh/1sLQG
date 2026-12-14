@@ -7,11 +7,14 @@ from pathlib import Path
 
 import numpy as np
 
+from oslqg_bench.lq.tree_ilqr import Tree
+from oslqg_bench.tasks import make_task
+
 from .lift_correct import metrics
 from .lift_trial_ilqr import Local, make_engine, model, scenario, setup
 
 
-def replay(folder, name):
+def extract(folder, name):
     task, t, *_ = setup(folder)
     with np.load(folder / name) as load:
         data = dict(load)
@@ -19,12 +22,37 @@ def replay(folder, name):
     a = data["a"]
     fn, s = model(t, task, **data)
     g = t.backward(a, fn, info["damping"], s).gradient
+    return task, t, a, data["X"][:, -6:], g, s, name, info
+
+
+def replay(folder, name):
+    return verify(*extract(folder, name))
+
+
+def archive(folder, name, output):
+    _, _, a, pose, g, _, _, info = extract(folder, name)
+    np.savez_compressed(output, a=a, pose=pose, g=g, metrics=json.dumps(info))
+
+
+def verify(task, t, a, pose, g, s, name, info):
+    assert a.shape == g.shape == (t.n, 8) and abs(a).max() <= 1
     r = a - np.clip(a - g / s * np.r_[np.ones(4), -np.ones(4)], -1, 1)
+    np.testing.assert_allclose(
+        [abs(r[:, :4]).max(), abs(r[:, 4:]).max(), np.sqrt(t.reach @ (r**2 @ s))],
+        [info["p1"], info["p2"], info["weighted"]],
+        rtol=1e-12,
+    )
     out = {}
     with closing(make_engine(task)) as env:
         env.reset(scenario(940001)[0], 0)
         local = Local(env)
         initial = local.h.save()
+        snaps = {-1: initial}
+        for edge, parent in enumerate(t.parent):
+            local.h.restore(snaps[parent])
+            actual = local.advance(a[edge])[-6:]
+            np.testing.assert_allclose(actual, pose[edge], atol=1e-12, rtol=0)
+            snaps[edge] = local.h.save()
         for player in range(2):
             e, j = np.unravel_index(
                 abs(r[:, 4 * player : 4 * player + 4]).argmax(), (t.n, 4)
@@ -57,7 +85,7 @@ def replay(folder, name):
                             )
                     if delta == 0.0:
                         np.testing.assert_allclose(
-                            y[:6], data["X"][last, -6:], atol=1e-12, rtol=0
+                            y[:6], pose[last], atol=1e-12, rtol=0
                         )
                 return total / t.reach[e]
 
@@ -81,5 +109,31 @@ def replay(folder, name):
     return {"source": name, "metrics": info, "witnesses": out}
 
 
+def from_archive(file):
+    task = make_task("manipulation")
+    with np.load("results/diagnostics/lift-rejected.npz") as src:
+        t = Tree(src["idx"], src["m"], 4)
+    s = task.dt * np.r_[task.R[0].diagonal(), task.S[0].diagonal()]
+    with np.load(file) as d:
+        return verify(
+            task,
+            t,
+            d["a"],
+            d["pose"],
+            d["g"],
+            s,
+            str(file),
+            json.loads(str(d["metrics"])),
+        )
+
+
 if __name__ == "__main__":
-    print(json.dumps(replay(Path("runs/ilqr"), sys.argv[1]), indent=2, allow_nan=False))
+    folder = Path("runs/ilqr")
+    if sys.argv[1] == "--archive":
+        archive(folder, sys.argv[2], sys.argv[3])
+        report = from_archive(sys.argv[3])
+    elif sys.argv[1] == "--replay":
+        report = from_archive(sys.argv[2])
+    else:
+        report = replay(folder, sys.argv[1])
+    print(json.dumps(report, indent=2, allow_nan=False))

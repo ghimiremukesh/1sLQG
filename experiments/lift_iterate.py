@@ -27,12 +27,15 @@ def initialize():
 
 
 def evaluate(args):
-    rank, n, parent, a, X = args
+    rank, n, parent, a, X, *subset = args
+    selected = None if not subset else set(subset[0])
     snaps = {-1: root}
     rows = []
     for e, j in enumerate(parent):
         local.h.restore(snaps[j])
-        if e % n == rank:
+        if (selected is None and e % n == rank) or (
+            selected is not None and e in selected
+        ):
             A, B, x = local.linearize(a[e], None)
             rows.append((e, A, B))
         else:
