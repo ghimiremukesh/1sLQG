@@ -135,8 +135,12 @@ def test_shared_first_tick_implies_box_row():
     near = command.copy()
     near[0, 0] = np.nextafter(-1.0, 0.0)
     assert redundant(cmd=near) == [(0, 0)]
+    near[0, 0] = -1.0 + 7.61e-14
+    assert redundant(cmd=near) == [(0, 0)]
     with pytest.raises(ArithmeticError, match="command multiplier"):
         redundant(cmd=near, g=guards[:1])
+    near[0, 0] = -1.0 + 2.0e-11
+    assert redundant(cmd=near) == []
     # The two switch rows and the strict box row already fix both commands
     # and the shared incoming velocity. Dropping the weak box preserves rank.
     rows = np.array([[1, 0, -1], [0, 1, -1], [0, 1, 0], [1, 0, 0]])

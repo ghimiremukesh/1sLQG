@@ -22,7 +22,7 @@ from .flight_train import SEARCH, draw, tree
 
 def trial(t, initial, m, derivatives):
     start = perf_counter()
-    for n, (prox, twice, budget) in enumerate(SEARCH):
+    for n, (prox, twice, budget, resolve, memory) in enumerate(SEARCH):
         try:
             q, g = solve_active(
                 t,
@@ -32,6 +32,8 @@ def trial(t, initial, m, derivatives):
                 proximal=prox,
                 budget=budget,
                 tangents=derivatives,
+                resolve=resolve,
+                memory=memory,
             )
             margin = check_trajectory(t, q, guards=g).margin
             break

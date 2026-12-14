@@ -150,7 +150,9 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025, *, resolve=Fals
     raise ArithmeticError("Controller direction exceeded budget")
 
 
-def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents, resolve):
+def _search(
+    t, r, m, spec, budget, proximal, refine, repeated, tangents, resolve, memory
+):
     if budget <= 0:
         raise ArithmeticError("Controller active set exceeded budget")
     target = 2.0e-11 if refine else 2.0e-9
@@ -198,6 +200,7 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents, resolve
                     repeated,
                     tangents,
                     resolve,
+                    memory,
                 )
             prev = data
         sw.pinned = sw.sign * (1 + c)
@@ -229,7 +232,7 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents, resolve
         # Short-memory Anderson acceleration for the nonlinear fixed point.
         # Evaluate the stopping residual before extrapolation.
         out = np.r_[b, cn]
-        mem = (mem + [(out, out - np.r_[a.ravel(), c])])[-6:]
+        mem = (mem + [(out, out - np.r_[a.ravel(), c])])[-memory:]
         if change >= target and len(mem) > 1:
             F = np.array([v for u, v in mem]).T
             mix = np.linalg.lstsq(F[:, :-1] - F[:, [-1]], -F[:, -1], rcond=1.0e-7)[0]
@@ -250,7 +253,10 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents, resolve
         try:
             q = trial.solve(m, initialize=True, tol=1e-11)
         except ArithmeticError:
-            q = trial.solve(m, initialize=True, tol=1e-11, interior_pins=True)
+            try:
+                q = trial.solve(m, initialize=True, tol=1e-11, damping=0.35, budget=200)
+            except ArithmeticError:
+                q = trial.solve(m, initialize=True, tol=1e-11, interior_pins=True)
     else:
         q = trial.solve(m, initialize=True, tol=1e-9 if refine else 1e-8)
     nearby = detect(t, q.rollout, tol=1e-9 if resolve else 1.0e-7)
@@ -271,6 +277,7 @@ def solve_active(
     repeated=False,
     tangents=None,
     resolve=False,
+    memory=6,
 ):
     """Warm start at a previously solved law using its active acceleration guards.
 
@@ -283,6 +290,8 @@ def solve_active(
     Returns a stationary candidate and the newly detected guards, or raises.
     Does not certify a saddle, convergence of signaling, or flight without impacts.
     """
+    if not isinstance(memory, int) or memory < 1:
+        raise ValueError("Invalid Anderson memory")
     if not 0 <= proximal < np.inf:
         raise ValueError("Invalid proximal term")
     return _search(
@@ -296,4 +305,5 @@ def solve_active(
         repeated,
         tangents,
         resolve,
+        memory,
     )

@@ -36,17 +36,27 @@ from oslqg_bench.tasks import make_task
 from .flight_native import FlightSignals, batch
 from .flight_tangents import Tangents
 
-SEARCH = (
-    (0.0, True, 180),
-    (0.0, False, 180),
-    (1.0, True, 180),
-    (2.0, True, 180),
-    (4.0, True, 180),
-    (2.0, True, 550),
-    (1.5, True, 550),
-    (4.0, True, 850),
-    (2.0, False, 550),
-    (3.0, True, 600),
+# Preserve serial priority. Only the last four searches vary the damping,
+# projection continuation or Anderson memory after the original attempts.
+SEARCH = tuple(
+    (p, r, b, False, 6)
+    for p, r, b in (
+        (0.0, True, 180),
+        (0.0, False, 180),
+        (1.0, True, 180),
+        (2.0, True, 180),
+        (4.0, True, 180),
+        (2.0, True, 550),
+        (1.5, True, 550),
+        (4.0, True, 850),
+        (2.0, False, 550),
+        (3.0, True, 600),
+    )
+) + (
+    (0.75, True, 600, False, 6),
+    (0.0, True, 600, True, 6),
+    (6.0, True, 600, False, 6),
+    (2.0, True, 900, False, 3),
 )
 
 
@@ -84,7 +94,7 @@ def candidate(seed, public, m, device, *, guarded=False, searches=SEARCH):
     start = perf_counter()
     obs = t.play(lifted(public), m, np.zeros(t.ushape), np.zeros(t.vshape))
     errors = []
-    for prox, twice, budget in searches:
+    for prox, twice, budget, resolve, memory in searches:
         try:
             q, g = solve_active(
                 t,
@@ -94,6 +104,8 @@ def candidate(seed, public, m, device, *, guarded=False, searches=SEARCH):
                 proximal=prox,
                 budget=budget,
                 tangents=tangents,
+                resolve=resolve,
+                memory=memory,
             )
             c = check_trajectory(t, q, guards=g)
             break
@@ -111,6 +123,7 @@ def candidate(seed, public, m, device, *, guarded=False, searches=SEARCH):
             "margin": float(c.margin),
             "residual": float(c.residual),
             "switches": len(g),
+            "search": [prox, twice, budget, resolve, memory],
             "retries": errors,
             "solver_pid": os.getpid(),
             "solver_peak_rss": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,

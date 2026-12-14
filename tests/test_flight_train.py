@@ -117,7 +117,15 @@ def test_last_retry_uses_original_law_and_checks(monkeypatch):
 
     def attempt(tree, start, mass, **options):
         assert tree is t and mass is m
-        attempts.append((options["proximal"], options["repeated"], options["budget"]))
+        attempts.append(
+            (
+                options["proximal"],
+                options["repeated"],
+                options["budget"],
+                options["resolve"],
+                options["memory"],
+            )
+        )
         if len(attempts) < len(trainer.SEARCH):
             raise ArithmeticError("stalled")
         return SimpleNamespace(rollout=start), ()
@@ -130,12 +138,13 @@ def test_last_retry_uses_original_law_and_checks(monkeypatch):
     monkeypatch.setattr(trainer, "check_trajectory", check)
     r, info = trainer.solve(2, np.zeros(12), m, None)
     assert attempts == list(trainer.SEARCH)
-    assert attempts[-1] == (3.0, True, 600)
+    assert attempts[9] == (3.0, True, 600, False, 6)
+    assert attempts[-1] == (2.0, True, 900, False, 3)
     assert len(seen) == 1 and seen[0].rollout is r
     assert info["retries"] == ["stalled"] * (len(attempts) - 1)
 
 
-@pytest.mark.parametrize("success", [0, 1, 2, 3, 8, 9, None])
+@pytest.mark.parametrize("success", [0, 1, 2, 3, 8, 9, 10, 11, 12, 13, None])
 def test_parallel_attempts_preserve_serial_priority(monkeypatch, success):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event

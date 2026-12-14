@@ -241,6 +241,10 @@ class Pattern:
             u, z = self.direction(y, L, raw, z, proximal=proximal, released=released)
             a[self.live] = (raw + damping * (u - raw)).reshape(-1, 6)
             if (1.0 + proximal) * np.max(abs(raw - u)) <= tol:
+                # Return the projected command, not a convex combination
+                # that approaches the active bound only asymptotically.
+                if damping < 1:
+                    a[self.live] = u.reshape(-1, 6)
                 break
         else:
             raise ArithmeticError("No convergence in local flight solve")

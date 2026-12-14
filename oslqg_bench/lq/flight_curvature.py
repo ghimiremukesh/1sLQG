@@ -161,7 +161,7 @@ def _redundant_bounds(parents, command, multipliers, guards, tol):
     row with negligible multiplier. Its gradient is rechecked as free.
     """
     active = abs(command) == 1.0
-    near = (abs(command) < 1.0) & (1.0 - abs(command) <= 64 * np.finfo(float).eps)
+    near = (abs(command) < 1.0) & (1.0 - abs(command) <= min(1e-11, 1e-4 * tol))
     fixed = {}
     for j, vehicle, tick, axis, side in guards:
         b = 3 * vehicle + axis
@@ -198,9 +198,9 @@ def _backward(tree, r, guards, tol, mu, separation=None):
     guards = tuple(guards)
     command = np.c_[r.u, r.v]
     active = abs(command) == 1.0
-    # A command one rounding unit inside its box still needs the same
+    # A command inside its box by the refined solve tolerance still needs the same
     # strict sibling and switch checks. Never change the physical commands.
-    near = (abs(command) < 1.0) & (1.0 - abs(command) <= 64 * np.finfo(float).eps)
+    near = (abs(command) < 1.0) & (1.0 - abs(command) <= min(1e-11, 1e-4 * tol))
     if mu is None:
         near[:] = False
     groups = {}
