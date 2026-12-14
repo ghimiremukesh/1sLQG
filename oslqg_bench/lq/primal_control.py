@@ -5,10 +5,38 @@ need not be condensed. Differentiate a regular local solution with a fixed
 active set. This layer does not establish global security for a nonlinear game.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
 from scipy.sparse.linalg import splu
+
+
+@dataclass(frozen=True)
+class SmoothGame:
+    """Differentiable finite-grid game with a binary public signal alphabet.
+
+    Symbolic callbacks take (time, x, u, v), (time, type, x, u, v)
+    and (type, x) respectively. Stage losses include the time step.
+    An optional numerical predicate checks the initial and reached states.
+    """
+
+    steps: int
+    nx: int
+    nu: int
+    nv: int
+    types: int
+    transition: Callable
+    running: Callable
+    terminal: Callable
+    valid: Callable | None = None
+
+    def __post_init__(self):
+        if any(
+            not isinstance(n, int) or n < 1
+            for n in (self.steps, self.nx, self.nu, self.nv, self.types)
+        ):
+            raise ValueError("Expected positive dimensions and horizon")
 
 
 def bullet_step(x, u, v):
@@ -78,8 +106,10 @@ class PrimalControl:
             )
         ):
             raise ValueError("Inconsistent tree depth")
+        custom = isinstance(task, SmoothGame)
+        self.types = task.types if custom else 2
         if nonlinear and (
-            task.name != "cartpole" or task.steps != 50 or task.dt != 0.04
+            custom or task.name != "cartpole" or task.steps != 50 or task.dt != 0.04
         ):
             raise ValueError("No verified nonlinear transition for this task")
         if not np.isfinite(bound) or bound <= 0:
@@ -88,7 +118,7 @@ class PrimalControl:
         self.depth = k
         nx, d = task.nx, task.nu
         x0 = ca.SX.sym("start", nx)
-        w = ca.SX.sym("mass", 2 * len(self.paths))
+        w = ca.SX.sym("mass", self.types * len(self.paths))
         self.groups = {}
         for j, path in enumerate(self.paths):
             for t in range(k + 1):
@@ -115,7 +145,7 @@ class PrimalControl:
 
         self.u = allocate(self.edges, d)
         nu = count
-        self.v = allocate(self.edges, d)
+        self.v = allocate(self.edges, task.nv if custom else d)
         self.nc = count
         self.sign = np.r_[np.ones(nu), -np.ones(self.nc - nu)]
         self.x = allocate(self.edges, nx)
@@ -129,25 +159,34 @@ class PrimalControl:
             b = y[self.v[h]]
             x = x0 if len(h) == 1 else y[self.x[h[:-1]]]
             xn = y[self.x[h]]
-            f = (
-                bullet_step(x, a, b)
-                if nonlinear
-                else task.A @ x + task.B1 @ a + task.B2 @ b
-            )
+            t = elapsed + len(h) - 1
+            if custom:
+                f = task.transition(t, x, a, b)
+            elif nonlinear:
+                f = bullet_step(x, a, b)
+            else:
+                f = task.A @ x + task.B1 @ a + task.B2 @ b
+            if f.shape != (nx, 1):
+                raise ValueError("Transition must return a state column")
             constraints += ca.dot(y[self.lam[h]], f - xn)
-            for i in range(2):
-                mass = sum(w[2 * j + i] for j in self.groups[h])
-                stage = (
-                    task.dt
-                    * (ca.bilin(task.R[i], a, a) - ca.bilin(task.S[i], b, b))
-                    / 2
-                )
-                if len(h) == k:
-                    stage += (
-                        ca.bilin(task.Q[i], xn, xn) / 2
-                        + ca.dot(task.q[i], xn)
-                        + task.c[i]
+            for i in range(self.types):
+                mass = sum(w[self.types * j + i] for j in self.groups[h])
+                if custom:
+                    stage = task.running(t, i, x, a, b)
+                    if len(h) == k:
+                        stage += task.terminal(i, xn)
+                else:
+                    stage = (
+                        task.dt
+                        * (ca.bilin(task.R[i], a, a) - ca.bilin(task.S[i], b, b))
+                        / 2
                     )
+                    if len(h) == k:
+                        stage += (
+                            ca.bilin(task.Q[i], xn, xn) / 2
+                            + ca.dot(task.q[i], xn)
+                            + task.c[i]
+                        )
                 cost += mass * stage
         grad = ca.gradient(cost + constraints, y)
         args = [y, x0, w]
@@ -233,7 +272,7 @@ class PrimalControl:
         x0 = np.asarray(x0, dtype=float)
         weights = np.asarray(mass, dtype=float)
         if (
-            weights.shape != (len(self.paths), 2)
+            weights.shape != (len(self.paths), self.types)
             or np.any(weights < 0)
             or not np.isclose(weights.sum(), 1.0, atol=1e-12, rtol=0)
             or np.any(weights.sum(1) <= 0)
@@ -247,6 +286,9 @@ class PrimalControl:
             raise ValueError("Invalid solve parameters")
         if self.nonlinear and (abs(x0[0]) >= 2.4 or abs(x0[2]) >= np.pi / 2):
             raise ValueError("Initial state outside CartPole interior")
+        valid = self.task.valid if isinstance(self.task, SmoothGame) else None
+        if valid is not None and not valid(self.elapsed, x0):
+            raise ValueError("Initial state outside smooth domain")
         w = weights.ravel()
         # Divide the stationarity residual by reach to avoid apparent
         # convergence caused solely by a rare signal. Use the original
@@ -303,6 +345,10 @@ class PrimalControl:
                     raise ArithmeticError(
                         "Trajectory leaves the smooth CartPole episode"
                     )
+        if valid is not None and any(
+            not valid(self.elapsed + len(h), y[sl]) for h, sl in self.x.items()
+        ):
+            raise ArithmeticError("Trajectory leaves smooth domain")
         # The unencoded fixed-law problem has a value even at a collision.
         # Report raw separation. Opening actions are encoded separately.
         distance = min(
@@ -385,7 +431,7 @@ class Decision:
     shifted: tuple
 
     def probabilities(self, kind):
-        if kind not in (0, 1):
+        if kind not in range(len(next(iter(self.joint.values())))):
             raise ValueError("Invalid type")
         prior = sum(q[kind] for q in self.joint.values())
         if prior <= 0:
@@ -405,7 +451,7 @@ class FrozenSignals:
         weights = np.array(mass, dtype=float, copy=True)
         if (
             root.elapsed != 0
-            or weights.shape != (len(root.paths), 2)
+            or weights.shape != (len(root.paths), root.types)
             or (weights < 0).any()
             or not np.isclose(weights.sum(), 1.0, atol=1e-12, rtol=0)
             or (weights.sum(1) <= 0).any()

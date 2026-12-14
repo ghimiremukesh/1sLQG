@@ -232,3 +232,19 @@ training seed and state–prior pair. Bootstrap intervals use 10,000 independent
 resamples of the two factors, retaining the original method pairing.
 
 See [bounded navigation](navigation-box.md) for the projection, response certificate and reproduction commands for MPE2.
+
+## Smooth dynamics and costs
+
+Pass a SmoothGame to PrimalControl with the full set of supported label paths.
+The transition receives (time, state, u, v), running costs receive
+(time, type, state, u, v) including the stage duration, and the terminal
+cost receives (type, state). Supply CasADi expressions and optionally a
+numeric state validity check. Time and type indices start at zero.
+The players may have different command dimensions. The time index stays
+absolute when FrozenSignals re-solves after a deviation. Training allows
+an edge response. During simultaneous play the opponent acts before
+observing the current label. Sensitivities apply on regular fixed active
+sets. A contact simulator requires separate derivative and mode checks.
+
+See [executable examples](../tests/test_smooth_game.py) for navigation,
+CartPole and a three-type nonlinear game.

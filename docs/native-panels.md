@@ -63,3 +63,18 @@ The code rejects unstable resolutions, failed nominal reconstruction
 and unresolved contact changes. These tests alone do not certify a
 constrained saddle. Neither native landing nor native lift training is
 established by the baseline commands above.
+
+## Coupled flight with linear planners
+
+After the flight-bullet baseline commands, run
+`python -m experiments.flight_compare runs/flight-bullet/fit/box box runs/flight-bullet/panel`
+using the same panel folder as LQ, then
+`python -m experiments.flight_bounds_summary runs/flight-bullet/panel runs/flight-bullet/fit`.
+[Archived paired scores](../results/simultaneous/flight-panel.json) include every trial.
+At update 200, against zero, mean P1 costs were −0.705533 (clipping)
+and −0.705748 (training with boxes). Against the best of zero and 12
+probes the costs were −0.088358 and −0.088356. The paired difference
+(clipped minus bounded) was −1.80e−6 with a descriptive 95% Student
+interval [−5.34e−6, 1.74e−6] over five seed means. Both use linear
+planning and simultaneous PyBullet execution. These scores give no
+comparison with a trained nonlinear flight planner.
