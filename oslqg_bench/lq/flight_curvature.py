@@ -148,6 +148,37 @@ def check_feedback(tree, r, *, guards=(), tol=1.0e-7):
     return _backward(tree, r, tuple(guards), tol, None)
 
 
+def _redundant_bounds(parents, command, multipliers, guards, tol):
+    """Identify box rows implied by two strict tick-zero switches and a sibling box.
+
+    Each guard here has local edge index j. If a_i - v = s_i, a_j - v = s_j
+    and a_j = s_j, then a_i = s_i on the entire pinned manifold. Only drop a
+    row with negligible multiplier. Its gradient is rechecked as free.
+    """
+    active = abs(command) == 1.0
+    near = (abs(command) < 1.0) & (1.0 - abs(command) <= 64 * np.finfo(float).eps)
+    fixed = {}
+    for j, vehicle, tick, axis, side in guards:
+        b = 3 * vehicle + axis
+        if tick == 0 and (
+            command[j, b] == side or (near[j, b] and command[j, b] * side > 0)
+        ):
+            fixed.setdefault((parents[j], b), set()).add(j)
+    result = []
+    for j, b in zip(*np.where((active & (multipliers <= tol)) | near), strict=True):
+        siblings = fixed.get((parents[j], b), set())
+        if (
+            abs(multipliers[j, b]) > 0.01 * tol
+            or j not in siblings
+            or not any(
+                active[k, b] and multipliers[k, b] > tol for k in siblings if k != j
+            )
+        ):
+            raise ArithmeticError("Invalid or ambiguous command multiplier")
+        result.append((j, b))
+    return result
+
+
 def _backward(tree, r, guards, tol, mu):
     pending = {}
     if tree.simultaneous or r.u.shape != tree.ushape or r.v.shape != tree.vshape:
@@ -157,10 +188,15 @@ def _backward(tree, r, guards, tol, mu):
     guards = tuple(guards)
     command = np.c_[r.u, r.v]
     active = abs(command) == 1.0
+    # A command one rounding unit inside its box still needs the same
+    # strict sibling and switch checks. Never change the physical commands.
+    near = (abs(command) < 1.0) & (1.0 - abs(command) <= 64 * np.finfo(float).eps)
+    if mu is None:
+        near[:] = False
     groups = {}
     for e, v, k, d, sign in guards:
         groups.setdefault((e, v), []).append((k, d, sign))
-    if np.any((abs(command) > 1 - tol) & ~active) or sorted(
+    if np.any((abs(command) > 1 - tol) & ~active & ~near) or sorted(
         detect(tree, r, tol=tol)
     ) != sorted(guards):
         raise ArithmeticError("Ambiguous bound or controller switch")
@@ -246,8 +282,19 @@ def _backward(tree, r, guards, tol, mu):
         if not np.isfinite(H).all() or not np.isfinite(g).all():
             raise ArithmeticError("Nonfinite curvature")
         multipliers = -signs * command[idx] * g[:, 24:]
-        if np.any(multipliers[active[idx]] <= tol):
-            raise ArithmeticError("Invalid or ambiguous command multiplier")
+        if np.any(multipliers[active[idx]] <= tol) or near[idx].any():
+            if mu is None:
+                raise ArithmeticError("Invalid or ambiguous command multiplier")
+            local = [
+                (j, v, k, axis, side)
+                for j, e in enumerate(idx)
+                for v in (0, 1)
+                for k, axis, side in groups.get((e, v), ())
+            ]
+            for j, b in _redundant_bounds(
+                parents, command[idx], multipliers, local, tol
+            ):
+                active[idx[j], b] = False
         residual = max(
             residual, float(np.max(abs(g[:, 24:][~active[idx]]), initial=0.0))
         )

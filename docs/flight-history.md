@@ -158,3 +158,56 @@ For a fixed root, independent equalities, strict signed reduced curvature and st
 Given completed labels $h$ and the current state, group the leaves that start with $h$. Normalize the joint leaf and type masses in that group by the probability of $h$. For each surviving path the remaining conditional objective drops exactly the already incurred effort. Its terminal cost still appears once at move 30. Edges in the continuation retain absolute decision depths so that an equality on the first controller tick after a deviation is treated using the incoming velocity. Only the game reset has the special zero-velocity identity.
 
 The continuation API takes no horizon argument. It maps local leaves and edges back to the original tree. An ordered physical solve at a reached history supplies P1's current commands. Its internal per-child P2 commands cannot be used as a simultaneous response. Always replay the entire policy from the public reset in the simulator.
+
+## Bounded linear comparison
+
+For the fixed signaling law use the same command box and the full remaining
+linear flight dynamics. For either vehicle and each coordinate, a command
+on move $j$ contributes $h_j=0.1(1-0.65^{K-j})$ to the final position
+(zero-based $j$). This follows by summing its geometric contribution to
+the updated velocity. Each coordinate separates across axes, but the two
+players remain coupled. On each leaf write $y$ for the two terminal
+positions along this axis, $T=S Q$ and $b=S q$ for the signed conditional
+quadratic and linear terms, with $S=\mathrm{diag}(1,-1)$. In coupled
+flight, $T$ has rows $(1.3,0.7)$ and $(-0.7,0.7)$. Its symmetric part
+is positive definite. The private landing payoff yields a positive
+diagonal $T$ after conditioning.
+
+Given $z=T y+b$, the control on an edge of depth $j+1$ is
+$-\mathrm{clip}(h_j E[z\mid e]/d,-1,1)$ with $d$ equal to the player's
+positive stage effort coefficient including the time step. Write $y(z)$
+for the positions under these controls. Solve
+$T^{-1}(z-b)-y(z)=0$ on the leaves. For each player the derivative of
+$-y$ has entry $(l,k)$ equal to the mass of leaf $k$ times the sum of
+$h_j^2/(d w_e)$ over free edges shared by both leaves. Multiplication by
+the diagonal of leaf masses makes this term positive semidefinite.
+The symmetric part of the weighted inverse-terminal term is positive
+definite by congruence. This implies uniqueness and nonsingularity for
+each active set. A finite Newton budget may still fail. Check the
+unweighted residual on every leaf, including leaves of small reach.
+
+The ordered optimization at fixed positive reaches is strictly convex
+in P1 commands and strictly concave in P2 commands by the effort terms
+and the terminal diagonal blocks. The unique saddle restricts to the
+saddle of any reached continuation, since replacing either player's
+continuation scales its conditional cost change by the positive prefix
+reach. Recompute the conditional saddle at the observed state after
+each completed command pair. This defines P1 feedback under deviations.
+For a perturbation of the joint path masses the envelope derivative
+is the vector of complete path costs by type. The argument concerns
+the unencoded fixed law. The simultaneous simulator applies the same
+encoding and observation timing to every comparison.
+
+## Coincident first-tick limits
+
+For two siblings with a switch at the first controller tick on the same
+vehicle and coordinate, write $a_i-v=s_i$ and $a_j-v=s_j$ for the
+pinned equalities. The incoming velocity $v$ is shared. Thus the strict
+box equality $a_j=s_j$ already implies $a_i=s_i$. In the trajectory
+curvature test, a negligible multiplier on this redundant bound can be
+checked as a free stationarity residual. Keep both strict switches and
+the strict sibling box. This preserves the tangent and avoids propagating
+duplicate velocity constraints to the parent. The argument uses a shared
+incoming velocity and does not extend to a later controller tick in
+general. It does not relax any physical command constraint or establish
+unrestricted feedback differentiability.

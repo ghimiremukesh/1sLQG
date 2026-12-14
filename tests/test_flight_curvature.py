@@ -116,3 +116,39 @@ def test_internal_switch_feedback_and_signal_envelope():
     assert (a.cost - b.cost) / (2 * eps) == pytest.approx(
         (dm * r.path_cost).sum(), abs=1.0e-7
     )
+
+
+def test_shared_first_tick_implies_box_row():
+    from oslqg_bench.lq.flight_curvature import _redundant_bounds
+
+    parents = np.array([7, 7])
+    command = np.zeros((2, 6))
+    command[:, 0] = [-1, 1]
+    mu = np.zeros_like(command)
+    mu[:, 0] = [-5e-12, 0.002]
+    guards = [(0, 0, 0, 0, -1), (1, 0, 0, 0, 1)]
+
+    def redundant(ps=parents, cmd=command, lam=mu, g=guards):
+        return _redundant_bounds(ps, cmd, lam, g, 1e-7)
+
+    assert redundant() == [(0, 0)]
+    near = command.copy()
+    near[0, 0] = np.nextafter(-1.0, 0.0)
+    assert redundant(cmd=near) == [(0, 0)]
+    with pytest.raises(ArithmeticError, match="command multiplier"):
+        redundant(cmd=near, g=guards[:1])
+    # The two switch rows and the strict box row already fix both commands
+    # and the shared incoming velocity. Dropping the weak box preserves rank.
+    rows = np.array([[1, 0, -1], [0, 1, -1], [0, 1, 0], [1, 0, 0]])
+    assert np.linalg.matrix_rank(rows[:3]) == np.linalg.matrix_rank(rows) == 3
+    for kw in [
+        {"ps": [7, 8]},
+        {"g": guards[:1]},
+        {"g": [guards[0], (1, 0, 1, 0, 1)]},
+        {"g": [guards[0], (1, 1, 0, 0, 1)]},
+        {"g": [guards[0], (1, 0, 0, 0, -1)]},
+        {"lam": mu * 0},
+        {"lam": mu * 1e4},
+    ]:
+        with pytest.raises(ArithmeticError, match="command multiplier"):
+            redundant(**kw)
