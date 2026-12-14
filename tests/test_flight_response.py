@@ -145,6 +145,21 @@ def test_ordered_flight_controller_uses_only_completed_pairs(engine, monkeypatch
     observed, _, _ = engine.advance(u, changed)
     updated = policy(observed, (0,), [(u, changed)])
     assert np.linalg.norm(updated - baseline) > 1.0e-8
+
+    import torch
+
+    from experiments.flight_tangents import reference
+
+    counts = []
+
+    def derivatives(inputs):
+        counts.append(len(inputs))
+        return reference(torch.from_numpy(inputs))
+
+    batched = FlightFeedback(t, MASS, q, (), tangents=derivatives)
+    actual = batched(observed, (0,), [(u, changed)])
+    assert counts and min(counts) > 0
+    np.testing.assert_allclose(actual, updated, rtol=0, atol=1e-9)
     with pytest.raises(ArithmeticError, match="reconstruction"):
         policy(observed, (0,), [(u, v)])
     np.testing.assert_array_equal(a, policy(x[PUBLIC], (), ()))

@@ -211,3 +211,56 @@ duplicate velocity constraints to the parent. The argument uses a shared
 incoming velocity and does not extend to a later controller tick in
 general. It does not relax any physical command constraint or establish
 unrestricted feedback differentiability.
+
+## Parallel training and checkpoint validation
+
+For the coupled game the three experiments use the same 30 decision
+levels, network, seeds, reset distribution, initial weights and two draws
+per update. The linear experiments differ in whether the command box
+enters the inner optimization. The native experiment uses the nonlinear
+flight transition, solves the constrained trajectory equations, checks
+the active limits and local curvature, and independently replays every
+path in PyBullet. A failed solve or replay halts the affected seed before
+the optimizer step. Each seed saves the initial model and then the model
+and Adam state at every step. Use a separate output directory for each
+configuration. Running the same command again resumes from the latest
+complete step.
+
+The optional CUDA path needs an A100-compatible NVCC and a GCC-compatible
+host compiler. First generate the controller derivatives in double
+precision. After the forward sweep, each ordinary edge and vehicle
+provides a state and command vector of dimension 15. A thread propagates
+one of the 15 basis tangents over ten controller ticks. The chain rule
+gives its column of the derivative of the entire move. The CPU retains
+the special derivatives at the reset and at pinned limits. The GPU
+forward values must reproduce the CPU values. The native simulator
+workers receive disjoint groups of paths with their original joint
+probabilities. Each path starts from its own reset. Summing their
+unnormalized costs recovers the full expectation. Workers can complete
+out of order since no update is applied before all paths for both
+samples pass. The number of workers controls scheduling only.
+
+Example commands for two A100s with 16 allocated CPU cores follow.
+Set scratch paths as needed and install the flight simulator dependencies
+along with the control extra. Use the same Python environment throughout.
+
+```sh
+export CC=gcc CXX=g++ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m pytest -q tests/test_flight_{train,tangents,history,box,response}.py
+python -m experiments.flight_update --seed 2 --cuda --repeats 2
+python -m experiments.flight_train runs/flight/native --devices 0 1 --workers 2 --replayers 11 --updates 200
+python -m experiments.flight_linear runs/flight --updates 200 --workers 5
+python -m experiments.flight_panel runs/flight/native runs/flight/panel native --device 0
+python -m experiments.flight_panel runs/flight/lq runs/flight/panel lq
+python -m experiments.flight_panel runs/flight/box runs/flight/panel box
+```
+
+Omit the devices argument for CPU training and the device argument for
+CPU validation. The timing comparison runs the same initial update
+several times and does not train a policy. The validation panel uses
+four additional resets and the three training priors. For each seed
+and checkpoint it reports the mean ordered cost and the norm of the
+mean network gradient. These quantities assess training in each method's
+own model. Comparing strategies requires playing them in the same native
+game with the simultaneous observation rule. The ordered inner responses
+cannot serve as that evaluation.

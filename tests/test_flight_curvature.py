@@ -152,3 +152,27 @@ def test_shared_first_tick_implies_box_row():
     ]:
         with pytest.raises(ArithmeticError, match="command multiplier"):
             redundant(**kw)
+
+
+@pytest.mark.parametrize("mode", [{}, {"monitor": True}, {"second": True}])
+def test_dense_batches_preserve_exact_inputs_and_outputs(mode):
+    from oslqg_bench.lq.flight_compiled import compiled
+
+    rng = np.random.default_rng(67)
+    old = compiled(**mode).map(7)
+    new = batch(7, **mode)
+    args = [rng.normal(scale=0.1, size=(12, 14))[:, 1::2], rng.normal(size=(7, 3)).T]
+    if mode.get("second"):
+        args.append(rng.normal(size=(12, 7)))
+    expected = old(*args)
+    observed = new(*args)
+    args[1][:] = 0
+    new(*args)
+    for ref, result in zip(
+        (expected if isinstance(expected, tuple) else (expected,)),
+        observed if isinstance(observed, tuple) else (observed,),
+        strict=True,
+    ):
+        np.testing.assert_array_equal(result, np.asarray(ref))
+    with pytest.raises(ValueError):
+        new(*args[:-1])

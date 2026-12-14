@@ -16,10 +16,11 @@ class FlightFeedback:
     Contact dynamics are outside this local solver.
     """
 
-    def __init__(self, tree, mass, candidate, guards):
+    def __init__(self, tree, mass, candidate, guards, *, tangents=None):
         if tree.simultaneous or not tree.at_reset:
             raise ValueError("Expect an ordered tree from the public reset")
         r = candidate.rollout
+        self.tangents = tangents
         self.tree = tree
         self.mass = np.array(mass, float, copy=True)
         if not np.array_equal(self.mass, r.reach[tree.trace[:, -1]]):
@@ -78,6 +79,7 @@ class FlightFeedback:
                     proximal=proximal,
                     repeated=proximal >= 2.0,
                     budget=180,
+                    tangents=self.tangents,
                 )
                 check_trajectory(sub, q, guards=active)
                 return q.rollout.u[sub.levels[0]].copy()

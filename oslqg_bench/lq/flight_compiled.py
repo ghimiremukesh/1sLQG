@@ -5,6 +5,9 @@ import subprocess
 import tempfile
 from functools import lru_cache
 from pathlib import Path
+from threading import local
+
+import numpy as np
 
 from .flight_transition import _exp, _log, tracker
 
@@ -68,6 +71,41 @@ def compiled(*, second=False, monitor=False):
         return ca.external(f.name(), str(Path(folder) / "step.so"))
 
 
+class _DenseBatch:
+    """Pass the same generated map dense column-major NumPy storage."""
+
+    def __init__(self, f):
+        self.f = f
+        self.inputs = tuple(f.size_in(i) for i in range(f.n_in()))
+        self.outputs = tuple(f.size_out(i) for i in range(f.n_out()))
+        if any(f.nnz_in(i) != a * b for i, (a, b) in enumerate(self.inputs)) or any(
+            f.nnz_out(i) != a * b for i, (a, b) in enumerate(self.outputs)
+        ):
+            raise ValueError("Flight map must use dense storage")
+        self.thread = local()
+
+    def __call__(self, *args):
+        # FunctionBuffer holds raw pointers. Keep arrays alive until the call
+        # returns and allocate fresh outputs so old derivatives never alias.
+        if not hasattr(self.thread, "buffer"):
+            self.thread.buffer = self.f.buffer()
+        mem, call = self.thread.buffer
+        data = [np.asfortranarray(a, dtype=np.float64) for a in args]
+        if tuple(a.shape for a in data) != self.inputs:
+            raise ValueError("Unexpected flight batch shape")
+        results = tuple(
+            np.empty(shape, dtype=np.float64, order="F") for shape in self.outputs
+        )
+        for j, a in enumerate(data):
+            mem.set_arg(j, memoryview(a.ravel(order="F")))
+        for j, y in enumerate(results):
+            mem.set_res(j, memoryview(y.ravel(order="F")))
+        call()
+        if mem.ret():
+            raise ArithmeticError("Compiled flight evaluation failed")
+        return results[0] if len(results) == 1 else results
+
+
 @lru_cache(maxsize=128)
 def batch(n, *, second=False, monitor=False):
-    return compiled(second=second, monitor=monitor).map(n)
+    return _DenseBatch(compiled(second=second, monitor=monitor).map(n))
