@@ -67,6 +67,12 @@ def _allocation(arm):
 @lru_cache(maxsize=1)
 def transition():
     """Full 0.1 second move of one vehicle in free flight, before stopping."""
+    return tracker()
+
+
+@lru_cache(maxsize=64)
+def tracker(switches=(), *, monitor=False, initial=False):
+    """Expose controller guards. A pinned acceleration is a solver variable only."""
     import casadi as ca
 
     def box(y, bound):
@@ -82,8 +88,23 @@ def transition():
     e3 = ca.DM([0.0, 0.0, 1.0])
     alloc = ca.DM(np.linalg.inv(_allocation(0.0397 / np.sqrt(2))))
     physical = ca.DM(_allocation(0.028))
-    for _ in range(10):
-        desired = box(4 * (command - v), 4) + 9.81 * e3
+    pinned = ca.SX.sym("pinned", len(switches))
+    raw = []
+    for tick in range(10):
+        error = command - v
+        raw.append(error)
+        desired = box(4 * error, 4)
+        if initial and tick < 2:
+            # At reset the horizontal velocity is zero through the first
+            # controller cycle (cached rotor frames). Use the feasible side.
+            for axis in range(3 if tick == 0 else 2):
+                desired[axis] = ca.if_else(
+                    ca.fabs(error[axis]) <= 1, 4 * error[axis], desired[axis]
+                )
+        for j, (time, axis) in enumerate(switches):
+            if time == tick:
+                desired[axis] = 4 * pinned[j]
+        desired = desired + 9.81 * e3
         z = desired / ca.norm_2(desired)
         y = ca.cross(z, ca.DM([1.0, 0.0, 0.0]))
         y = y / ca.norm_2(y)
@@ -105,4 +126,11 @@ def transition():
             )
             p = p + dt * v
             R = _exp(dt * w) @ R
-    return ca.Function("flight", [x, command], [ca.vertcat(p, v, _log(R), w)])
+    args = [x, command]
+    out = [ca.vertcat(p, v, _log(R), w)]
+    if switches:
+        args.append(pinned)
+        out.append(ca.vertcat(*[raw[k][j] for k, j in switches]))
+    if monitor:
+        out.append(ca.vertcat(*raw))
+    return ca.Function("flight", args, out)
