@@ -20,8 +20,23 @@ def detect(tree, r, *, tol=1e-6):
         *np.where(abs(abs(data) - 1.0) < tol), strict=True
     ):
         e = idx[i]
-        if tree.parent[e] == -1 and (tick == 0 or (tick == 1 and axis < 2)):
+        if (
+            tree.at_reset
+            and tree.parent[e] == -1
+            and (tick == 0 or (tick == 1 and axis < 2))
+        ):
             continue
+        # A fixed incoming velocity can place the command endpoint just
+        # inside the clip. Moving into the box only increases the slack.
+        # The second horizontal tick has the same property for a level
+        # vehicle at zero angular velocity (the rotor frame is lagged).
+        if not tree.at_reset and tree.parent[e] == -1:
+            state = r.states[-1].reshape(2, 12)[vehicle]
+            command = a[2 * i + vehicle, axis]
+            error = data[i, vehicle, tick, axis]
+            fixed = tick == 0 or (tick == 1 and axis < 2 and not state[6:].any())
+            if fixed and abs(command) == 1 and 0 < command * error < 1:
+                continue
         guards.append(
             (
                 int(e),
@@ -77,12 +92,13 @@ class Switches:
     def apply(self, idx, x, a, jac):
         for e in idx:
             parent = self.pattern.tree.parent[e]
-            vehicles = (0, 1) if parent < 0 else self.by_edge.get(e, ())
+            initial = self.pattern.tree.at_reset and parent < 0
+            vehicles = (0, 1) if initial else self.by_edge.get(e, ())
             for v in vehicles:
                 ids = self.groups.get((e, v), [])
                 keys = tuple(self.spec[i][2:4] for i in ids)
                 inp = np.r_[x[parent, v], a[e, 3 * v : 3 * v + 3], self.pinned[ids]]
-                out, D = _equations(keys, parent < 0)(inp)
+                out, D = _equations(keys, initial)(inp)
                 out = np.asarray(out).ravel()
                 D = np.asarray(D)
                 x[e, v] = out[:12]

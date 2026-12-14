@@ -89,12 +89,19 @@ class FlightHistory:
             or len(np.unique(a, axis=0)) != len(a)
         ):
             raise ValueError("Supply distinct complete paths")
-        self.paths = tuple(tuple(row) for row in a.astype(int))
+        self._index(task, tuple(tuple(row) for row in a.astype(int)), simultaneous, ())
+
+    def _index(self, task, paths, simultaneous, prefix):
+        self.prefix = prefix
+        self.at_reset = not prefix
+        self.paths = paths
+        self.remaining = task.steps - len(prefix)
+        levels = range(1, self.remaining + 1)
         self.task = task
         self.simultaneous = simultaneous
         self.edges = tuple(
             sorted(
-                {h[:k] for h in self.paths for k in range(1, 31)},
+                {h[:k] for h in self.paths for k in levels},
                 key=lambda h: (len(h), h),
             )
         )
@@ -102,18 +109,35 @@ class FlightHistory:
         N = len(self.edges)
         self.parent = np.array([self.index.get(h[:-1], -1) for h in self.edges])
         self.response = (
-            tuple([()] + [h for h in self.edges if len(h) < 30])
+            tuple([()] + [h for h in self.edges if len(h) < self.remaining])
             if simultaneous
             else self.edges
         )
         self.vid = self.parent + 1 if simultaneous else np.arange(N)
-        self.depth = np.array([len(h) for h in self.edges])
-        self.levels = tuple(np.flatnonzero(self.depth == k) for k in range(1, 31))
-        self.trace = np.array(
-            [[self.index[h[:k]] for k in range(1, 31)] for h in self.paths]
+        self.depth = np.array([len(h) + len(prefix) for h in self.edges])
+        self.levels = tuple(
+            np.flatnonzero(self.depth == k + len(prefix)) for k in levels
         )
+        self.trace = np.array([[self.index[h[:k]] for k in levels] for h in self.paths])
         self.ushape = (N, 3)
         self.vshape = (len(self.response), 3)
+
+    def continuation(self, history):
+        """Condition an ordered tree on completed labels. The terminal time stays fixed."""
+        h = tuple(history)
+        if self.simultaneous or not self.at_reset:
+            raise ValueError("Condition the original ordered tree")
+        if h and (h not in self.index or len(h) >= self.task.steps):
+            raise ValueError("Expected a reached nonterminal prefix")
+        if not h:
+            return self, np.arange(len(self.paths)), np.arange(len(self.edges))
+        leaves = np.array(
+            [j for j, path in enumerate(self.paths) if path[: len(h)] == h]
+        )
+        sub = FlightHistory.__new__(FlightHistory)
+        sub._index(self.task, tuple(self.paths[j][len(h) :] for j in leaves), False, h)
+        edges = np.array([self.index[h + b] for b in sub.edges])
+        return sub, leaves, edges
 
     def play(self, x0, mass, u, v):
         m = np.asarray(mass, float)
@@ -150,7 +174,7 @@ class FlightHistory:
         end = self.trace[:, -1]
         t = self.task
         reach = np.zeros((N, 2))
-        np.add.at(reach, self.trace.ravel(), np.repeat(m, 30, axis=0))
+        np.add.at(reach, self.trace.ravel(), np.repeat(m, self.remaining, axis=0))
         a = v[self.vid]
         stage = (
             0.5
@@ -252,6 +276,8 @@ def replay(tree, r, engine, seed, mass):
     import pybullet
     from scipy.spatial.transform import Rotation
 
+    if not tree.at_reset:
+        raise ValueError("Replay the full game from reset")
     costs = np.zeros_like(r.path_cost)
     lengths = []
     contacts = 0

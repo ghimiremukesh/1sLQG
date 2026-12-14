@@ -164,7 +164,7 @@ def _backward(tree, r, guards, tol, mu):
         detect(tree, r, tol=tol)
     ) != sorted(guards):
         raise ArithmeticError("Ambiguous bound or controller switch")
-    if active[tree.levels[0]].any():
+    if tree.at_reset and active[tree.levels[0]].any():
         raise ArithmeticError("A root bound needs the one-sided controller derivative")
     signs = np.array([1.0, 1.0, 1.0, -1.0, -1.0, -1.0])
     task = tree.task
@@ -215,7 +215,7 @@ def _backward(tree, r, guards, tol, mu):
                 )
                 J[j, v], Hf[j, v], C, lam = _pinned(
                     keys,
-                    parents[j] < 0,
+                    tree.at_reset and parents[j] < 0,
                     r.states[parents[j], part],
                     cmd,
                     side,

@@ -152,7 +152,11 @@ def _search(t, r, m, spec, budget, proximal, refine):
             new = []
             for k in map(tuple, delta):
                 e, _v, tick, axis = k
-                if t.parent[e] == -1 and (tick == 0 or (tick == 1 and axis < 2)):
+                if (
+                    t.at_reset
+                    and t.parent[e] == -1
+                    and (tick == 0 or (tick == 1 and axis < 2))
+                ):
                     continue
                 new.append(
                     k + (int(np.sign(data[k] if abs(data[k]) > 1 else prev[k])),)

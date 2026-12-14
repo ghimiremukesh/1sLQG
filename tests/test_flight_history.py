@@ -104,3 +104,75 @@ def test_free_flight_diverges_at_contact():
             if done:
                 break
         assert errors[0] < 1.0e-12 and max(errors) > 0.1
+
+
+def test_conditional_flight_keeps_terminal_time_and_only_future_costs():
+    pytest.importorskip("casadi")
+    from oslqg_bench.engines import flight_starts
+    from oslqg_bench.lq.flight_history import replay
+    from oslqg_bench.lq.flight_switch import detect
+
+    t = FlightHistory(make_task("flight-bullet"), PATHS)
+    x = lifted(np.c_[flight_starts(SEED), np.zeros((2, 3))].ravel())
+    rng = np.random.default_rng(316)
+    u = rng.uniform(-0.3, 0.3, t.ushape)
+    v = rng.uniform(-0.3, 0.3, t.vshape)
+    r = t.play(x, MASS, u, v)
+    for length in range(30):
+        h = PATHS[2][:length]
+        sub, leaves, edges = t.continuation(h)
+        m = MASS[leaves]
+        j = t.index.get(h, -1)
+        y = sub.play(r.states[j], m / m.sum(), u[edges], v[edges])
+        assert sub.remaining == 30 - length
+        assert np.all(sub.depth[y.end] == 30)
+        np.testing.assert_array_equal(edges[sub.trace], t.trace[leaves, length:])
+        np.testing.assert_allclose(y.states[:-1], r.states[edges], atol=1e-12, rtol=0)
+        prefix = np.array(
+            [
+                sum(
+                    t.task.cost(r.states[e, PUBLIC], r.u[e], r.v[e], i, False)
+                    for e in t.trace[2, :length]
+                )
+                for i in range(2)
+            ]
+        )
+        np.testing.assert_allclose(
+            y.path_cost + prefix, r.path_cost[leaves], atol=1.0e-12, rtol=0
+        )
+    with pytest.raises(ValueError, match="full game"):
+        replay(sub, y, None, SEED, m / m.sum())
+    with pytest.raises(ValueError, match="nonterminal"):
+        t.continuation(PATHS[2])
+    with pytest.raises(ValueError, match="nonterminal"):
+        t.continuation((1, 1))
+    # Velocity is generally nonzero at a continuation root. A first-tick
+    # equality there is a real controller switch, unlike the reset identity.
+    start = r.states[j]
+    action = np.zeros(sub.ushape)
+    action[:, 0] = start[3] - np.sign(start[3])
+    q = sub.play(start, m / m.sum(), action, np.zeros(sub.vshape))
+    assert any(key[:4] == (0, 0, 0, 0) for key in detect(sub, q))
+
+
+def test_interior_acceleration_at_conditional_command_endpoint():
+    pytest.importorskip("casadi")
+    from oslqg_bench.lq.flight_switch import detect
+
+    t = FlightHistory(make_task("flight-bullet"), [(0,) * 30])
+    sub, _, _ = t.continuation((0,) * 23)
+    x = np.zeros(24)
+    x[2] = x[14] = 0.8
+    x[16] = np.finfo(float).eps
+    m = np.array([[0.5, 0.5]])
+    u = np.zeros(sub.ushape)
+    v = np.zeros(sub.vshape)
+    v[0, 1] = 1.0
+    inward = sub.play(x, m, u, v)
+    assert not detect(sub, inward)
+    # Exact equality remains visible. Never discard a real equality
+    # just because a neighboring acceleration was inside the clip.
+    x[16] = 0.0
+    exact = sub.play(x, m, u, v)
+    assert (0, 1, 0, 1, 1) in detect(sub, exact)
+    assert (0, 1, 1, 1, 1) in detect(sub, exact)
