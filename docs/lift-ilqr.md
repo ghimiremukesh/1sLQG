@@ -58,3 +58,30 @@ zero and four at the trial. The largest absolute ratio grows from 1.5600
 to 1.9780. Projection compresses these extremes. The concentration of the
 remaining error explains how the weighted norm can fall while the worst
 component deteriorates. These ratios are diagnostics of the step only.
+
+## Why the local search needs a curvature check
+
+At the same interior P1 coordinate (path 8, move 11), hold every
+other command fixed. Propagate the command column through the remaining
+state Jacobians to obtain the terminal pose tangent J. The quadratic
+model gives effort curvature plus JᵀQJ, or 0.0108091. This is the
+open-loop coordinate curvature before feedback elimination. For the
+same conditional cost, subtracting the left slope from the right and
+dividing by the perturbation gives the following native second differences.
+
+| Perturbation | Second difference |
+| --- | ---: |
+| 1e−6 | 2874.89 |
+| 1e−7 | 2891.50 |
+| 2e−8 | 2917.39 |
+
+The simulator slopes agree closely with the first derivative at small
+steps, yet the quadratic model misses a large change in slope. The
+linearized dynamics omit second derivatives of the terminal pose map.
+Contacts and numerical precision can also affect second differences.
+This single-coordinate test motivates a curvature-aware step with
+native replay. It establishes neither smoothness nor saddle curvature
+for the full game. The other three absolute gradient ratios above one
+are also P1 entries on paths 8 and 9 at moves 11 and 12, respectively
+(path indices start at zero). P2's maximum absolute ratio is 0.23859.
+Both players still require a full stationarity check.

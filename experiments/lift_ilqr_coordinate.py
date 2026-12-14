@@ -22,6 +22,12 @@ def check(folder):
     if j >= 4:
         raise ArithmeticError("Expected a P1 coordinate")
     path = tree.idx[leaf]
+    # Open-loop partial with all other commands fixed, including later ones.
+    tangent = B[e, :, j]
+    for child in path[k + 1 :]:
+        tangent = A[child] @ tangent
+    gn = scale[j] + tangent[-6:] @ task.Q[0, :6, :6] @ tangent[-6:]
+    print("fixed-command iLQR curvature", gn)
     with closing(make_engine(task)) as env:
         env.reset(scenario(940001)[0], 0)
         local = Local(env)
@@ -56,7 +62,9 @@ def check(folder):
             s.gradient[e, j],
         )
         for eps in (1.0e-6, 1.0e-7, 2.0e-8):
-            print(eps, (cost(eps) - v) / eps, (v - cost(-eps)) / eps)
+            right = (cost(eps) - v) / eps
+            left = (v - cost(-eps)) / eps
+            print(eps, right, left, "second difference", (right - left) / eps)
 
 
 if __name__ == "__main__":
