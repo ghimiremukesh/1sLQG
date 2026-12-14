@@ -74,3 +74,21 @@ The conditional state Hessian entering the sibling average is $H_{xx}+H_{xF}K_F+
 
 Run the compiled derivative and local curvature checks with
 `python -m pytest -q tests/test_flight_curvature.py`.
+
+## Tracking the active acceleration limits
+
+During an update of the signaling probabilities, a command can cross several acceleration limits. Starting from the preceding solution, trace the physical controller at all ten ticks of every move. For each candidate switch introduce an auxiliary variable $c$ with $b=s(1+c)$ and $h=s(a_d-v_d)-1$. Near this side of the clip, $c=\min(h,0)$. Denote the Jacobian of the augmented position and guard output in $c$ by $B$. It includes the effects of earlier ticks on later guards. With $W_c$ the diagonal reach weights of the guards, the conditional signed slopes are $d=W_c^{-1} B^\top Wz$.
+
+For $d<0$ the three cases are equivalent to the two complementarity pairs
+$$
+0\leq\theta-d\perp-c\geq0, \qquad
+0\leq-\theta\perp h-c\geq0.
+$$
+On the interior side $c=h<0$ forces $\theta=d$. On the saturated side $h>0$ forces $c=\theta=0$. At equality the interval is $d\leq\theta\leq0$. A positive slope cannot support a regular minimum at the switch. In that case only the two smooth sides are tried.
+
+The direction solver uses the residual $l+r-\sqrt{l^2+r^2+\mu^2}$ on each pair, with positive slack scaling. The smoothing parameter decreases within the direction solve. The nonlinear iterations update the projected commands and auxiliary coordinates together. Only the candidate active set is retained. The routine then re-solves the physical equations and checks the original one-sided slopes and stationarity. Failure to find a regular candidate gives no evidence that the game has no solution.
+
+A stationary candidate alone is insufficient for a gradient update. Check the local feedback conditions and native flight trajectory independently. In particular, a command bound and an acceleration limit may have dependent gradients in the current command coordinates even when the full trajectory equations determine different multipliers. In that case the ordinary edge feedback derivative has no rank guarantee.
+
+Run the trace, Jacobian and activation tests with
+`python -m pytest -q tests/test_flight_active.py`.

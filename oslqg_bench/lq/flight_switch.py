@@ -70,6 +70,7 @@ class Switches:
         self.reach = np.array([pattern.reach[e].sum() for e, *_ in self.spec])
         self.sign = np.array([s for *_, s in self.spec])
         self.pattern = pattern
+        self.pinned = self.sign.copy()
         self.values = np.empty(len(self.spec))
         self.cache = {}
 
@@ -80,7 +81,7 @@ class Switches:
             for v in vehicles:
                 ids = self.groups.get((e, v), [])
                 keys = tuple(self.spec[i][2:4] for i in ids)
-                inp = np.r_[x[parent, v], a[e, 3 * v : 3 * v + 3], self.sign[ids]]
+                inp = np.r_[x[parent, v], a[e, 3 * v : 3 * v + 3], self.pinned[ids]]
                 out, D = _equations(keys, parent < 0)(inp)
                 out = np.asarray(out).ravel()
                 D = np.asarray(D)
