@@ -230,3 +230,5 @@ times include both response searches and depend on parallel load. Peak
 evaluation RSS includes preceding jobs on the same worker. Pairing is by
 training seed and state–prior pair. Bootstrap intervals use 10,000 independent
 resamples of the two factors, retaining the original method pairing.
+
+See [bounded navigation](navigation-box.md) for the projection, response certificate and reproduction commands for MPE2.
