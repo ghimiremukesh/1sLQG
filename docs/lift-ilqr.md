@@ -489,3 +489,50 @@ do
     python -m experiments.lift_sample_verify "runs/ilqr/check-$i.npz" 0
 done
 ~~~
+
+### Smoothing outcomes and stronger response checks
+
+At every third update we held one player's entire tree fixed and
+replaced the other's commands with each of five checkpoint trees,
+the original player's ray deviation, and zero. We also separately
+offset the player's vertical controls by ±0.1 and ±0.3, clipping to
+the command box. All these probes replay the original simulator.
+The five checkpoint policies are selected after the run, so this is
+a retrospective comparison on one training reset.
+
+| Update | Cost | Mean vertical displacement (mm) | P1 gain | P2 gain |
+|---:|---:|---:|---:|---:|
+| 0 | 0.612566 | 0.003 | 0.125978 | 0.000071 |
+| 3 | 0.522301 | 6.681 | 0.007755 | 0.009379 |
+| 6 | 0.516128 | 8.136 | 0.014139 | 0.017344 |
+| 9 | 0.515442 | 6.434 | 0.003160 | 0.006588 |
+| 12 | 0.522995 | 5.932 | 0.000965 | 0.000000 |
+
+[Trace](../results/diagnostics/lift-bundle/bundle.json) and
+[response costs](../results/diagnostics/lift-bundle/bundle-eval.json)
+record the joint outcomes, including how often a grasp was missing at
+the decision times. Independent replay of all 33 paths reproduced
+each selected gain within 1e−12. Zero means the tests found no
+improvement. The estimates are lower bounds for the ordered
+training problem. They are not simultaneous NashConv estimates.
+
+In the seven-by-seven bank of fixed policies, combining P1 from
+update 9 with P2 from update 12 gives a pure saddle at cost 0.522029.
+The seven entries of that row and column suffice to check the two
+inequalities. This is a restricted result. In particular, a player
+may want to change policy only after observing a particular history.
+
+To test this, we allow each player separately to switch once on each
+path, before move 1, 17, 25, or 29 in the ordered tree. At every
+eligible edge, compare the best continuation gain against the sum
+of the optimal gains from waiting for the children. Edge gains already
+include reach weights. Stop at that edge if switching wins. Otherwise
+descend. This recursion gives the exact best switch among the supplied
+continuations. The library includes unused checkpoint trees, scaled
+commands and independent perturbations. Replay both deviations
+separately from the root.
+
+~~~sh
+python -m experiments.lift_cut
+python -m experiments.lift_sample_verify runs/ilqr/cut.npz 0
+~~~

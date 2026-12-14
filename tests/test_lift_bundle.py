@@ -52,3 +52,39 @@ def test_full_rays():
             np.testing.assert_allclose(
                 row["gain"], witness["gains"][i], rtol=0, atol=1e-12
             )
+
+
+def test_bundle_results():
+    folder = Path("results/diagnostics/lift-bundle")
+    report = json.loads((folder / "bundle-eval.json").read_text())
+    scores = {(i, j): value for i, j, value, _ in report["matrix"]}
+    assert max(scores[3, j] for j in range(7)) == min(scores[i, 4] for i in range(7))
+    for k, row in report["rows"].items():
+        with np.load(folder / f"check-{k}.npz") as data:
+            assert abs(data["a"]).max() <= 1 and abs(data["separate"]).max() <= 1
+            replay = json.loads((folder / f"check-{k}.json").read_text())
+            np.testing.assert_allclose(
+                replay["gains"], data["history"][:, -1], atol=1e-12, rtol=0
+            )
+            np.testing.assert_allclose(
+                row["gains"], replay["gains"], atol=1e-12, rtol=0
+            )
+            np.testing.assert_allclose(
+                row["value"], replay["ordered_costs"][0], atol=1e-12, rtol=0
+            )
+
+
+def test_switch_prefix():
+    from experiments.lift_cut import cut
+
+    t = Tree(
+        np.array([[0, 1], [0, 2], [3, 4]]),
+        np.array([[0.1, 0.1], [0.2, 0.1], [0.3, 0.2]]),
+        4,
+    )
+    gains = np.zeros((2, 2, 5))
+    gains[0, 1, [0, 3]] = [0.4, 0.5]
+    gains[1, 0, [1, 2, 4]] = [0.3, 0.2, 0.1]
+    gain, selected = cut(t, gains, [0, 1])
+    np.testing.assert_allclose(gain, 1.0)
+    np.testing.assert_array_equal(selected, [-1, 0, 0, 1, 1])
