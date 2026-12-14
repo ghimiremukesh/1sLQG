@@ -61,7 +61,7 @@ def test_paper_gap_rows(monkeypatch, tmp_path):
     data = json.loads((ROOT / "p1/traces.json").read_text())
     cart = cartpole_series(*archived())
     expected = {
-        "homing_gaps": ("hexner", "landing"),
+        "landing_gap": ("landing",),
         "simulator_gaps": ("navigation", "cartpole", "flight-bullet", "manipulation"),
     }
 
@@ -83,3 +83,24 @@ def test_paper_gap_rows(monkeypatch, tmp_path):
     monkeypatch.setattr(Figure, "savefig", inspect)
     main_rows(data, cart, tmp_path)
     assert not expected
+
+
+def test_hexner_figure_reports_hexner_only(monkeypatch, tmp_path):
+    from matplotlib.figure import Figure
+
+    from tools.plot_hexner import plot
+
+    trace = json.loads((ROOT / "p1/traces.json").read_text())["hexner"]
+
+    def inspect(fig, path, **kwargs):
+        assert len(fig.axes) == 4
+        assert not any("landing" in label.get_text().lower() for label in fig.texts)
+        line = fig.axes[3].lines[0]
+        np.testing.assert_array_equal(line.get_xdata(), trace["update"])
+        np.testing.assert_allclose(
+            line.get_ydata(),
+            (np.asarray(trace["br_p2"]) - trace["value_lower"]).mean(0),
+        )
+
+    monkeypatch.setattr(Figure, "savefig", inspect)
+    plot(ROOT / "hexner/raw_arrays.npz", tmp_path / "hexner_results.pdf", gap=trace)

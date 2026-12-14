@@ -76,7 +76,6 @@ def plot_gap(ax, key, r):
     ax.plot(t[-1], gap[:, -1].mean(), marker="o", ms=2.7, color=BLUE, clip_on=False)
 
 
-HOMING = ("hexner", "landing")
 SIMULATORS = ("navigation", "cartpole", "flight-bullet", "manipulation")
 
 
@@ -87,32 +86,24 @@ def main_rows(doc, cartpole, folder):
     folder.mkdir(parents=True, exist_ok=True)
     doc = {**doc, "cartpole": cartpole}
     with plt.rc_context(STYLE):
-        for keys, stem in [(HOMING, "homing_gaps"), (SIMULATORS, "simulator_gaps")]:
-            homing = keys == HOMING
-            fig, axes = plt.subplots(
-                1, len(keys), figsize=(6.75, 1.51 if homing else 1.28)
-            )
+        for keys, stem in [
+            (("landing",), "landing_gap"),
+            (SIMULATORS, "simulator_gaps"),
+        ]:
+            landing = keys == ("landing",)
+            size = (3.35, 1.4) if landing else (6.75, 1.28)
+            fig, axes = plt.subplots(1, len(keys), figsize=size, squeeze=False)
             try:
                 fig.subplots_adjust(
-                    left=0.088,
-                    right=0.979,
-                    top=0.79 if homing else 0.93,
-                    bottom=0.29 if homing else 0.34,
-                    wspace=0.34 if homing else 0.57,
+                    left=0.15 if landing else 0.088,
+                    right=0.958 if landing else 0.979,
+                    top=0.93,
+                    bottom=0.34,
+                    wspace=0.57,
                 )
-                for i, key in enumerate(keys):
-                    plot_gap(axes[i], key, doc[key])
-                    if homing:
-                        panel(
-                            fig,
-                            axes[i].get_position().x0 - 0.029,
-                            0.89,
-                            "de"[i],
-                            ("Hexner", "Drone landing")[i],
-                        )
-                        axes[i].set_ylabel(("P1 gap", "P1 gap bound")[i])
-                if not homing:
-                    axes[0].set_ylabel("P1 gap bound")
+                for ax, key in zip(axes[0], keys, strict=True):
+                    plot_gap(ax, key, doc[key])
+                axes[0, 0].set_ylabel("P1 gap bound")
                 fig.text(0.53, 0.028, "Training iteration", ha="center", size=8)
                 fig.savefig(folder / (stem + ".pdf"), metadata={"CreationDate": None})
             finally:
@@ -178,7 +169,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--main-rows",
         action="store_true",
-        help="Write separate homing and simulator rows to the output directory",
+        help="Write the landing appendix plot and the main simulator row",
     )
     args = parser.parse_args()
     cartpole = None

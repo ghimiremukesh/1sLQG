@@ -118,7 +118,7 @@ def draw(output, root=ROOT):
     for ax, tag, title in zip(
         axes,
         "abc",
-        ["Navigation", "Goal disclosure", "CartPole"],
+        ["Navigation", "P2’s belief about P1’s goal", "CartPole"],
         strict=True,
     ):
         ax.text(-0.22, 1.23, tag, transform=ax.transAxes, weight="bold", fontsize=10.5)
@@ -209,8 +209,8 @@ def draw(output, root=ROOT):
         ylim=(-0.055, 1.055),
         yticks=np.arange(5) / 4,
         xticks=[18, 20, 22, 24, 25],
-        xlabel="Move observed",
-        ylabel="Variance explained",
+        xlabel="Navigation move",
+        ylabel="Uncertainty reduced",
     )
     info.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
     check_training(root / "cartpole-control/training.csv")

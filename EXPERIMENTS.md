@@ -430,17 +430,7 @@ For Hexner and the coupled game, take a P1 step at every accepted P2 affine secu
 
 ## 6. Reproducing the manuscript figures
 
-Use the paper archives for the figures. The simulator overview uses the original three simulator images in `tools/figure_assets` and the eight-step navigation paths from the same illustration. It does not read the smoke runs. The solver diagram is typeset directly in the manuscript.
-
-```sh
-mkdir -p runs/figures
-python tools/plot_hexner.py results/simultaneous/hexner/raw_arrays.npz runs/figures/hexner_discrete.pdf
-python tools/plot_simulators.py runs/figures/simulator_benchmarks.pdf
-python tools/plot_homing.py results/simultaneous/disturbed-homing/raw_arrays.npz runs/figures/homing_feedback.pdf
-git show 81321260bd17b00f211f564770fb8afa8073469a:docs/results/navigation.json > runs/figures/navigation.json
-python tools/plot_navigation_results.py --data runs/figures/navigation.json --output runs/figures/navigation_results.pdf
-python experiments/exploitability.py --output runs/figures
-```
+Use the [manuscript figure commands](docs/manuscript-comparisons.md) with the archived data. Figure 1 combines the Hexner trajectories with P1's one-sided exploitability. Figure 2 shows the LQ training curves beneath the four simulator illustrations. Figure 3 compares navigation and CartPole policies. The appendix contains the 3D landing result, separately fitted simulator reference pairs and a paired Hexner run.
 
 For new figures, use `tools/paper_style.py` to keep type sizes, panel headings, axes and colors consistent at the final printed width. Use blue for P1 and red for P2 when identifying players. Include a distinct marker, line pattern or direct label alongside color. Export vector PDFs with embedded fonts. The plots prefer Arial and fall back to Liberation Sans or DejaVu Sans.
 
