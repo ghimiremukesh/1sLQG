@@ -26,7 +26,14 @@ class DeviationProblem:
         self.task = self.root.task
         self.parents = self.root.parents
         self.index = {h: i for i, h in enumerate(self.parents)}
-        self.shape = (len(self.parents), self.task.nu)
+        from .primal_control import SmoothGame
+
+        self.custom = isinstance(self.task, SmoothGame)
+        self.shape = (len(self.parents), self.task.nv if self.custom else self.task.nu)
+        if self.custom:
+            if native:
+                raise ValueError("SmoothGame already specifies its execution dynamics")
+            self._compile_smooth()
         if not np.isfinite(bound) or bound <= 0:
             raise ValueError("Expected a finite positive action bound")
         self.bound = bound
@@ -45,6 +52,25 @@ class DeviationProblem:
             z = ca.SX.sym("state_and_commands", 6)
             f = bullet_step(z[:4], z[4], z[5])
             self.transition = ca.Function("transition", [z], [f, ca.jacobian(f, z)])
+
+    def _compile_smooth(self):
+        import casadi as ca
+
+        t = self.task
+        z = ca.SX.sym("z", t.nx + t.nu + t.nv)
+        m = ca.SX.sym("m", t.types)
+        x, u, v = z[: t.nx], z[t.nx : t.nx + t.nu], z[t.nx + t.nu :]
+        self.stages = []
+        for k in range(t.steps):
+            y = t.transition(k, x, u, v)
+            r = sum(m[i] * t.running(k, i, x, u, v) for i in range(t.types))
+            if k + 1 == t.steps:
+                r += sum(m[i] * t.terminal(i, y) for i in range(t.types))
+            self.stages.append(
+                ca.Function(
+                    "execution", [z, m], [y, ca.jacobian(y, z), r, ca.gradient(r, z)]
+                )
+            )
 
     def _step(self, x, u, v):
         if not self.native:
@@ -81,6 +107,26 @@ class DeviationProblem:
                 e = (*h, a)
                 actions[e] = u
                 m = self.law.mass[self.root.groups[e]].sum(0)
+                if self.custom:
+                    y, J, r, g = map(
+                        np.asarray, self.stages[len(h)](np.r_[states[h], u, v], m)
+                    )
+                    states[e] = y.ravel()
+                    if not np.isfinite(y).all() or (
+                        task.valid and not task.valid(len(e), states[e])
+                    ):
+                        raise ArithmeticError("Execution outside smooth domain")
+                    cost += float(r.item())
+                    # Terminal loss has already been composed with the final step.
+                    if len(e) == task.steps:
+                        leaves.add(e)
+                        adjoints[e] = np.zeros(task.nx)
+                    split = [task.nx, task.nx + task.nu]
+                    A, B, C = np.split(J, split, axis=1)
+                    dx, du, dv = np.split(g.ravel(), split)
+                    D = decision.jacobians[a]
+                    adjoint_steps[e] = (dx + D.T @ du, dv, A + B @ D, C)
+                    continue
                 x, A, B, C, done = self._step(states[h], u, v)
                 states[e] = x
                 last = done or len(e) == task.steps
