@@ -97,19 +97,32 @@ def plot(root, output):
         draw(root, output, native)
 
 
-def draw(root, output, native):
+def draw(root, output, native, *, benchmark_row=False):
+    titles = {
+        k: v for k, v in TITLES.items() if not benchmark_row or k != "flight-landing"
+    }
+    if benchmark_row and native:
+        raise ValueError("The benchmark row shows unconstrained reference pairs only")
     output.mkdir(exist_ok=True, parents=True)
     with plt.rc_context(STYLE):
-        fig, axes = plt.subplots(1, 5, figsize=(6.75, 1.78), sharey=True)
+        fig, axes = plt.subplots(
+            1, len(titles), figsize=(6.75, 1.20 if benchmark_row else 1.78), sharey=True
+        )
         fig.subplots_adjust(
             left=0.084, right=0.985, top=0.805, bottom=0.278, wspace=0.20
         )
+        if benchmark_row:
+            # One plot directly beneath each panel of the simulator illustration.
+            fig.subplots_adjust(
+                left=0.078, right=0.986, top=0.94, bottom=0.35, wspace=0.41
+            )
         for ax, (name, title), letter in zip(
-            axes, TITLES.items(), "abcde", strict=True
+            axes, titles.items(), "abcde"[: len(titles)], strict=True
         ):
             data = json.loads((root / f"{name}.json").read_text())
             validate(data)
-            panel(fig, ax.get_position().x0 - 0.012, 0.905, letter, title)
+            if not benchmark_row:
+                panel(fig, ax.get_position().x0 - 0.012, 0.905, letter, title)
             end = len(data["rows"]) - 1
             ax.set_yscale("log")
             ax.set_ylim(*((6e-5, 2) if native else (2e-13, 2)))
@@ -152,6 +165,8 @@ def draw(root, output, native):
         axes[0].set_ylabel("Mean gain found" if native else "Exploitability")
         fig.text(0.535, 0.038, "Solver iteration", ha="center", size=8)
         stem = "simulator_deviations" if native else "simulator_curves"
+        if benchmark_row:
+            stem = "simulator_reference"
         fig.savefig(output / (stem + ".pdf"), metadata={"CreationDate": None})
         fig.savefig(output / (stem + ".png"), dpi=200)
         plt.close(fig)
@@ -161,8 +176,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--collect", type=Path)
+    parser.add_argument(
+        "--benchmark-row",
+        action="store_true",
+        help="Plot the four LQ reference games in the main figure",
+    )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.collect:
         collect(args.collect, args.output)
-    plot(args.output if args.collect else ROOT, args.output)
+    root = args.output if args.collect else ROOT
+    if args.benchmark_row:
+        draw(root, args.output, False, benchmark_row=True)
+    else:
+        plot(root, args.output)

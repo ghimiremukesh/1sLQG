@@ -1,0 +1,44 @@
+# Comparisons in the manuscript
+
+Run from the repository root with the locked dependencies and the control extra.
+The figure scripts read saved data and do not launch training or simulator jobs.
+
+```bash
+mkdir -p runs/figures
+python -m tools.plot_simulator_curves runs/figures --benchmark-row
+python -m experiments.simulator_comparison runs/figures/p1_simulators.pdf
+python -m experiments.hexner_pair_figure results/simultaneous/hexner/paired-initialization.json runs/figures/hexner_pair.pdf
+```
+
+The simulator row orders the simultaneous LQ reference pairs as in the benchmark illustration. These reference pairs are separate from the [P1 training trajectories](p1-gaps.md) and from the two matched simulator comparisons. For the P1 trajectories, compute the remaining fraction of the initial mean gap using the same value or lower bound at both endpoints.
+
+```python
+import json
+from pathlib import Path
+import numpy as np
+
+for game, r in json.loads(Path("results/simultaneous/p1/traces.json").read_text()).items():
+    values = np.asarray(r["br_p2"])
+    if values.shape[0] != len(r["seeds"]):
+        values = values.T
+    gap = values.mean(axis=0) - r["value_lower"]
+    print(game, r["metric"], 100 * gap[-1] / gap[0])
+```
+
+In [navigation](navigation-box.md), the plotted gain is the immediate-disclosure best-response cost minus each policy's bounded best-response cost. The relative increase divides the difference between clipped and bounded execution by the clipped policy's gain over immediate disclosure. To separate the effects, first solve for bounded actions while keeping the clipped policy's signals. The signaling share measures the additional gain from relearning the signals divided by the total gain. Reversing the order can change the shares.
+
+In [CartPole](primal-control.md), divide the difference between the linear and nonlinear policies' mean costs by the linear baseline mean. These are costs found by the matched disturbance search. Neither the search nor a difference in its outcomes certifies exploitability. Both comparisons use ratios of means with 10,000 paired bootstrap draws across seeds and cases. The figure script checks the case identities and prints the ratios and intervals.
+
+## Joint Hexner replay
+
+To recompute the single paired run from scratch, use fresh output directories. With existing checkpoints, run only the last command with their paths.
+
+```bash
+python -m experiments.p1_homing hexner runs/pair/p1 --seed 0 --updates 2000 --interval 25
+python -m experiments.dual_fit runs/pair/p2 --games hexner --seed 0 --updates 1500
+python -m experiments.hexner_pair runs/pair/p1 runs/pair/p2 runs/pair/paired-initialization.json
+```
+
+The common checkpoints are 0, 100, …, 1,500. At each one, P1 uses the learned signaling logits and encoded actions. P2 uses the learned initial vector and exact binary feedback. The learned branch head is absent during execution. The nominal prior is uniform. Both policies act simultaneously through all ten decisions. The nominal paired run is separate from the demonstration trajectories.
+
+The evaluator integrates all 1,024 paths and independently replays the maximizing response against the encoded tree. The minimizing response must attain the P2 dual lower bound for each type within numerical tolerance. Failure of that test aborts the evaluation. For expected cost J and response values L and B the gains are J − L and B − J. Their sum is NashConv, and half the sum is exploitability.
