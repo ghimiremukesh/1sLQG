@@ -6,7 +6,7 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 ![Players, objectives, and private payoff parameters in navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/simulator_benchmarks.png)
 
-## When does the hidden goal become clear?
+## When does the private information become clear?
 
 Both players commit simultaneously. Blue is P1, red is P2, and gold marks the goal known to P1. The green curve tracks the public probability of the true type after each move. These selected LQ histories start at even odds. The flight panels show horizontal position and altitude separately. TwoArmLift shows the shared object's displacement.
 
@@ -17,6 +17,10 @@ Both players commit simultaneously. Blue is P1, red is P2, and gold marks the go
 | ![Coupled flight](docs/assets/gallery/flight-bullet.gif) | ![Private-weight flight](docs/assets/gallery/flight-landing.gif) |
 | **TwoArmLift · the first move reveals the target** | **Nominal landing · partial disclosure on move 1** |
 | ![Object motion and yaw](docs/assets/gallery/manipulation.gif) | ![Two-stage disclosure during descent](docs/assets/gallery/landing.gif) |
+
+**CartPole · high effort cost.** After the first move, the public probability that P1 pays the higher effort cost rises from 50% to 99.86%. The traces show the pole angle and cart position over two seconds. The two force bars use different scales.
+
+![Paired LQ CartPole history with simultaneous forces and public belief](docs/assets/gallery/cartpole.gif)
 
 [Recorded states and beliefs](results/simultaneous/gallery.json) · [Reproduce the gallery and results](docs/paired-results.md)
 
@@ -93,6 +97,12 @@ Each player can change its entire policy while the other policy stays fixed. The
 ![Exploitability by reveal time, coupled-game gaps over training, and each player's unilateral gain](docs/assets/exploitability.png)
 
 [Continuous best responses and figure reproduction](EXPERIMENTS.md#5-simultaneous-exploitability-in-the-lq-games) · [Per-update values](results/simultaneous/exploitability/audit.json)
+
+## Differentiable MPC for smooth games
+
+[Run the two-player tree iLQR example](docs/tree-ilqr.md) to differentiate a nonlinear CartPole solve through PyTorch. Supply your own dynamics and costs with `SmoothGame`. The solver checks local stationarity and saddle curvature. Gradients require a regular solution with a stable set of active bounds.
+
+The simulator comparisons above used the specialized planners described in the [evaluation protocols](docs/paired-results.md).
 
 ## Train and evaluate a policy
 

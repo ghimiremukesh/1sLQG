@@ -113,6 +113,44 @@ def trace(name, seed, typ):
     }
 
 
+def cart_history():
+    from .one_pair import OrderedEffort, cart
+
+    folder = ROOT.parent / "one"
+    name = "cartpole"
+    g, x, p = problem(name)
+    d = np.load(ROOT / "cartpole-p1.npz")
+    a = SimpleNamespace(
+        **{**np.load(folder / "cartpole.npz"), **np.load(folder / "cartpole-audit.npz")}
+    )
+    a.d, a.n, a.m = 24, len(x), 1
+    ck = np.load(folder / "cartpole-net.npz")
+    np.testing.assert_array_equal(ck["steps"], d["steps"])
+    step = int(d["steps"][-1])
+    history = []
+    J, _ = cart(
+        OrderedEffort(make_task(name)),
+        x,
+        p,
+        d["s0"][-1],
+        lambda k, X, Z: command(a, ck["w"][-1], k, X, Z),
+        history=history,
+    )
+    rows = json.loads((folder / "cartpole.json").read_text())
+    (ref,) = [r["J"] for r in rows if r["seed"] == 0 and r["step"] == step]
+    np.testing.assert_allclose(J, ref, rtol=0, atol=1e-12)
+    states, beliefs, forces = zip(*history)
+    return {
+        "x": [x.tolist(), *states],
+        "p": [p[1], *beliefs],
+        "forces_N": forces,
+        "type": 2,
+        "seed": 0,
+        "step": step,
+        "dt": g.cfg.tau,
+    }
+
+
 if __name__ == "__main__":
     h = np.load(ROOT.parent / "hexner/raw_arrays.npz")
     out = {
@@ -151,6 +189,7 @@ if __name__ == "__main__":
         "flight-landing",
     ):
         out[name] = trace(name, 0, 1)
+    out["cartpole"] = cart_history()
     (ROOT.parent / "gallery.json").write_text(
         json.dumps(out, allow_nan=False, indent=1) + "\n"
     )

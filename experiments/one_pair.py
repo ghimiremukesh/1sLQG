@@ -22,7 +22,7 @@ from .joint import (
 from .one_policy import command
 
 
-def cart(s, x, p, w, act):
+def cart(s, x, p, w, act, *, history=None):
     a = s.evaluate(x[None], p[None], w[None])
     t = np.r_[np.arange(s.K + 1), s.K]
     mass = np.r_[a.weights[0] * p[0], p[1]]
@@ -38,6 +38,10 @@ def cart(s, x, p, w, act):
         Z -= ((s.r * u * u - s.s * v * v) / 2)[:, None]
         Z[:, 1] -= s.diff * u * u / 2
         X = X @ s.A.T + np.column_stack((u, v)) @ s.B.T
+        if history is not None:
+            # Type 2 always continues. The other type can still exit later.
+            posterior = p[1] / (p[1] + mass[k + 1 : -1].sum())
+            history.append((X[-1].tolist(), float(posterior), [6 * u[-1], 1.5 * v[-1]]))
     costs = -Z[:, 0].copy()
     costs[-1] = -Z[-1, 1]
     return mass @ (costs + ((X @ s.base[-1]) * X).sum(1) / 2), 0.0
