@@ -43,6 +43,45 @@ Check the multipliers independently by propagating the transpose of the state an
 
 We can stabilize the local step by adding a diagonal term $\kappa D(a-a_{\rm old})$ to the signed stationarity equation of the linearized solve. This replaces the projected argument by $(\kappa a_{\rm old}-D^{-1}L^\top Wz)/(1+\kappa)$ and divides $M$ by $1+\kappa$. The added term vanishes at a fixed point. Check final stationarity against the original unregularized equations. To initialize the guard multipliers near a candidate we fit the free-coordinate control equations by least squares with all other position slopes set by the observed terminal cost. This initialization has no effect on the stationarity criteria.
 
+## Condensed linear systems for coupled flight
+
+The Newton update keeps the full ordered history tree, all command bounds, and the same trial and acceptance rules. In the absence of contact the two vehicles' state transitions are independent at fixed commands. Terminal payoffs couple the positions. This distinction permits a change of linear solver under specific conditions.
+
+Let W repeat each positive leaf mass six times and let D be the diagonal matrix of edge masses times positive effort weights and the time increment. Let L be the Jacobian of the six terminal positions per leaf with respect to the bounded commands. Let F be the diagonal mask of free commands at this Newton iterate. The terminal block of the Jacobian has the form
+
+    J = I + T M,    M = L F D^{-1} L^T W / (1 + kappa).
+
+Here T contains signed terminal Hessians with the maximizing rows negated, and kappa is the nonnegative search damping. Internal acceleration variables are held independent in this partial derivative. The full Jacobian can include additional rows and columns for their equilibrium equations. Write R = sqrt(W). Since T acts independently at each leaf, it commutes with R. The equation J z = b is equivalent to
+
+    (T^{-1} + R M R^{-1}) y = T^{-1} R b,     z = R^{-1} y.
+
+The second summand is symmetric positive semidefinite since it is a Gram matrix. It has no cross-player terms since L is vehicle-separable and the mask and effort matrix are diagonal. For the coupled game, each coordinate of each leaf contributes
+
+    T = [[1.3, 0.7], [-0.7, 0.7]],   T^{-1} = [[1/2, -1/2], [1/2, 13/14]].
+
+The corresponding private-weight game has two positive diagonal blocks. Thus after grouping coordinates by player the transformed system is
+
+    A u + C v = f,   -C^T u + B v = g,
+
+with A and B symmetric positive definite, even if some commands are saturated or some rows of L are dependent. Elimination gives
+
+    (A + C B^{-1} C^T) u = f - C B^{-1} g,   v = B^{-1}(g + C^T u).
+
+Both inner solves admit Cholesky factorization. For a conjugate gradient solve of the first equation use a fixed accurate B solve. Inexact or changing inner inverses need a separate error analysis. These variables are transformed Newton increments. Eliminating one group is algebraic and has no effect on the players' information or move order.
+
+For the full Newton matrix [[J,U],[V,G]] use the same factors for all columns of [b,U]. For right-hand side [b,h], write [q,P] = J^{-1}[b,U]. Then solve (G - V P) a = h - V q, followed by z = q - P a. The remaining system can be nonsymmetric or singular. Use a general solve for this part and test the residual in the original unscaled equations. This is a change of coordinates for a single Newton step. It gives no convergence guarantee, no positive definiteness result for the full game, and no claim about impact dynamics.
+
+The link to [Adabag et al.](https://arxiv.org/pdf/2510.06179) is the use of structured elimination to expose positive definite solves. Their preconditioner for a chain does not follow from this tree calculation.
+
+
+The optional PyTorch implementation groups systems with the same leaf and switch counts. The first Newton equation can be timed separately for genuine starting states. Each timing includes the residual check. CUDA timings separate a resident batch from a round trip including host transfers. These measurements exclude building the Jacobian, the nonlinear iteration, curvature checks, and independent simulator replays. The reference training path continues to use its direct CPU solver.
+
+```sh
+python -m experiments.flight_newton --seed 0 --count 16 --device cpu
+python -m experiments.flight_newton --seed 0 --count 16 --device cuda
+python -m pytest -q tests/test_flight_schur.py
+```
+
 ## Verification
 
 Run in the locked environment with CasADi and headless flight dependencies.
