@@ -1,4 +1,4 @@
-"""Plot the two unilateral gains and their mean in simultaneous play."""
+"""Plot the two deviation gaps and their mean in simultaneous play."""
 
 import argparse
 import json
@@ -36,10 +36,10 @@ def draw(source, output):
         }
     )
     fig, ax = plt.subplots(figsize=(5.2, 1.77))
-    fig.subplots_adjust(left=0.135, right=0.717, top=0.975, bottom=0.237)
+    fig.subplots_adjust(left=0.135, right=0.67, top=0.94, bottom=0.237)
     for key, tag, col, sym, style in [
-        ("p1_gain", "P1 gain", "#a64c2c", "s", "-"),
-        ("p2_gain", "P2 gain", "#006d68", "o", "-"),
+        ("p1_gain", "P1 deviation gap", "#006c85", "s", "-"),
+        ("p2_gain", "P2 deviation gap", "#ba4b21", "o", "--"),
         ("nash_conv", "NashConv", "#465b83", None, "--"),
         ("exploitability", "Exploitability", "#222426", None, "-"),
     ]:

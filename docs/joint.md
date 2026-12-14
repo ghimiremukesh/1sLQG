@@ -38,4 +38,4 @@ CartPole starts at zero. For separate vehicles we use the informed vehicle state
 | Nominal landing | 4.0317 | 1.6509 | 0.82545 |
 | Private-weight flight | 0.81650 | 0.045770 | 0.022885 |
 
-NashConv is B−L. The gains J−L and B−J sum to it. Only the gain split on the common grids depends on path sampling. All response values are numerical. These fixed-start results do not imply performance on new starts or on bounded nonlinear plants. The large nominal landing residual includes a mean P2 deviation gain of 1.2863. This comparison uses the learned P1 policies and is distinct from previously constructed reference pairs.
+NashConv is B−L. The deviation gaps J−L and B−J sum to it. Only the split between players on the common grids depends on path sampling. All response values are numerical. These fixed-start results do not imply performance on new starts or on bounded nonlinear plants. The large nominal landing residual includes a mean P2 deviation gap of 1.2863. This comparison uses the learned P1 policies and is distinct from previously constructed reference pairs.

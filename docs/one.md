@@ -27,10 +27,10 @@ For fixed centered weights the policy is invariant to the initial dual offset. W
 
 The audit uses 16 starts per type with separate random seeds, reference plans and previous responses. It allows 180 iterations and 350 refinement iterations. Eight further batches of 16 starts at the final policies changed the weighted costs by less than 1e−12. All physical minimizing paths are saved. The search is local. The found cost is an upper bound on the infimum against P2. Hence the reported NashConv and exploitability are numerical **lower bounds**, even when gradients are small. The cost for the policy pair is integrated over CartPole exits and nominal landing histories. Private flight uses 32 draws per uniform tail with exact prefix probabilities, which affects only the estimated gain split.
 
-| Mean over five final P1 seeds against one P2 fit | P1 gain found | P2 gain | Exploitability lower bound |
+| Mean over five final P1 seeds against one P2 fit | P1 deviation gap found | P2 deviation gap | Exploitability lower bound |
 |---|---:|---:|---:|
 | CartPole | 3.378e−9 | 1.461e−10 | 1.762e−9 |
 | Nominal landing | 0.092565 | 0.206238 | 0.149402 |
 | Private-weight flight | 0.024851 | 0.002307 | 0.013579 |
 
-For nominal landing the P2 gain against the same final P1 policies was 1.2863 for the affine baseline. The P2 gain uses a maximizing response against fixed P1 and the joint cost, so this comparison is independent of how tightly we minimize against neural P2. Each method has its own optimization schedule. These results do not imply a certified improvement in total exploitability.
+Run `python -m experiments.deviation_replay` to compare P2 policies against the same P1. For P1 at update 100 in nominal landing, switching P2 from initialization to update 100 reduces its deviation gap from 2.371 to 1.253. For P1 at update 250 in private-weight flight the corresponding gap falls from 0.189 to 0.077. Comparing matched pairs at different times also changes P1, so the P2 gap can rise even when P2 responds better to the new P1.

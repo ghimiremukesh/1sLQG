@@ -75,8 +75,8 @@ def draw(path, group="all", method="neural"):
             ax.axvline(doc["accepted"], color="#888888", ls=":", lw=1)
         ax.grid(axis="y", lw=0.45, color="#d7dbe0")
         for key, label, color, ls in [
-            ("p1_gain", "P1 gain", "#006c85", "-"),
-            ("p2_gain", "P2 gain", "#ba4b21", "--"),
+            ("p1_gain", "P1 deviation gap", "#006c85", "-"),
+            ("p2_gain", "P2 deviation gap", "#ba4b21", "--"),
             ("exploitability", "Exploitability", "#28233c", "-"),
         ]:
             y = np.array([[r[key] for r in rows if r["step"] == t] for t in steps])
