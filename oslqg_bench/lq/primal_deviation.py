@@ -17,8 +17,7 @@ class Deviation:
 class DeviationProblem:
     """One control per completed history. No access to the current draw.
 
-    Native mode uses the smooth interior CartPole equations with the episode
-    stopping rule. Linear mode is strictly an LQ-model diagnostic.
+    Native mode uses the smooth interior CartPole equations through move 50. Linear mode is strictly an LQ-model diagnostic.
     """
 
     def __init__(self, law, *, native=False, bound=1.0):
@@ -56,8 +55,7 @@ class DeviationProblem:
         D = np.asarray(J)
         if not np.isfinite(y).all() or not np.isfinite(D).all():
             raise ArithmeticError("Nonfinite plant transition")
-        done = abs(y[0]) > 2.4 or abs(y[2]) > np.pi / 2
-        return y, D[:, :4], D[:, 4:5], D[:, 5:], done
+        return y, D[:, :4], D[:, 4:5], D[:, 5:], False
 
     def evaluate(self, x0, commands):
         task = self.task

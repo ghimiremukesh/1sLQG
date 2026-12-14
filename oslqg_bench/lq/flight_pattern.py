@@ -1,7 +1,6 @@
-"""Local stationary candidates on observed free-flight stopping patterns.
+"""Local stationary candidates for the full 30-move flight game.
 
-Every candidate must be checked against the true stopping rule and native
-simulator. This helper does not choose a stopping pattern or a policy.
+Solutions of the free-flight equations require replay in the native simulator.
 """
 
 from dataclasses import dataclass
@@ -10,7 +9,7 @@ from functools import lru_cache
 import numpy as np
 from scipy.sparse import csr_matrix, vstack
 
-from .flight_stopped import Rollout
+from .flight_history import Rollout
 from .flight_switch import Switches
 from .flight_transition import transition
 
@@ -33,33 +32,25 @@ def _batch(n):
 @dataclass
 class Candidate:
     rollout: Rollout
-    multipliers: np.ndarray
     stationarity: float
-    boundary: float
     iterations: int
     switch_mu: np.ndarray
     switch_slope: np.ndarray
 
 
 class Pattern:
-    def __init__(self, tree, observed, *, margin=1e-5, guards=()):
+    def __init__(self, tree, observed, *, guards=()):
         if tree.simultaneous:
             raise ValueError("Expected an ordered primal tree")
-        if not 0 < margin < 0.12:
-            raise ValueError("Invalid trigger margin")
         self.tree = tree
         self.x0 = observed.states[-1].copy()
         self.live = np.flatnonzero(observed.live)
         self.end = np.flatnonzero(observed.terminal)
         self.levels = observed.levels
-        self.margin = margin
-        both = observed.states[self.end][:, [2, 14]] < 0.12
-        early = tree.depth[self.end] < 30
-        if (both[early].sum(1) != 1).any():
-            raise ValueError("This local pattern requires a unique triggering player")
-        self.active = np.zeros((len(self.end), 6), bool)
-        self.active[:, [2, 5]] = early[:, None] & both
-        self.active = self.active.ravel()
+        if len(self.live) != len(tree.edges) or not np.all(
+            tree.depth[self.end] == tree.task.steps
+        ):
+            raise ValueError("Expected all thirty moves")
         m = observed.reach[self.end]
         w = m.sum(1)
         self.w = np.repeat(w, 6)
@@ -135,7 +126,7 @@ class Pattern:
         if z is None:
             z = np.r_[self.signed(y[:n]), np.zeros(len(y) - n)]
             free = abs(a) < 1.0 - 1.0e-5
-            mask = np.r_[self.active, np.ones(len(y) - n, dtype=bool)]
+            mask = np.r_[np.zeros(n, dtype=bool), np.ones(len(y) - n, dtype=bool)]
             if mask.any():
                 z[mask] += np.linalg.lstsq(
                     K[free][:, mask].toarray(), -(a + K @ z)[free], rcond=None
@@ -146,7 +137,6 @@ class Pattern:
             command = np.clip(raw, -1, 1)
             Y = offset + L @ command
             r = z[:n] - self.signed(Y[:n])
-            r[self.active] = 0.12 - self.margin - Y[:n][self.active]
             r = np.r_[r, -Y[n:]]
             return r, raw, command, Y
 
@@ -159,7 +149,6 @@ class Pattern:
             J = M.copy()
             J[:n] = (self.Q @ M[:n].reshape(-1, 6, len(z))).reshape(n, len(z))
             J[np.arange(n), np.arange(n)] += 1.0
-            J[:n][self.active] = M[:n][self.active]
             try:
                 dz = np.linalg.solve(J, -r)
             except np.linalg.LinAlgError as exc:
@@ -188,16 +177,12 @@ class Pattern:
             if (1.0 + proximal) * np.max(abs(raw - u)) <= tol:
                 break
         else:
-            raise ArithmeticError("No convergence on stopping pattern")
+            raise ArithmeticError("No convergence in local flight solve")
         r = self.tree.play(self.x0, mass, a[:, :3], a[:, 3:])
         if not np.array_equal(r.end, self.leaf_ends) or not np.array_equal(
             r.reach, self.reach
         ):
             raise ArithmeticError("Pattern or mass changed")
-        if np.any(
-            r.states[np.flatnonzero(r.live & ~r.terminal)][:, [2, 14]] <= 0.12 + tol
-        ):
-            raise ArithmeticError("An earlier guard binds")
         actual = r.states[self.end][:, [0, 1, 2, 12, 13, 14]].ravel()
         y, L = self.project(a)
         n = len(self.w)
@@ -205,12 +190,7 @@ class Pattern:
         z = z[:n]
         if np.max(abs(y[n:]), initial=0) > tol or np.max(abs(y[:n] - actual)) > tol:
             raise ArithmeticError("Inconsistent controller switches")
-        mu = np.zeros_like(z)
-        mu[self.active] = (z - self.signed(actual))[self.active]
-        if mu.min() < -tol:
-            raise ArithmeticError("Trigger multiplier has the wrong sign")
-        boundary = np.max(abs(actual[self.active] - (0.12 - self.margin)), initial=0.0)
-        z = self.signed(actual) + mu
+        z = self.signed(actual)
         G, slope = self.switches.adjoint(z, theta)
         u = a[self.live].ravel()
         if np.any(theta > tol) or np.any(theta < slope - tol):
@@ -220,13 +200,9 @@ class Pattern:
         )
         G = u + G / self.D
         err = np.max(abs(np.clip(u - G, -1, 1) - u))
-        if (
-            not np.isfinite(err)
-            or err > 50 * tol
-            or boundary > min(self.margin / 2, 10 * tol)
-        ):
-            raise ArithmeticError(f"Invalid final residuals {err} {boundary}")
-        return Candidate(r, mu, err, boundary, k + 1, theta, slope)
+        if not np.isfinite(err) or err > 50 * tol:
+            raise ArithmeticError(f"Invalid final residuals {err}")
+        return Candidate(r, err, k + 1, theta, slope)
 
 
 def _seed_player(p, a, player, maxiter):
@@ -236,10 +212,6 @@ def _seed_player(p, a, player, maxiter):
     n = len(p.live)
     ix = np.arange(6 * n).reshape(n, 6)[:, 3 * player : 3 * (player + 1)].ravel()
     sign = 1 - 2 * player
-    other = 1 - player
-    guard = p.active.reshape(-1, 6).copy()
-    guard[:, 3 * other : 3 * (other + 1)] = False
-    guard = guard.ravel()
     b = a[p.live].ravel()
     stage = p.D[ix]
     scale = 1 / np.sqrt(stage)
@@ -259,24 +231,16 @@ def _seed_player(p, a, player, maxiter):
             stage @ (b[ix] ** 2) + sign * (p.w * pos_sign * y) @ (g + p.q.ravel())
         ) / 2
         grad = (stage * b[ix] + (L.T @ (p.w * g))[ix]) * scale
-        c = 0.12 - p.margin - y[guard]
-        dc = -L[guard][:, ix].toarray() * scale[None, :]
         last = v.copy()
-        cache = (val, grad, c, dc)
+        cache = (val, grad)
         return cache
 
-    cons = (
-        ({"type": "ineq", "fun": lambda v: calc(v)[2], "jac": lambda v: calc(v)[3]},)
-        if guard.any()
-        else ()
-    )
     res = minimize(
         lambda v: calc(v)[:2],
         b[ix] / scale,
         method="SLSQP",
         jac=True,
         bounds=list(zip(-1 / scale, 1 / scale, strict=True)),
-        constraints=cons,
         options={"ftol": 1e-11, "maxiter": maxiter},
     )
     calc(res.x)
@@ -286,15 +250,13 @@ def _seed_player(p, a, player, maxiter):
     return bool(res.success), int(res.nfev)
 
 
-def initialize_pattern(
-    tree, observed, mass, *, sweeps, margin=1.0e-5, switch_tol=1.0e-5, maxiter=100
-):
+def initialize_pattern(tree, observed, mass, *, sweeps, switch_tol=1.0e-5, maxiter=100):
     """Find an initial active set. Only a later solve can establish stationarity."""
     from .flight_switch import detect
 
     if sweeps < 1 or maxiter < 1 or not 0 < switch_tol < 1:
         raise ValueError("Invalid initialization settings")
-    p = Pattern(tree, observed, margin=margin)
+    p = Pattern(tree, observed)
     a = p.warm.copy()
     report = []
     for _ in range(sweeps):
@@ -302,7 +264,5 @@ def initialize_pattern(
             report.append(_seed_player(p, a, i, maxiter))
     r = tree.play(p.x0, mass, a[:, :3], a[:, 3:])
     if not np.array_equal(r.end, p.leaf_ends) or not np.array_equal(r.reach, p.reach):
-        raise ArithmeticError("Initialization left the proposed stopping pattern")
-    return Pattern(
-        tree, r, margin=margin, guards=detect(tree, r, tol=switch_tol)
-    ), report
+        raise ArithmeticError("Initialization changed the complete tree")
+    return Pattern(tree, r, guards=detect(tree, r, tol=switch_tol)), report

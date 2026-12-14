@@ -1,5 +1,7 @@
 # Landing approach in PyBullet
 
+**Archived pilot.** These records used an altitude cutoff and limited lookahead. They are excluded from the paper’s fixed-horizon evaluation. For current results and reproduction instructions see [simulator deviations](../simulator-curves.md). To reproduce this archived pilot use the code at commit bda64be.
+
 Both drones approach the same private site. The two possible targets are (−0.65, 0.5, 0.85) and (0.65, 0.5, 0.85) m. Site 1 weights squared position errors by (1, 20, 1) and site 2 by (20, 1, 1). P1 minimizes its weighted squared error minus P2's, plus signed control effort. We score the approach at a fixed target altitude. The ten-move LQ landing example separately penalizes terminal velocity and targets ground level.
 
 ## Held-out policy comparisons

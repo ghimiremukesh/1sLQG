@@ -109,7 +109,7 @@ class IsaacFlight:
             for robot in self.robots:
                 robot.update(0.01)
         x = self.state()
-        return x, bool(min(x[2], x[8]) < 0.12), {}
+        return x, False, {}
 
     def rgb_frame(self, eye, target):
         def as_position(v):

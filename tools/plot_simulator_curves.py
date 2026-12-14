@@ -44,8 +44,7 @@ def validate(data):
                     assert len(d["p1_lengths"]) == 2
                     assert len(d["p2_lengths"]) == rows[r["iteration"]]["paths"]
                     assert all(
-                        1 <= k <= data["horizon"]
-                        for k in d["p1_lengths"] + d["p2_lengths"]
+                        k == data["horizon"] for k in d["p1_lengths"] + d["p2_lengths"]
                     )
                     assert d["p2_cost"] <= B + 1e-12
             else:
@@ -113,11 +112,12 @@ def draw(root, output, native):
             panel(fig, ax.get_position().x0 - 0.012, 0.905, letter, title)
             end = len(data["rows"]) - 1
             ax.set_yscale("log")
-            ax.set_ylim(*((0.012, 8) if native else (2e-13, 2)))
-            ax.set_yticks([0.02, 0.1, 0.5, 2, 5] if native else [1, 1e-4, 1e-8, 1e-12])
+            ax.set_ylim(*((6e-5, 2) if native else (2e-13, 2)))
+            ax.set_yticks(
+                [1.0, 1e-1, 1e-2, 1e-3, 1e-4] if native else [1, 1e-4, 1e-8, 1e-12]
+            )
             if native:
-                ax.set_yticklabels(["0.02", "0.1", "0.5", "2", "5"])
-                assert all(0.012 < r["lower_bound"] < 8 for r in data["native"])
+                assert all(6e-5 < r["lower_bound"] < 2 for r in data["native"])
             ax.yaxis.set_minor_locator(NullLocator())
             ax.grid(axis="y", lw=0.45, color="#d5d5d5")
             ax.set_axisbelow(True)

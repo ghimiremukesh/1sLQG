@@ -1,0 +1,55 @@
+# Fixed-horizon flight on a signaling tree
+
+## Conditional laws and costs
+
+Both games have $K=30$ moves of 0.1 s each. Each move includes ten native controller calls. For a complete path $l$ and type $i$ let $m_{li}$ denote the joint mass. Every edge $e$ has mass $m_{ei}=\sum_{l\succeq e}m_{li}$. Write $p(e)$ for the preceding public prefix.
+
+At each edge form $x_e=f(x_{p(e)},u_e,v_{\pi(e)})$. Here $\pi(e)=e$ in the ordered primal solve. For a simultaneous deviation against observable P1 feedback, $\pi(e)=p(e)$, so all current children share a single command. P1 can depend on completed P2 actions. With $T$ the edges at depth 30, compute
+$$
+ J=\sum_e\sum_i m_{ei} \left[r_i(u_e,v_{\pi(e)}) + {\bf1}_{e\in T}g_i(x_e)\right].
+$$
+Equivalently $J=\sum_{li}m_{li}C_{li}$, where $C_{li}$ includes all thirty stage costs and the terminal term exactly once. The partial derivative in $m_{li}$ at fixed commands is $C_{li}$. A complete array of commands describes an execution. A policy must also specify the response to deviations.
+
+## Adjoint calculation
+
+Where the transitions are smooth, let $a_e=\sum_i m_{ei}g_{i,x}(x_e)$ at a terminal edge. Sweep the tree in reverse order, initializing all other costates and control derivatives to zero. For each executed edge perform
+$$
+ G^u_e=\sum_i m_{ei}r_{i,u}+f_u^\top a_e,\qquad
+ G^v_{\pi(e)}\mathrel{+}=\sum_i m_{ei}r_{i,v}+f_v^\top a_e,\qquad
+ a_{p(e)}\mathrel{+}=f_x^\top a_e.
+$$
+These equations follow by substituting $dx_e=f_x dx_{p(e)}+f_u du_e+f_v dv_{\pi(e)}$ into $dJ$ on each edge. With a differentiable P1 state feedback $u_e(x_{p(e)})$, add $(D_x u_e)^\top G^u_e$ to the parent. With strictly causal dependence on P2's action history apply the transpose of that causal map to $G^u$ instead. An action encoder must be differentiated on its actual smooth branch. No derivative through an instantaneous change in which labels are observable is claimed.
+
+## Local free-flight equations
+
+For the ordered primal history let $l$ now index terminal edges, with total reach $w_l$ and conditional terminal payoff $g_l$. Group the controls on all edges into $a$, P1 first and P2 second within an edge. At a nominal trajectory linearize the terminal positions as $Y=b+La$. The $6$ by $6$ block $L_{le}$ is zero unless $e$ precedes or equals $l$. On the path it is the product of subsequent state Jacobians, projected onto positions, times the edge command Jacobian. Between contacts the physical map for each player's vehicle is independent of the other player's commands. The terminal quadratic can still couple both vehicles.
+
+Write $S=\mathrm{diag}(I_3,-I_3)$, $Q_l,q_l$ for the conditional position quadratic in the half-Hessian convention and $D_e=w_e\tau\,\mathrm{diag}(R,S_{\rm effort})$. Let $W$ repeat each terminal reach six times. The signed gradients of stage effort are $Da$. Each vehicle's free-flight motion is independent of the other player's commands. This lets the maximizing sign pass through the transpose of the terminal position Jacobian. With $Q$ block diagonal in the leaves, the projected equations become
+$$
+ z_l=S(Q_lY_l+q_l),\qquad
+ a(z)=\operatorname{clip}(-D^{-1}L^\top Wz,-1,1).
+$$
+With $P$ the diagonal free-command mask, $dY/dz=-M$ for $M=LPD^{-1}L^\top W$. The Newton matrix for $z-S(QY+q)$ is $I+SQM$. Recompute both the trajectory and $L$ after changing controls. Check final stationarity against the original nonlinear equations. This is a local check. Native replay is required, since the free-flight model excludes impacts.
+
+## Acceleration saturation inside a move
+
+At controller tick $j$ the normalized component of requested acceleration is $b=\operatorname{clip}(a_d-v_d,-1,1)$. At a switch with sign $s\in\{-1,1\}$ write $\sigma=s(a_d-v_d)-1$. Locally $b=s+s\min(\sigma,0)$. Use the saturated side $b=s$ as the smooth extension for this component and impose $\sigma=0$. The extension is only an equation solver. The candidate is evaluated with the original clip.
+
+Append the zero-valued switch equations to the output vector, their Jacobian rows to $L$, the reach of the relevant edge to $W$, and a conditional multiplier $\theta_j$ to $z$. Those residuals are $-\sigma$, so their Newton rows are again rows of $M$. Let $\gamma_j$ be the partial derivative in the substituted $b$ of the signed physical payoff plus the weighted switch equations, divided by the reach of the edge. A necessary check for a regular minimum along this switch is
+$$s\gamma_j\le \theta_j\le 0.$$
+Indeed, when $\sigma$ increases from zero the signed derivative contribution after elimination of the smooth stationarity equation is $-\theta_j$. For a decrease it is $s\gamma_j-\theta_j$. The latter must be nonpositive. The sign of each player's payoff has already been incorporated. This calculation assumes that each switch can be varied in either direction on the feasible tangent space. With dependent active gradients no sufficiency or uniqueness is inferred. The stationarity residual is calculated for the augmented equations. An ordinary smooth gradient evaluated at the switch can be nonzero.
+
+Check the multipliers independently by propagating the transpose of the state and guard Jacobians from the terminal positions, including all later switches. Root commands equal to a box endpoint at the reset velocity have only one feasible side. These ties must use the derivative from within the command box. The calculation does not certify a global saddle or differentiate through a contact impulse.
+
+We can stabilize the local step by adding a diagonal term $\kappa D(a-a_{\rm old})$ to the signed stationarity equation of the linearized solve. This replaces the projected argument by $(\kappa a_{\rm old}-D^{-1}L^\top Wz)/(1+\kappa)$ and divides $M$ by $1+\kappa$. The added term vanishes at a fixed point. Check final stationarity against the original unregularized equations. To initialize the guard multipliers near a candidate we fit the free-coordinate control equations by least squares with all other position slopes set by the observed terminal cost. This initialization has no effect on the stationarity criteria.
+
+## Verification
+
+Run in the locked environment with CasADi and headless flight dependencies.
+
+~~~sh
+python -m pytest -q tests/test_flight_transition.py tests/test_flight_history.py tests/test_flight_pattern.py tests/test_flight_response.py
+python -m experiments.flight_contact_audit runs/flight-contact/audit.json
+~~~
+
+The tests cover all thirty moves, both information patterns, derivatives, a local solve and the native replay gate. The contact audit perturbs both players' commands on a full path to check numerical sensitivity. It does not measure exploitability.

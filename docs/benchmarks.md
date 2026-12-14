@@ -27,8 +27,7 @@ center-of-mass inertia for a pole of length 1 m and width 0.05 m. With
 pole mass 0.1 kg the inertia is 0.0083541667 kg m². We solve the coupled
 cart and angular acceleration equations at each 0.01 s substep, updating
 velocities before positions. The command is held at 6u + 1.5v newtons.
-The simulator adapter remains responsible for physical limits and early
-termination.
+The simulator adapter enforces physical limits. Each game runs to its specified terminal time.
 
 Run `python -m experiments.cartpole_plant` after installing the CartPole
 dependencies. The check compares the two state coordinates, their
@@ -44,7 +43,7 @@ The [coupled flight](results/flight-bullet.md) and [landing approach](results/fl
 
 Use `flight-bullet` for the flight column. P1 minimizes squared terminal target error minus 0.35 times squared inter-vehicle separation, plus signed effort. In `flight-landing`, replace the terminal term by the difference of weighted squared target errors for P1 and P2. The diagonal weights are (1, 20, 1) for the left goal and (20, 1, 1) for the right. The same private bit selects both the destination and the high-precision axis.
 
-Both games use two vehicles in PyBullet DIRECT, the same initial distribution, velocity tracker, altitude target, action bounds and termination rules. Each step costs $0.05(0.18\|u\|^2-0.60\|v\|^2)$ before the terminal term. These are approach objectives at a fixed target altitude of 0.85 m. There is no touchdown event. The comparison changes both P2’s objective and the terminal weights, so it cannot identify a weight-only effect. Pair scenarios across games and compare learned, immediate and type-independent signaling **within** each payoff. Use separate training runs and opponent banks. Report the change in cost relative to immediate revelation, first posterior, both goal errors and separation.
+Both games use two vehicles in PyBullet DIRECT, the same initial distribution, velocity tracker, altitude target, action bounds and a three-second duration. Both players issue 30 commands at 0.1 s intervals, including after ground contact. Each step costs $0.05(0.18\|u\|^2-0.60\|v\|^2)$ before the terminal term. These are approach objectives at a fixed target altitude of 0.85 m. There is no touchdown event. The comparison changes both P2’s objective and the terminal weights, so it cannot identify a weight-only effect. Pair scenarios across games and compare learned, immediate and type-independent signaling **within** each payoff. Use separate training runs and opponent banks. Report the change in cost relative to immediate revelation, first posterior, both goal errors and separation.
 
 ## Installation
 

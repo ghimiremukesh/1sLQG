@@ -1,4 +1,4 @@
-"""Full flight histories, with first-passage costs and free-flight derivatives.
+"""Fixed 30-move flight histories with free-flight derivatives.
 
 Controls supplied here describe an execution. Caller is responsible for
 implementing P1 feedback and making completed labels observable in any
@@ -70,11 +70,6 @@ class Pullback:
     v: np.ndarray
 
 
-def stopped(x):
-    """Apply the simulator's strict altitude guard at decision times."""
-    return np.min(x[..., [2, 14]], axis=-1) < 0.12
-
-
 class FlightHistory:
     """Edges indexed from zero, with an extra slot for the root state at -1."""
 
@@ -141,17 +136,9 @@ class FlightHistory:
         N = len(self.edges)
         states = np.full((N + 1, 24), np.nan)
         states[-1] = x0
-        terminal = np.zeros(N + 1, dtype=bool)
-        live = np.zeros(N + 1, dtype=bool)
-        live[-1] = True
-        levels = []
-        for level in self.levels:
-            p = self.parent[level]
-            idx = level[live[p] & ~terminal[p]]
-            if not len(idx):
-                break
-            levels.append(idx)
-            live[idx] = True
+        terminal = self.depth == self.task.steps
+        live = np.ones(N, dtype=bool)
+        for idx in self.levels:
             parent = states[self.parent[idx]]
             a = np.hstack((u[idx], v[self.vid[idx]]))
             nxt = np.asarray(
@@ -160,14 +147,10 @@ class FlightHistory:
             if not np.isfinite(nxt).all():
                 raise ArithmeticError("Nonfinite flight transition")
             states[idx] = nxt
-            terminal[idx] = stopped(nxt) | (self.depth[idx] == 30)
-        if not (terminal[self.trace].sum(1) == 1).all():
-            raise ArithmeticError("Terminal edges must partition the paths")
-        end = self.trace[np.arange(len(m)), np.argmax(terminal[self.trace], axis=1)]
+        end = self.trace[:, -1]
         t = self.task
         reach = np.zeros((N, 2))
         np.add.at(reach, self.trace.ravel(), np.repeat(m, 30, axis=0))
-        reach[~live[:-1]] = 0.0
         a = v[self.vid]
         stage = (
             0.5
@@ -177,21 +160,20 @@ class FlightHistory:
                 - np.einsum("ni,tij,nj->nt", a, t.S, a)
             )
         )
-        stage[~live[:-1]] = 0.0
         x = states[end][:, PUBLIC]
         g = 0.5 * np.einsum("ni,tij,nj->nt", x, t.Q, x) + x @ t.q.T + t.c
         path_cost = stage[self.trace].sum(1) + g
         return Rollout(
             states,
-            live[:-1],
-            terminal[:-1],
+            live,
+            terminal,
             end,
             float(np.sum(path_cost * m)),
             path_cost,
             reach,
             u,
             v,
-            tuple(levels),
+            self.levels,
         )
 
     def pullback(self, r, *, payoff=1.0, altitude=None, feedback=None):
@@ -245,18 +227,18 @@ class Replay:
     lengths: np.ndarray
     state_error: float
     path_error: float
-    same_stops: bool
+    full_horizon: bool
     contacts: int
 
     def check(self, tol=1e-10):
         if (
             self.contacts
-            or not self.same_stops
+            or not self.full_horizon
             or not (self.state_error <= tol and self.path_error <= tol)
         ):
             raise ArithmeticError(
                 f"Unverified free flight: state={self.state_error}, cost={self.path_error}, "
-                f"stops_match={self.same_stops}, contacts={self.contacts}"
+                f"full_horizon={self.full_horizon}, contacts={self.contacts}"
             )
 
 
@@ -281,6 +263,8 @@ def replay(tree, r, engine, seed, mass):
         for k, e in enumerate(path):
             a, b = r.u[e], r.v[tree.vid[e]]
             public, done, _ = engine.advance(a, b)
+            if done:
+                raise ArithmeticError("Unexpected termination in fixed flight game")
             obs = engine.obs
             reconstructed = np.c_[
                 public.reshape(2, 6),
@@ -298,11 +282,7 @@ def replay(tree, r, engine, seed, mass):
                 bool(pybullet.getContactPoints(physicsClientId=engine.plant.CLIENT))
             )
             for i in range(2):
-                costs[j, i] += tree.task.cost(
-                    public, a, b, i, done or k + 1 == tree.task.steps
-                )
-            if done:
-                break
+                costs[j, i] += tree.task.cost(public, a, b, i, k + 1 == tree.task.steps)
         lengths.append(k + 1)
     lengths = np.asarray(lengths)
     return Replay(

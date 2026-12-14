@@ -77,7 +77,7 @@ class CartPole:
             randomized_init=True,
             task_info={**Plant.TASK_INFO, "stabilization_goal_tolerance": 0.0},
             normalized_rl_action_space=False,
-            done_on_out_of_bound=True,
+            done_on_out_of_bound=False,
         )
 
     def reset(self, seed, kind):
@@ -137,7 +137,9 @@ class BulletFlight:
                 rpm.append(np.sqrt(np.maximum(forces, 0) / self.plant.KF))
             self.obs, *_ = self.plant.step(np.clip(rpm, 0, self.plant.MAX_RPM))
         state = self.state()
-        return state, bool(min(state[2], state[8]) < 0.12), {}
+        # The game has a fixed terminal time. Ground contact affects the
+        # physics, never the number of moves or the time of scoring.
+        return state, False, {}
 
     def close(self):
         self.plant.close()

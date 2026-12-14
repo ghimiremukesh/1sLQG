@@ -85,10 +85,13 @@ def test_jacobian_on_public_history(flight):
     np.testing.assert_allclose(refs, FD, rtol=2e-6, atol=1e-7)
 
 
-def test_opponent_can_trigger_early_termination(flight):
+def test_opponent_descent_preserves_terminal_time(flight):
     flight.reset(42, 0)
+    heights = []
     for k in range(30):
-        state, done, _ = flight.advance(np.zeros(3), np.array([0.0, 0.0, -1.0]))
-        if done:
-            break
-    assert done and k < 29 and state[8] < 0.12 and state[2] > 0.12
+        state, done, _ = flight.advance(
+            np.zeros(3), np.array([0.0, 0.0, -1.0 if k < 15 else 1.0])
+        )
+        assert not done
+        heights.append(state[8])
+    assert min(heights) < 0.12 and heights[-1] > 0.12

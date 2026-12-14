@@ -77,7 +77,7 @@ from past actions by applying the same encoder. Siblings must share
 a single P2 command. This response problem has different information
 than the inner solve used to train P1.
 
-On a region with constant activity, encoding choices and stopping times,
+On a region with constant activity and encoding choices,
 write $D_e$ for the Jacobian of the frozen P1 command with respect to
 the pre-move state. Along an edge, let $A,B,C$ be the Jacobians of the
 plant with respect to state, P1 and P2. Weight stage and terminal
@@ -218,7 +218,7 @@ higher feasible cost in all cases. The native evaluator conditions each
 continuation on the actual state and solves through move 50. For a linear
 homogeneous model the evaluator first checks feasibility of the entire
 unconstrained continuation, using a bounded solve if any component could
-bind. Tests compare actions, states, gradients and stopping times with
+bind. Tests compare actions, states, gradients and full path lengths with
 the independent Python implementation. Verification restores each policy,
 recomputes the stronger attack and checks every reached transition and
 the aggregate cost in headless PyBullet. The comparison is between feasible

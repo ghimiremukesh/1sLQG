@@ -9,8 +9,8 @@ from pathlib import Path
 import numpy as np
 
 from oslqg_bench.engines import make_engine
+from oslqg_bench.lq.flight_history import FlightHistory, lifted
 from oslqg_bench.lq.flight_pattern import Pattern
-from oslqg_bench.lq.flight_stopped import FlightHistory, lifted
 from oslqg_bench.rollout import scenario
 from oslqg_bench.tasks import make_task
 

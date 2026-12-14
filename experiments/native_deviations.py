@@ -49,7 +49,7 @@ def evaluate(task, engine, frame):
     )
     pol = HistoryPolicy(frame["offset"], frame["gain"])
     count = 0
-    stopping = []
+    descent = []
     moves = []
 
     def cost(i, u, v):
@@ -58,11 +58,13 @@ def evaluate(task, engine, frame):
         np.testing.assert_allclose(x, frame["x"], rtol=0, atol=1e-10)
         count += 1
         total = 0.0
+        if len(u) != task.steps:
+            raise ValueError("Expected a full command sequence")
         for t, (a, b) in enumerate(zip(u, v, strict=True)):
             x, done, _ = engine.advance(a, b)
-            total += task.cost(x, a, b, i, done or t + 1 == task.steps)
-            if done:
-                break
+            if done and t + 1 != task.steps:
+                raise ArithmeticError("Simulator terminated before its fixed endpoint")
+            total += task.cost(x, a, b, i, t + 1 == task.steps)
         moves.append(t + 1)
         return total
 
@@ -115,8 +117,8 @@ def evaluate(task, engine, frame):
         test(a + du, b + dv)
         test(a - du, b - dv)
     if task.family == "flight":
-        # Use the same probes for both players on both payoffs. A descent
-        # can end play before the nominal tracking objective is attained.
+        # Include vertical deviations for both players. All commands are
+        # evaluated over the complete horizon, including after contact.
         for mode, a, b in (
             ("vertical", np.zeros_like(best), np.zeros_like(incumbent)),
             ("horizontal", best.copy(), incumbent.copy()),
@@ -126,7 +128,7 @@ def evaluate(task, engine, frame):
                 b[:, :, 2] = -speed
                 moves.clear()
                 val = test(a, b)
-                stopping.append(
+                descent.append(
                     {
                         "mode": mode,
                         "speed": speed,
@@ -136,7 +138,7 @@ def evaluate(task, engine, frame):
                     }
                 )
     return {
-        **({"descent": stopping} if stopping else {}),
+        **({"descent": descent} if descent else {}),
         "episodes": count,
         "pair": J,
         "initial_by_type": initial.tolist(),

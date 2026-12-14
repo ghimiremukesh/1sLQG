@@ -47,10 +47,10 @@ def test_active_and_shifts(model, bound):
     assert np.nanmax(abs(y.actions)) == pytest.approx(min(bound, 1.0))
 
 
-def test_early_termination():
+def test_full_horizon_after_crossing_track_threshold():
     t = CartPoleTree([(0,) * 50], "original", np.inf)
     y = compare(
         t, np.array([2.39, 3.0, 0.4, 0.0]), np.array([[0.5, 0.5]]), np.ones((50, 1))
     )
-    assert np.isfinite(y.actions).sum() == 1
-    assert y.early == 1.0
+    assert np.isfinite(y.actions).sum() == 50
+    assert y.early == 0.0

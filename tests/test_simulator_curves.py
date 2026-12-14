@@ -55,14 +55,10 @@ def test_full_game_curves(game):
 
 
 @pytest.mark.parametrize("game", ["flight-bullet", "flight-landing"])
-def test_terminal_deviation_both_payoffs(game):
+def test_fixed_horizon_both_payoffs(game):
     result = json.loads((ROOT / f"{game}.json").read_text())
     for row in result["native"]:
         # The previous probes are still available and must never beat the new bound.
         assert row["lower_bound"] >= row["search"][13]
-    last = result["native"][-1]
-    descent = last["descent"][-1]
-    assert descent["speed"] == 1 and descent["mode"] == "horizontal"
-    assert set(descent["p2_lengths"]) == {9}
-    assert descent["p2_cost"] == last["p2_cost"]
-    assert descent["p2_cost"] > last["pair"] + 0.5
+        for probe in row["descent"]:
+            assert set(probe["p1_lengths"] + probe["p2_lengths"]) == {30}

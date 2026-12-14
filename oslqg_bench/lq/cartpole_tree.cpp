@@ -248,7 +248,7 @@ namespace {
 struct Realized {
     std::vector<int> children;
     double mass[2]{}, jac[6][4]{}, du[4]{}, adjoint[4]{};
-    bool reached=false, stopped=false;
+    bool reached=false;
 };
 }
 
@@ -291,7 +291,7 @@ extern "C" int simultaneous(int count,int parents,const int* parent,const int* l
         tree[0].reached=true;
         for(int h=0;h<parents;++h) {
             auto& node=tree[h];
-            if(!node.reached || node.stopped) continue;
+            if(!node.reached) return 7;
             const auto* x=state+4*h;
             const auto& c=node.children;
             int size=1;
@@ -363,12 +363,10 @@ extern "C" int simultaneous(int count,int parents,const int* parent,const int* l
                 auto* next=state+4*i;
                 double* out[]={next,e.jac[0],H};
                 transition(in,out,nullptr,nullptr,0);
-                e.stopped=std::abs(next[0])>2.4 || std::abs(next[2])>1.5707963267948966;
                 double reach=e.mass[0]+e.mass[1];
                 double R=e.mass[0]*cost[4]+e.mass[1]*cost[5];
                 stats[0]+=.5*(R*u*u-reach*cost[6]*v[h]*v[h]);
-                if(e.stopped || i>=parents) {
-                    if(e.stopped && i<parents) stats[2]+=reach;
+                if(i>=parents) {
                     for(int j=0;j<4;++j) {
                         e.adjoint[j]=reach*cost[j]*next[j];
                         stats[0]+=.5*next[j]*e.adjoint[j];

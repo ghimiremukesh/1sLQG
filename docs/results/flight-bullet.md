@@ -1,5 +1,7 @@
 # Coupled flight in PyBullet
 
+**Archived pilot.** These records used an altitude cutoff and limited lookahead. They are excluded from the paper’s fixed-horizon evaluation. For current results and reproduction instructions see [simulator deviations](../simulator-curves.md). To reproduce this archived pilot use the code at commit bda64be.
+
 P1 knows its destination. The other drone tries to stay close to P1. The terminal cost is P1's squared distance to the destination minus 0.35 times the squared separation. Both drones act simultaneously every 0.1 s. We apply the terminal cost after 30 decisions or when either drone drops below 0.12 m, whichever comes first.
 
 ## Held-out policy comparisons

@@ -117,7 +117,9 @@ class NativeLaw:
                 x, done, _ = engine.advance(u, a)
                 if not np.isfinite(x).all():
                     raise ArithmeticError("Nonfinite native trajectory")
-                terminal = done or k + 1 == t.task.steps
+                if done:
+                    raise ArithmeticError("Unexpected termination in fixed flight game")
+                terminal = k + 1 == t.task.steps
                 contact = bool(
                     pybullet.getContactPoints(physicsClientId=engine.plant.CLIENT)
                 )

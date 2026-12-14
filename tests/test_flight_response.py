@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from oslqg_bench.engines import make_engine
+from oslqg_bench.lq.flight_history import FlightHistory
 from oslqg_bench.lq.flight_response import NativeLaw, response_search
-from oslqg_bench.lq.flight_stopped import FlightHistory
 from oslqg_bench.lq.primal_control import PrimalControl
 from oslqg_bench.rollout import scenario
 from oslqg_bench.tasks import make_task
@@ -44,7 +44,7 @@ def engine():
         yield e
 
 
-def test_observation_and_stopped_cost(engine):
+def test_observation_and_full_cost(engine):
     law = example()
     t = law.tree
     v = np.zeros(t.vshape)
@@ -60,11 +60,11 @@ def test_observation_and_stopped_cost(engine):
         return np.full((len(law.children[h]), 3), [1.2, 0, 0])
 
     z = law.evaluate(engine, SEED, policy, v)
-    assert z.lengths[0] == 30 and z.lengths[1] == z.lengths[2] < 16
-    assert len(visits) == sum(z.lengths[:2]) - 1
+    assert np.all(z.lengths == 30)
+    assert len(visits) == len(t.response)
     assert np.nanmax(abs(z.u)) <= 1
     assert np.linalg.norm(z.u[0] - z.u[1]) > 0.001
-    np.testing.assert_array_equal(z.path_cost[1], z.path_cost[2])
+    assert np.min(z.states[:, 8]) < 0.12
     # Decode the actual actions, reconstructing P2 from past commands only.
     for l, path in enumerate(PATHS):
         for i in range(2):
