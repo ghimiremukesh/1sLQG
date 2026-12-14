@@ -40,7 +40,8 @@ class Candidate:
 
 
 class Pattern:
-    def __init__(self, tree, observed, *, guards=(), compiled=False):
+    def __init__(self, tree, observed, *, guards=(), compiled=False, tangents=None):
+        self.tangents = tangents
         self.batch = batch if compiled else _batch
         if tree.simultaneous:
             raise ValueError("Expected an ordered primal tree")
@@ -87,13 +88,39 @@ class Pattern:
         N = len(self.tree.edges)
         x = np.full((N + 1, 2, 12), np.nan)
         x[-1] = self.x0.reshape(2, 12)
-        jac = np.empty((N, 2, 12, 15))
+        jac = np.full((N, 2, 12, 15), np.nan)
         for idx in self.levels:
             z = x[self.tree.parent[idx]].reshape(-1, 12)
-            y, G = self.batch(len(z))(z.T, a[idx].reshape(-1, 3).T)
+            commands = a[idx].reshape(-1, 3).T
+            if self.tangents is None:
+                y, G = self.batch(len(z))(z.T, commands)
+                jac[idx] = np.asarray(G).T.reshape(-1, 2, 15, 12).swapaxes(2, 3)
+            else:
+                y, _ = batch(len(z), monitor=True)(z.T, commands)
             x[idx] = np.asarray(y).T.reshape(-1, 2, 12)
-            jac[idx] = np.asarray(G).T.reshape(-1, 2, 15, 12).swapaxes(2, 3)
             self.switches.apply(idx, x, a, jac)
+        if self.tangents is not None:
+            # Root one-sided and pinned switch derivatives are supplied by
+            # Switches.apply. Never replace them with interior derivatives.
+            ordinary = np.ones((N, 2), dtype=bool)
+            if self.tree.at_reset:
+                ordinary[self.levels[0]] = False
+            for e, v in self.switches.groups:
+                ordinary[e, v] = False
+            if ordinary.any():
+                inputs = np.c_[
+                    x[self.tree.parent][ordinary], a.reshape(N, 2, 3)[ordinary]
+                ]
+                out = self.tangents(inputs)
+                if (
+                    out.shape != (len(inputs), 16, 12)
+                    or not np.isfinite(out).all()
+                    or np.max(abs(out[:, 0] - x[:-1][ordinary])) > 1.0e-10
+                ):
+                    raise ArithmeticError("Unverified batched flight transition")
+                jac[ordinary] = out[:, 1:].swapaxes(1, 2)
+            if not np.isfinite(jac).all():
+                raise ArithmeticError("Missing flight derivatives")
         C = np.broadcast_to(np.eye(12)[:3], (len(self.end), 2, 3, 12)).copy()
         rows, cols, entries = [], [], []
         for ids, idx in self.ancestry:

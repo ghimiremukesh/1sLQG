@@ -130,11 +130,11 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
     raise ArithmeticError("Controller direction exceeded budget")
 
 
-def _search(t, r, m, spec, budget, proximal, refine, repeated):
+def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents):
     if budget <= 0:
         raise ArithmeticError("Controller active set exceeded budget")
     target = 2.0e-11 if refine else 2.0e-9
-    p = Pattern(t, r, compiled=True, guards=spec)
+    p = Pattern(t, r, compiled=True, guards=spec, tangents=tangents)
     sw = p.switches
     ids = tuple(np.array(spec, dtype=int).reshape(-1, 5)[:, :4].T)
     a = p.warm.copy()
@@ -176,6 +176,7 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated):
                     proximal,
                     refine,
                     repeated,
+                    tangents,
                 )
             prev = data
         sw.pinned = sw.sign * (1 + c)
@@ -221,7 +222,7 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated):
         )
     obs = t.play(p.x0, m, a[:, :3], a[:, 3:])
     active = detect(t, obs, tol=2e-8)
-    trial = Pattern(t, obs, compiled=True, guards=active)
+    trial = Pattern(t, obs, compiled=True, guards=active, tangents=tangents)
     q = trial.solve(m, initialize=True, tol=1e-9 if refine else 1e-8)
     if detect(t, q.rollout, tol=1.0e-7) != active:
         raise ArithmeticError("Unresolved acceleration switch")
@@ -238,6 +239,7 @@ def solve_active(
     proximal=0.0,
     refine=False,
     repeated=False,
+    tangents=None,
 ):
     """Warm start at a previously solved law using its active acceleration guards.
 
@@ -251,5 +253,13 @@ def solve_active(
     if not 0 <= proximal < np.inf:
         raise ValueError("Invalid proximal term")
     return _search(
-        tree, observed, mass, tuple(guards), budget, proximal, refine, repeated
+        tree,
+        observed,
+        mass,
+        tuple(guards),
+        budget,
+        proximal,
+        refine,
+        repeated,
+        tangents,
     )

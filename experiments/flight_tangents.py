@@ -123,6 +123,13 @@ class Tangents:
         self.run.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_int, ct.c_void_p]
         self.run.restype = ct.c_int
 
+    def numpy(self, inputs):
+        """Adapter for the CPU tree solver. Return values and all 15 columns."""
+        import torch
+
+        data = torch.from_numpy(np.ascontiguousarray(inputs))
+        return self(data.cuda() if self.cuda else data).cpu().numpy()
+
     def __call__(self, inputs):
         import torch
 
