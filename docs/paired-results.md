@@ -90,6 +90,32 @@ python -m experiments.one_data runs/refit cartpole landing flight-landing
 python -m experiments.one_pair runs/refit cartpole landing flight-landing
 ~~~
 
-This refits P2 against the archived game specifications and pairs it with saved P1 policies. For full training see [homing](hexner.md), [P1 training configurations](https://github.com/ghimiremukesh/1sLQG/blob/4a3ead24b8fdab86aa509867474355a088f3665b/docs/p1-gaps.md) and [paired Hexner training](https://github.com/ghimiremukesh/1sLQG/blob/4a3ead24b8fdab86aa509867474355a088f3665b/docs/manuscript-comparisons.md). The latter two links include training code outside this checkout. They are optional for replay.
+This refits P2 and scores it against saved P1 policies. For the paired Hexner result, train both players in fresh directories and recompute the simultaneous responses.
 
-[Native setup](benchmarks.md) and [fixed-opponent training](../EXPERIMENTS.md#fixed-opponent-evaluation) cover the shorter planning windows. The [smooth game examples](tree-ilqr.md) illustrate the differentiable layer. The measured planner comparisons use specialized implementations.
+~~~sh
+python -m experiments.p1_homing hexner runs/pair/p1 --seed 0 --updates 2000 --interval 25
+python -m experiments.dual_fit runs/pair/p2 --games hexner --seed 0 --updates 1500
+python -m experiments.hexner_pair runs/pair/p1 runs/pair/p2 runs/pair/paired.json
+~~~
+
+Expect 16 paired rows ending at update 1,500. To reproduce each simulator-derived P1 policy from its initial seed, run the following. The training loop uses the task configuration, initial state, prior and checkpoint schedule. It exports parameters to runs and checks them against the saved policies after training.
+
+~~~sh
+for game in navigation flight-bullet manipulation cartpole landing flight-landing; do
+  for seed in 0 1 2 3 4; do
+    python -m experiments.retrain_grid "$game" "$seed" runs/grid
+  done
+done
+~~~
+
+For the [matched nominal landing comparison](landing-match.md) use its dedicated driver. The above commands train full-horizon LQ policies. The [native setup](benchmarks.md) is optional. The physical-limit comparisons use specialized planners and fresh output directories.
+
+~~~sh
+bash scripts/install_simulator.sh navigation
+bash scripts/install_simulator.sh cartpole
+source .venv/bin/activate
+bash scripts/navigation_control.sh runs/bounded-nav 5
+bash scripts/cartpole_control.sh runs/nonlinear-cart 5
+~~~
+
+Each run stores summaries in `summary/` and raw checkpoints and response records in sibling directories. The [fixed-opponent protocol](../EXPERIMENTS.md#fixed-opponent-evaluation) uses shorter planning windows.

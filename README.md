@@ -12,19 +12,17 @@ In navigation, training with control limits favors earlier disclosure and increa
 
 ## CPU quick start
 
-From the repository root, check the deviation gaps at every saved checkpoint and print the seven rows below. This uses only the Python standard library.
-
-```bash
-python3 tools/paired_summary.py
-```
-
-To run the [matrix test](docs/causal-comparison.md) on CPU, install [uv](https://docs.astral.sh/uv/) and run the following. The output includes the curvature checks for each game.
+Train and evaluate a three-move game from the repository root with [uv](https://docs.astral.sh/uv/). No simulator or GPU is needed.
 
 ```bash
 uv sync --locked --extra control
 source .venv/bin/activate
-python -m experiments.causal_comparison
+python -m examples.two_trackers
 ```
+
+The [example](examples/two_trackers.py) learns the signal probabilities, solves for feedback and prints both deviation gaps. Exploitability falls from about 0.383 to 0.00132. [Define your own matrices and find the paper experiments](docs/solver.md).
+
+Run `python tools/paired_summary.py` to verify the table from saved records with the standard library. Run `python -m experiments.causal_comparison` for the [one-atom matrix test](docs/causal-comparison.md).
 
 ## How much can each player gain?
 
@@ -51,6 +49,10 @@ For CartPole, nominal landing and private-weight flight, we compute B and search
 Lines show means over five P1 seeds. Shading spans the exploitability estimates. Asterisks mark games where the P1 deviation gap and exploitability are lower bounds. [Hexner curve and response protocols](docs/paired-results.md) · [How P2 feedback affects NashConv](EXPERIMENTS.md#5-how-p2-feedback-affects-nashconv)
 
 **Why does the P2 gap rise at first?** As P1 learns when to reveal its type, P2 faces a changing opponent. In nominal landing, the initial pair has a gap of 0.027 for P2. Against the P1 policy at update 100, the initial P2 has a deviation gap of 2.371. The trained P2 reduces that gap to 1.253. The same pattern appears in private-weight flight. [Replay the checkpoint swaps](docs/paired-results.md#why-the-p2-deviation-gap-changes)
+
+### What does eliminating the controls buy us?
+
+In the ten-move nominal landing game, tree Riccati trains 4,092 signal logits. A joint Adam baseline also trains 12,276 command entries. At about 20 seconds of updates, the mean **P1 one-sided exploitability upper bound** was 0.234 with tree Riccati and 0.697 with joint Adam. The latter almost fully revealed the target on the opening move. Riccati took longer per update and used more peak memory. [Five-seed comparison and reproduction](docs/landing-match.md)
 
 ### Does P2 need to randomize?
 
