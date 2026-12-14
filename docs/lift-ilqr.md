@@ -85,3 +85,54 @@ for the full game. The other three absolute gradient ratios above one
 are also P1 entries on paths 8 and 9 at moves 11 and 12, respectively
 (path indices start at zero). P2's maximum absolute ratio is 0.23859.
 Both players still require a full stationarity check.
+
+## Native coordinate proposals and two-player verification
+
+After the 1/16 trial, use the same machine for all commands below.
+Coordinate proposals search for a sign change in a centered difference
+on the two affected paths. A sign change can occur at a jump. We keep
+a proposal for further optimization only if native replay and a fresh
+adjoint of the whole tree support it.
+
+~~~sh
+python -m experiments.lift_curvature
+python -m experiments.lift_correct
+python -m experiments.lift_dense corrected.npz
+python -m experiments.lift_witness corrected.npz
+python -m experiments.lift_iterate --start corrected.npz --workers 5
+python -m experiments.lift_branch --start corrected.npz --workers 3 --steps 4
+~~~
+
+The [local diagnostics](../results/diagnostics/lift-curvature) contain
+centered slopes and second differences at 1e−6, 1e−7 and 2e−8. The
+eight rows at each scale follow P1 then P2 command order. At 1e−7 the
+target P1 slope on path 8 fell from −0.014835 to about 1e−9. Path 9
+retained a slope of 0.001126 after the sign-change search. On path 8
+the P2 vertical second difference was positive at both 1e−6 and 1e−7
+(58.8 and 59.6). Thus even the apparent P1 coordinate root needs a
+separate P2 curvature check.
+
+Recomputing the changed suffixes gave a weighted norm of 0.030248
+and maximum residuals of 0.452632 for P1 and 0.238588 for P2. Both
+largest entries are on path 14 at move 23. Direct replay of the full
+conditional cost confirmed feasible improvements for both players.
+Each probe in witness.json records command change, one-sided slope and
+conditional improvement in the ordered problem. These improvements
+are lower bounds for a single deviation on this tree. They cannot
+be interpreted as simultaneous policy exploitability.
+
+The dense check independently propagates each path's terminal Jacobian,
+sums derivatives over the shared prefixes and verifies the backward
+pass. On CUDA it forms a double precision 4480 by 4480 Gauss–Newton
+matrix and checks both players' signed diagonal blocks after scaling
+by reach and effort. This checks the quadratic approximation only.
+MuJoCo and robosuite remain on CPU. Native trajectories and derivatives
+can differ across platforms, so checkpoints are kept separate.
+
+The full-tree search replays each proposal and checks both residuals.
+The branch search freezes shared commands and proposes iLQR updates on
+the disjoint suffixes. Each batch evaluates combinations of suffixes
+by summing their contributions before projecting the shared gradients.
+It checks the selected combination against a full backward pass.
+This search is a warm start. It cannot resolve a residual on the
+shared controls by directly updating them.
