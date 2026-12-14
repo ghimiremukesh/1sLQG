@@ -9,6 +9,9 @@ from matplotlib.font_manager import FontProperties, findfont
 from PIL import Image, ImageDraw, ImageFont
 
 titles = {
+    "nominal": "Private-weight homing",
+    "fixed": "Disturbed  /  fixed tree",
+    "resolve": "Disturbed  /  re-solve",
     "hexner": "Hexner homing",
     "navigation": "Navigation",
     "flight-bullet": "Coupled flight",
@@ -66,7 +69,8 @@ def frame(name, r, f):
         698, 27, f"Move {t:02d} / {n}   ·   {f * r['dt']:.2f} s", 17, muted, False, "rm"
     )
     lift = name == "manipulation"
-    planar = name in ("navigation", "hexner")
+    homing = name in ("nominal", "fixed", "resolve")
+    planar = homing or name in ("navigation", "hexner")
     d.rounded_rectangle((16 * S, 54 * S, 407 * S, 375 * S), 14 * S, fill="#f1f6fa")
     for j in range(1, 6):
         line([(32, 70 + j * 48), (392, 70 + j * 48)], grid, 1)
@@ -84,7 +88,9 @@ def frame(name, r, f):
             "navigation": [(-0.75, 0.55), (0.75, 0.55)],
             "landing": [(-1, -1), (1, 1)],
         }.get(name, [(-0.65, 0.5), (0.65, 0.5)])
-        scale = 132 if name in ("hexner", "landing") else 187
+        if homing:
+            goals = [(-1, -1), (1, 1)]
+        scale = 132 if homing or name in ("hexner", "landing") else 187
 
         def xy(x, y):
             return 211 + x * scale, 214 - y * scale

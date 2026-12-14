@@ -124,6 +124,25 @@ if __name__ == "__main__":
             "dt": 0.1,
         }
     }
+    for name, folder, key in [
+        ("nominal", "nominal", "s0_type1"),
+        ("fixed", "disturbed-homing", "s2_type1_no_resolve"),
+        ("resolve", "disturbed-homing", "s2_type1_resolve"),
+    ]:
+        with np.load(ROOT.parent / folder / "raw_arrays.npz") as data:
+
+            def series(suffix, key=key, name=name):
+                a = data[key + "_" + suffix + "_traj"]
+                return a if name == "nominal" else a[0]
+
+            out[name] = {
+                "x": series("x").tolist(),
+                "p": series("belief")[:, 1].tolist(),
+                "type": 2,
+                "dt": 0.1,
+                "archive": folder,
+                "key": key,
+            }
     for name in (
         "navigation",
         "manipulation",

@@ -15,7 +15,14 @@ records = json.loads((ROOT.parent / "gallery.json").read_text())
 @pytest.mark.parametrize("name", sorted(records))
 def test_history(name):
     r = records[name]
-    if name == "hexner":
+    if "archive" in r:
+        with np.load(ROOT.parent / r["archive"] / "raw_arrays.npz") as h:
+            for suffix, key in [("x", "x"), ("belief", "p")]:
+                a = h[r["key"] + "_" + suffix + "_traj"]
+                if a.ndim == 3:
+                    a = a[0]
+                np.testing.assert_array_equal(r[key], a[:, 1] if key == "p" else a)
+    elif name == "hexner":
         with np.load(ROOT.parent / "hexner/raw_arrays.npz") as h:
             np.testing.assert_array_equal(r["x"], h["type1.0_x_traj"])
             np.testing.assert_array_equal(r["p"], h["type1.0_belief_traj"][:, 1])
@@ -24,7 +31,8 @@ def test_history(name):
         for k in r:
             np.testing.assert_allclose(r[k], replay[k], atol=1e-10, rtol=1e-10)
     n = len(r["p"]) - 1
-    assert r["p"][0] == 0.5 and len(r["x"]) == n + 1
+    assert len(r["x"]) == n + 1
+    assert r["p"][0] == pytest.approx(0.1 if name in ("fixed", "resolve") else 0.5)
     with Image.open(Path("docs/assets/gallery") / f"{name}.gif") as im:
         assert im.n_frames == 1 + n * (6 if n == 10 else 2)
         assert im.info["loop"] == 0

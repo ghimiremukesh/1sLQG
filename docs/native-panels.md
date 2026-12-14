@@ -78,3 +78,22 @@ probes the costs were −0.088358 and −0.088356. The paired difference
 interval [−5.34e−6, 1.74e−6] over five seed means. Both use linear
 planning and simultaneous PyBullet execution. These scores give no
 comparison with a trained nonlinear flight planner.
+
+## Native TwoArmLift stationarity audit
+
+The 32-move ordered training problem remains unresolved. For each
+interior command, divide its gradient by the signed reach-weighted
+effort curvature D. The maximum absolute difference between a and
+clip(a − g/D, −1, 1) must vanish at a regular saddle. A damped
+terminal-linearization trial on the first seed-2 tree (33 paths)
+reduced the weighted norm from 0.126114 to 0.054325, but the maximum
+residual was 0.999182. On path index 3, move 6, P1's second command
+belongs to that path alone. Two-sided native replay at step 2e−8
+gave one-sided derivatives −0.000544547 and −0.000544613, bracketing
+the adjoint −0.000544566. The full next proposal increased both
+directional residuals. At one eighth scale both decreased, but the
+same interior coordinate still had derivative +0.00002638 at steps
+1e−5 through 1e−7. Decreasing it locally benefits P1. No such
+trial qualifies for differentiation as a stationary solution. This
+diagnostic concerns one training tree and cannot rule out a different
+saddle or establish any held-out performance difference.
