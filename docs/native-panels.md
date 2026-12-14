@@ -108,3 +108,26 @@ training trees per seed with 109, 55, 33, 44 and 33 leaves respectively
 would take about 21 days for one such sweep per tree. This is a linear
 runtime extrapolation for this implementation. It excludes the multiple
 inner steps, sensitivity checks and held-out scoring.
+
+### Native command derivatives
+
+At a fixed prefix let h denote the current handle position relative
+to the pot. Each four-component command (x, w) enters the physical
+controller through an offset 0.018 x + 0.05 w (e_z × h). If b is
+the derivative of the downstream physical cost with respect to x,
+its yaw derivative is (0.05/0.018) bᵀ(e_z × h). Add the direct
+signed effort derivative in all four coordinates separately. The
+identity applies at differentiable points with this prefix held fixed.
+When perturbing earlier commands, replay the full suffix so later
+handle positions are recomputed. The four-dimensional bounds and
+observable commands stay unchanged.
+
+Run `python -m experiments.lift_coordinates` for the native check.
+On the rejected tree the script reconstructs 1,120 yaw entries at
+560 edges from the archived translation derivatives and independently
+replayed handle poses. The largest discrepancy against direct yaw
+differences was 1.13e−8, or 9.75e−6 after effort normalization.
+It also recomputes all six translation derivatives at the worst
+edge by central differences. Six directions instead of eight remove
+25% of the perturbation pairs. This is an operation count. It neither
+measures end-to-end speedup nor remedies the stationarity failure.
