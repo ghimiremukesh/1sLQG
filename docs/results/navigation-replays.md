@@ -4,7 +4,7 @@ Choose a public prior and compare the two possible true goals. Each of the three
 
 [Browse the animated pairs](https://ghimiremukesh.github.io/1sLQG/replays.html) · [Play as P2](https://ghimiremukesh.github.io/1sLQG/)
 
-Sixteen examples come from the 100-scenario test split. Two further seeded rollouts illustrate a right true goal with a 75% prior on the left, one for each player having a head start to both goals. The aggregate results use the original 100 scenarios.
+Sixteen examples come from the 100-scenario test split. Two further seeded rollouts illustrate a right true goal with a 75% prior on the left, one for each player having a head start to both goals. The aggregate results use the 100 test scenarios.
 
 ## P2 closer to both landmarks
 
@@ -30,7 +30,7 @@ Sixteen examples come from the 100-scenario test split. Two further seeded rollo
 | 75 / 25 | [1000098](../assets/navigation/1000098.gif) | [1000051](../assets/navigation/1000051.gif) |
 | 25 / 75 | [1000001](../assets/navigation/1000001.gif) | [1000083](../assets/navigation/1000083.gif) |
 
-The original test split contains 19 P2 head starts, 18 P1 head starts and 63 split starts under these distance comparisons. Each player starts closer to the realized goal in exactly 50 scenarios. Across five training seeds and all 19 P2 head starts, P1’s first command raises the probability of the true goal above 99.71%. [Aggregate evaluation](navigation.md)
+The test split contains 19 P2 head starts, 18 P1 head starts and 63 split starts under these distance comparisons. Each player starts closer to the realized goal in exactly 50 scenarios. Across five training seeds and all 19 P2 head starts, P1’s first command raises the probability of the true goal above 99.71%. [Aggregate evaluation](navigation.md)
 
 An additional equal-prior test replay shows P1 approaching from below while P2 travels along the line between landmarks. [Scenario 1000032](../assets/navigation/1000032.gif)
 

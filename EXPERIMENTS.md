@@ -1,6 +1,16 @@
-# Paper experiments
+# Reproducing the results
 
-Run Hexner once to check numerical accuracy. The primary suite consists of four headless CPU tasks. Use coupled PyBullet flight in the four-family score. Run the landing payoff comparison separately. The optional Isaac adapter is outside this protocol. The source, cost coefficients, observations, native dependencies and single-policy commands are in the [benchmark guide](docs/benchmarks.md).
+| Question | Data, commands and expected output |
+| --- | --- |
+| How exploitable are the seven full-horizon LQ pairs? | [Main table and definitions](README.md#how-much-can-each-player-gain) · [CPU replay and figures](docs/paired-results.md#replay-from-saved-artifacts) |
+| How do control limits and nonlinear dynamics affect disclosure and cost? | [Planner comparisons](docs/paired-results.md#planner-comparisons) |
+| How well does P1 play against fixed opponents? | Sections 1–4 below · [Navigation scores](docs/results/navigation.md) |
+| What changes if P2 uses a different feedback rule? | [Two analytical examples](#5-how-p2-feedback-affects-nashconv) |
+| How do I redraw the remaining figures? | [Plot commands](#6-reproducing-the-manuscript-figures) |
+
+## Fixed-opponent evaluation
+
+Sections 1–4 describe training and evaluation against an opponent pool. Use navigation, CartPole, coupled PyBullet flight and TwoArmLift for the four-family score. Evaluate private-weight flight separately. Isaac is optional. See [task definitions and installation](docs/benchmarks.md). The pool scores measure performance against those opponents only.
 
 ## Hardware assignment
 
@@ -47,7 +57,7 @@ The smoke profile uses one optimizer update, depth two, four decisions, and two 
 
 ## Frozen navigation replay
 
-The original M2 Pro measurements used concurrent seeds. Preserve that release for policy quality and learning curves. To measure decision times on a new host, evaluate all seven saved policies serially with the two saved opponents, one Torch thread and the default warm-up. Run on an idle host after other training stops. Keep the M2 Pro timing and training metadata separate. Use a fresh root for every timing session.
+The Apple M2 Pro measurements used concurrent seeds. Use those runs for policy quality and learning curves. To measure decision times on a new host, evaluate all seven saved policies serially with the two saved opponents, one Torch thread and the default warm-up. Run on an idle host after other training stops. Keep the M2 Pro timing and training metadata separate. Use a fresh root for every timing session.
 
 ```bash
 archive=runs/navigation-release
@@ -123,7 +133,7 @@ Immediate revelation fixes the root type-to-branch map to the identity. Its firs
 
 ## 4. Aggregate and inspect
 
-The four primary tasks must share evaluation hardware, software versions, timing protocol and scenario split for a combined report. Summarize historical measurements separately. The following example uses a 50 ms decision budget and an absolute cost tolerance of 0.01. Set the values chosen before test evaluation. Use a separate per-task report for task-specific tolerances.
+The four primary tasks must share evaluation hardware, software versions, timing protocol and scenario split for a combined report. Report measurements from different hardware separately. The following example uses a 50 ms decision budget and an absolute cost tolerance of 0.01. Set the values chosen before test evaluation. Use a separate per-task report for task-specific tolerances.
 
 ```bash
 python -m oslqg_bench summarize runs/simultaneous/paper/*/seed-*/test/*.json \
@@ -142,7 +152,13 @@ python -m oslqg_bench replay runs/simultaneous/paper/manipulation/seed-0/test/ri
 
 Each `seed-N/policies/` directory contains the seven P1 checkpoints. `validation/`, `test/` and `fixed/` contain one JSON file per evaluated configuration. The raw per-decision timings and paired scenario identifiers are retained so alternative summaries can be computed without rerunning the simulators.
 
-## 5. Simultaneous exploitability in the LQ games
+## 5. How P2 feedback affects NashConv
+
+These two examples use [NashConv](README.md#how-much-can-each-player-gain), twice the exploitability in the main table. In the three-move scalar game, keep the learned P1 policy fixed at update 100. Replacing zero P2 control with optimal history feedback reduces NashConv from **0.028151 to 0.003154**. The dashed curve is an upper bound for zero P2.
+
+In ten-move Hexner, hold the analytical P2 security strategy fixed and vary when P1 reveals the target. NashConv reaches zero at index 5 (time 0.5 s, counting from zero). The encoded 2,000-update P1 demonstration against that security strategy gives **0.00008823** over all 1,024 paths. The 1,500-update paired training run has its own P2 checkpoint and metric.
+
+![Hexner reveal index and scalar-game NashConv, followed by individual gains under optimal P2 feedback](docs/assets/exploitability.png)
 
 Run from the repository root with the locked CPU environment. The audit uses the saved Hexner logits, NumPy, PyTorch, SymPy and Matplotlib. It requires no native simulators. Keep Python assertions enabled.
 
@@ -152,18 +168,16 @@ python experiments/exploitability.py --output runs/exploitability
 python -m pytest -q tests/test_security.py
 ```
 
-The first command checks the security strategies with rational arithmetic. The second writes `audit.json`, `exploitability.pdf` and a PNG preview. The PDF supplies the three-panel appendix figure. The JSON records the checkpoint hash, reveal-step sweep, posterior variance contributions and every coupled-game iterate. The [reference data](results/simultaneous/exploitability/audit.json) are separate from simulator scores.
-
-For a fixed simultaneous pair, write J for its payoff, B for the best P2 response against P1 and L for the best P1 response against P2. Report P1's gain J − L, P2's gain B − J and the sum B − L. The upper certificate minus L is a separate bound. The five-opponent pool does not compute exploitability.
+The first command checks the security strategies with rational arithmetic. The second writes `audit.json`, `exploitability.pdf` and a PNG preview. The PDF and PNG show the same three panels. The JSON records the checkpoint hash, reveal-step sweep, posterior variance contributions and every coupled-game iterate. The [reference data](results/simultaneous/exploitability/audit.json) are separate from simulator scores.
 
 - **Hexner.** Re-evaluate the ten-step checkpoint logits in float64 over all 1,024 paths with an action separation threshold of 0.001. P1 tracks the branch posterior mean. The maximizing response tracks the mean before the current moves. The reference security policy instead maps P1's previous implied target to P2's current one, so it is defined even after deviations. The reveal-step sweep uses analytical policies, with step 10 denoting no revelation. The learned-policy gap is recorded separately. The audit checks direct trajectory payoffs against an orthogonal-increment calculation.
 - **Coupled scalar game.** The NumPy tree routines match the manuscript companion. Use initialization 20261207, logit radius 3 and 100 projected updates. For each tree, optimize one continuous P2 control per internal node before observing P1's current branch. Enumerate the 64 nonroot encoder cases and bound each infeasible quadratic maximizer using its distance to the switching thresholds. The best feasible payoff must agree with the largest case bound to within 1e-10 on every iterate. Compare the zero policy with the analytical P2 policy that uses the observed opening control. This is one deterministic convergence trace. No policy is selected using simulator test data.
 
 ## 6. Reproducing the manuscript figures
 
-The released plots match the manuscript. [Hexner trajectories](docs/assets/hexner_discrete.pdf) · [Simulator overview](docs/assets/simulator_benchmarks.pdf) · [Disturbed homing](docs/assets/homing_feedback.pdf) · [Navigation](docs/assets/navigation_results.pdf) · [Exploitability](docs/assets/exploitability.pdf)
+The following commands redraw the illustrations and the feedback appendix. [Hexner trajectories](docs/assets/hexner_discrete.pdf) · [Simulator overview](docs/assets/simulator_benchmarks.pdf) · [Disturbed homing](docs/assets/homing_feedback.pdf) · [Navigation](docs/assets/navigation_results.pdf) · [NashConv](docs/assets/exploitability.pdf)
 
-Use the paper archives for the figures. The simulator overview uses the original three simulator images in `tools/figure_assets` and the eight-step navigation paths from the same illustration. It does not read the smoke runs. The solver diagram is typeset directly in the manuscript.
+Use the paper archives for the figures. The simulator overview uses the three simulator images in `tools/figure_assets` and the eight-step navigation paths from the same illustration. It does not read the smoke runs. The solver diagram is typeset directly in the manuscript.
 
 ```sh
 mkdir -p runs/figures
