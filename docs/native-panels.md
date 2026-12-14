@@ -97,3 +97,14 @@ same interior coordinate still had derivative +0.00002638 at steps
 trial qualifies for differentiation as a stationary solution. This
 diagnostic concerns one training tree and cannot rule out a different
 saddle or establish any held-out performance difference.
+
+Run `python -m experiments.lift_rejection` in the robosuite environment
+to replay the feasible deviations. The [diagnostic arrays](../results/diagnostics/lift-rejected.npz)
+hold the original edge controls, path indices, masses, terminal states,
+effort scaling, first gradient and proposed direction. Neither control
+array is a trained checkpoint. One 33-path central-difference sweep
+took 554 seconds on five workers. At that measured throughput, 400
+training trees per seed with 109, 55, 33, 44 and 33 leaves respectively
+would take about 21 days for one such sweep per tree. This is a linear
+runtime extrapolation for this implementation. It excludes the multiple
+inner steps, sensitivity checks and held-out scoring.
