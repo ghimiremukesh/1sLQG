@@ -131,3 +131,14 @@ It also recomputes all six translation derivatives at the worst
 edge by central differences. Six directions instead of eight remove
 25% of the perturbation pairs. This is an operation count. It neither
 measures end-to-end speedup nor remedies the stationarity failure.
+
+### Incomplete native coupled-flight panel
+
+The [existing native evaluations](../results/diagnostics/flight-incomplete.json)
+cover 20 of 30 scheduled cases at update 200. Each completed case
+matched both linear baselines on seed, scenario, reset, prior, initial
+response and 12 trials. The controller or derivative checks failed in
+cases 8, 13, 17, 18, 21, 22, 23, 24, 27 and 28. The archive includes
+earlier failed attempts on some recovered cases. Completed counts by
+seed were 5, 3, 6, 1 and 5. We retain the failures and omit a pooled
+native comparison because the completed subset is selective.
