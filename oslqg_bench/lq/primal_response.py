@@ -147,7 +147,7 @@ def _affine_response(game, x, tree, costs, sol, offsets):
 
 
 @torch.no_grad()
-def common_response(game, strengths, x, prior, delta=1e-3, *, data=None):
+def common_response(game, strengths, x, prior, delta=1e-3, *, data=None, stages=None):
     """Exact simultaneous BR for the binary common-curvature full-horizon model.
 
     Work in z=[x,p]. The public signal a has probability p[a]. Both the
@@ -194,6 +194,8 @@ def common_response(game, strengths, x, prior, delta=1e-3, *, data=None):
         variance = dz @ P @ dz + tau * du @ game.R[0] @ du
         C = B.T @ P @ F
         L = torch.linalg.cholesky(tau * game.S[0] - B.T @ P @ B)
+        if stages is not None:
+            stages.append((mean, du, torch.cholesky_solve(C, L), L))
         P = (
             F.T @ P @ F
             + tau * mean.T @ game.R[0] @ mean

@@ -100,7 +100,7 @@ class FlightTree:
                     "Expected two independent trackers with common effort weights"
                 )
 
-    def evaluate(self, x, p, logits, delta=None):
+    def evaluate(self, x, p, logits, delta=None, *, actions=None):
         """Batched primal value, optionally with exact simultaneous scoring.
 
         logits[batch, history, type, label] are in level order. Scoring
@@ -171,6 +171,8 @@ class FlightTree:
             u = u.clone()
             u[:, 1::2, 0] += 3 * delta * close
             Y = current + self.h[t] * u
+            if actions is not None:
+                actions.append((u, joint[t], beliefs[t]))
             curvature = self.effort[0] + self.h[t] ** 2 * post[:, 1::2]
             extra += (joint[t][:, 1::2] * curvature * close).sum(1)
             if t + 1 < self.K:
