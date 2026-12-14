@@ -61,7 +61,7 @@ def build_belief_tree(
     alpha: Tensor,
     p0: Tensor,
     indexer: FullIaryTreeIndexer,
-    eps: float = 1e-8,
+    eps: float = 0.0,
 ) -> BeliefTree:
     """
     Construct the belief tree and path weights from α and the initial prior p0.
@@ -81,7 +81,8 @@ def build_belief_tree(
     indexer:
         Tree indexer defining the depth and node structure.
     eps:
-        Small constant used to avoid division by zero when updating beliefs.
+        Optional minimum supported positive mass. Smaller positive masses raise
+        an error. Only impossible signals inherit the parent belief.
 
     Returns
     -------
@@ -89,6 +90,9 @@ def build_belief_tree(
         Object containing beliefs p_{k,ω}, node masses λ_{k,ω}, and
         edge masses λ_{k,ω}^a.
     """
+    if eps < 0:
+        raise ValueError("Expected a nonnegative mass threshold")
+    minimum = max(torch.finfo(alpha.dtype).tiny, eps)
     K = indexer.K
     I = indexer.I
     max_nodes = indexer.max_nodes_per_depth
@@ -151,14 +155,16 @@ def build_belief_tree(
         numer = alpha_k * b_k.unsqueeze(-1)        # (num_nodes, I(type), I(action))
         numer = numer.permute(0, 2, 1)             # (num_nodes, I(action), I(type))
 
-        safe_denom = lam_edge_k.clamp_min(eps).unsqueeze(-1)  # (num_nodes, I, 1)
-        b_child = numer / safe_denom
-        b_child = b_child / b_child.sum(dim=-1, keepdim=True).clamp_min(eps)
-
-        # Degenerate edge: retain parent belief (edge mass is ~0 anyway).
-        keep_parent = (lam_edge_k <= eps).unsqueeze(-1)       # (num_nodes, I, 1)
-        parent_expanded = b_k.unsqueeze(1).expand(-1, I, -1)  # (num_nodes, I, I(type))
-        b_child = torch.where(keep_parent, parent_expanded, b_child)
+        # Bayes' rule applies even when a revealing signal is very rare.
+        # Select a safe denominator before dividing so zero edges have finite gradients.
+        mass = lam_edge_k.unsqueeze(-1)
+        supported = ((alpha_k > 0) & (b_k.unsqueeze(-1) > 0)).any(dim=1)
+        if (supported & (lam_edge_k < minimum)).any():
+            raise ArithmeticError("Edge probability underflow. Use higher precision.")
+        absent = mass == 0
+        posterior = numer / mass.masked_fill(absent, 1)
+        total = posterior.sum(-1, keepdim=True)
+        b_child = torch.where(absent, b_k.unsqueeze(1), posterior / total.masked_fill(absent, 1))
 
         # child_index layout matches row-major flatten.
         b_next = b_child.reshape(num_nodes_next, I)

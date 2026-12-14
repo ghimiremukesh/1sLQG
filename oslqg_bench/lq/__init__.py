@@ -1,12 +1,7 @@
-# __init__.py
-"""
-Top-level package for solving 2p0s1 linear–quadratic differential games with one-sided
-payoff information using tree-structured Riccati recursions and gradient-based
-optimization over belief-splitting parameters.
+"""Tree Riccati solvers for LQ games with one-sided payoff information.
 
-The implementation follows the primal/dual and atomic-equilibrium structure described
-in “Solving Football by Exploiting Equilibrium Structure of 2P0S Differential Games
-with One-Sided Information”.
+Use primal_response.fixed_tree for a checked dense primal solve and
+primal_response.best_response to score an encoded policy in simultaneous play.
 """
 
 from .config.base_config import GameConfig, TrainingConfig, PathsConfig
@@ -25,4 +20,4 @@ __all__ = [
     "make_hexner_paths_config",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

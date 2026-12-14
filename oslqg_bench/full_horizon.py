@@ -36,14 +36,11 @@ def coefficients(game, depth):
     rows = []
     for _ in range(depth):
         h = tau * torch.block_diag(game.R[0], -game.S[0]) + b.T @ p[0] @ b
-        m = game.du
-        torch.linalg.cholesky(h[:m, :m])
-        torch.linalg.cholesky(-h[m:, m:])
         delta = b.T @ (r[1] - r[0])
-        d = 0.5 * delta @ torch.linalg.solve(h, delta)
         p, r, c, gain, offset, _, _ = _local_lq_saddle_batched(
             a, game.B1, game.B2, tau, game.R, game.S, p, r, c
         )
+        d = 0.5 * delta @ torch.linalg.solve(h, delta)
         rows.append((p[0], r, c, gain[0], offset, d))
     return tuple(torch.stack(parts) for parts in zip(*rows, strict=True))
 

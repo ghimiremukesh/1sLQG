@@ -49,8 +49,6 @@ def setup(name):
 
 
 def step(g, P, r, c, R, S):
-    torch.linalg.cholesky(g.cfg.tau * R + g.B1.T @ P @ g.B1)
-    torch.linalg.cholesky(g.cfg.tau * S - g.B2.T @ P @ g.B2)
     return _local_lq_saddle_batched(g.A, g.B1, g.B2, g.cfg.tau, R, S, P, r, c)[:3]
 
 

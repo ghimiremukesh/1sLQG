@@ -32,9 +32,6 @@ def _mix(p, values):
 
 def _edge(g, P, r, c, R, S):
     tau = g.cfg.tau
-    with torch.no_grad():
-        torch.linalg.cholesky(tau * R + g.B1.T @ P @ g.B1)
-        torch.linalg.cholesky(tau * S - g.B2.T @ P @ g.B2)
     return _local_lq_saddle_batched(g.A, g.B1, g.B2, tau, R, S, P, r, c)
 
 
