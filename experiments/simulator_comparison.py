@@ -30,12 +30,15 @@ def percent(numerator, denominator):
     return 100 * numerator.mean() / denominator.mean(), lo, hi
 
 
+CARTPOLE_MODELS = ("lq", "original", "tangent", "native")
+
+
 def cartpole(path, protocol):
     costs = {}
     contexts = {}
     with path.open() as stream:
         for r in csv.DictReader(stream):
-            if r["kind"] != "net" or r["arm"] not in ("lq", "tangent", "native"):
+            if r["kind"] != "net" or r["arm"] not in CARTPOLE_MODELS:
                 continue
             for k, v in protocol.items():
                 if float(r[k]) != v:
@@ -45,13 +48,44 @@ def cartpole(path, protocol):
             state = tuple(float(r[k]) for k in ("x0", "x1", "x2", "x3", "p0"))
             if key in costs or contexts.setdefault(j, state) != state:
                 raise ValueError("Unpaired CartPole data")
+            trial = [float(r[f"cost_{t}"]) for t in range(2)]
+            if (
+                not np.isfinite([*state, *trial]).all()
+                or float(r["cost"]) != max(trial)
+                or any(
+                    not 1 <= int(r[f"steps_{t}"]) <= protocol["budget"]
+                    for t in range(2)
+                )
+                or float(r["early"]) != 0
+                or any(not 0 <= float(r[k]) <= 1 for k in ("peak_u", "peak_v"))
+            ):
+                raise ValueError("Invalid CartPole response or evaluation budget")
             costs[key] = float(r["cost"])
-    if len(costs) != 3 * 5 * 64:
-        raise ValueError("Unexpected number of CartPole observations")
-    return {
+    if set(costs) != {
+        (a, i, j) for a in CARTPOLE_MODELS for i in range(5) for j in range(64)
+    }:
+        raise ValueError("Unexpected CartPole observations")
+    paired = {
         arm: np.array([[costs[arm, i, j] for j in range(64)] for i in range(5)])
-        for arm in ("lq", "tangent", "native")
+        for arm in CARTPOLE_MODELS
     }
+    # Figure 3c uses one marker for two models only if the individual costs agree.
+    if not np.allclose(paired["lq"], paired["original"], atol=1e-14, rtol=0):
+        raise ValueError("Show the bounded original LQ model separately")
+    return paired
+
+
+def check_training(path):
+    with path.open() as stream:
+        final = [
+            r
+            for r in csv.DictReader(stream)
+            if r["arm"] == "original" and int(r["iteration"]) == 5000
+        ]
+    if sorted(int(r["seed"]) for r in final) != list(range(5)) or any(
+        int(r["active"]) != 0 or not 0 <= float(r["peak"]) < 1 for r in final
+    ):
+        raise ValueError("Check the claim of inactive training bounds")
 
 
 def draw(output, root=ROOT):
@@ -179,6 +213,7 @@ def draw(output, root=ROOT):
         ylabel="Variance explained",
     )
     info.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
+    check_training(root / "cartpole-control/training.csv")
     for idx, (key, scale) in enumerate([("test", 1), ("triple", 3)]):
         data = json.loads((root / "cartpole-control" / f"{key}.json").read_text())
         if (
