@@ -266,7 +266,7 @@ class Replay:
             )
 
 
-def replay(tree, r, engine, seed, mass):
+def replay(tree, r, engine, seed, mass, *, leaves=None):
     """Reapply full command sequences in PyBullet, scoring actual terminal moves.
 
     This checks an execution, not the information pattern of arbitrary input
@@ -278,11 +278,23 @@ def replay(tree, r, engine, seed, mass):
 
     if not tree.at_reset:
         raise ValueError("Replay the full game from reset")
-    costs = np.zeros_like(r.path_cost)
+    # Workers replay disjoint sets of complete leaves, each from a fresh reset.
+    # Partial costs retain their original joint masses, without renormalization.
+    ids = np.arange(len(tree.trace)) if leaves is None else np.asarray(leaves)
+    if (
+        ids.ndim != 1
+        or not len(ids)
+        or ids.dtype.kind not in "iu"
+        or np.min(ids) < 0
+        or np.max(ids) >= len(tree.trace)
+        or len(np.unique(ids)) != len(ids)
+    ):
+        raise ValueError("Expected a nonempty subset of distinct leaves")
+    costs = np.zeros_like(r.path_cost[ids])
     lengths = []
     contacts = 0
     error = 0.0
-    for j, path in enumerate(tree.trace):
+    for j, path in enumerate(tree.trace[ids]):
         x = lifted(engine.reset(seed, 0))
         if not np.allclose(x, r.states[-1], rtol=0, atol=1e-12):
             raise ValueError("Wrong replay start")
@@ -312,10 +324,10 @@ def replay(tree, r, engine, seed, mass):
         lengths.append(k + 1)
     lengths = np.asarray(lengths)
     return Replay(
-        float(np.sum(costs * mass)),
+        float(np.sum(costs * np.asarray(mass)[ids])),
         lengths,
         float(error),
-        float(np.max(abs(costs - r.path_cost))),
-        np.array_equal(tree.depth[r.end], lengths),
+        float(np.max(abs(costs - r.path_cost[ids]))),
+        np.array_equal(tree.depth[r.end[ids]], lengths),
         contacts,
     )

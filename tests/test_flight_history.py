@@ -176,3 +176,28 @@ def test_interior_acceleration_at_conditional_command_endpoint():
     exact = sub.play(x, m, u, v)
     assert (0, 1, 0, 1, 1) in detect(sub, exact)
     assert (0, 1, 1, 1, 1) in detect(sub, exact)
+
+
+def test_replay_partitions_use_full_resets_and_original_weights():
+    pytest.importorskip("casadi")
+    pytest.importorskip("gym_pybullet_drones")
+    from oslqg_bench.lq.flight_history import replay
+
+    t = FlightHistory(make_task("flight-bullet"), PATHS)
+    with contextlib.closing(make_engine(t.task)) as engine:
+        x = lifted(engine.reset(SEED, 0))
+        a = np.random.default_rng(7).uniform(-0.08, 0.08, t.ushape)
+        r = t.play(x, MASS, a, -a)
+        complete = replay(t, r, engine, SEED, MASS)
+        complete.check()
+        parts = [replay(t, r, engine, SEED, MASS, leaves=ids) for ids in [[2, 0], [1]]]
+        for part in parts:
+            part.check()
+        assert sum(p.cost for p in parts) == pytest.approx(
+            complete.cost, abs=1e-13, rel=0
+        )
+        assert max(p.state_error for p in parts) == complete.state_error
+        assert sum(len(p.lengths) for p in parts) == len(PATHS)
+        for bad in [[], [1, 1], [-1], [3], [0.0]]:
+            with pytest.raises(ValueError):
+                replay(t, r, engine, SEED, MASS, leaves=bad)
