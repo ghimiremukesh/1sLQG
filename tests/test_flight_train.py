@@ -46,3 +46,26 @@ def test_replay_failure_prevents_update(tmp_path, monkeypatch):
         train(tmp_path, state, 1, [0, 1], None, 8)
     assert not state[2].state
     assert not (tmp_path / "step-2-1.pt").exists()
+
+
+def test_linear_panel_resume(tmp_path):
+    from types import SimpleNamespace
+
+    from experiments.flight_panel import run
+
+    initialize(tmp_path, 2)
+    panel = tmp_path / "panel"
+    args = SimpleNamespace(
+        output=panel, folder=tmp_path, method="box", device=None, steps=[0], seeds=[2]
+    )
+    run(args)
+    saved = sorted(panel.glob("*.pt"))
+    assert len(saved) == 12
+    run(args)
+    obj = torch.load(saved[0], weights_only=True)
+    assert torch.isfinite(obj["gradient"]).all()
+    assert obj["row"]["residual"] <= 1e-11
+    obj["sha256"] = "other"
+    torch.save(obj, saved[0])
+    with pytest.raises(ValueError, match="changed"):
+        run(args)
