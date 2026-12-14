@@ -14,7 +14,7 @@ from .lift_ilqr import chain
 from .lift_trial_ilqr import Local, make_engine, scenario, setup
 
 
-def initialize():
+def initialize(sid=940001):
     global local, root
     from multiprocessing.util import Finalize
 
@@ -22,7 +22,7 @@ def initialize():
 
     env = make_engine(make_task("manipulation"))
     Finalize(None, env.close, exitpriority=1)
-    env.reset(scenario(940001)[0], 0)
+    env.reset(scenario(sid)[0], 0)
     local = Local(env)
     root = local.h.save()
 
