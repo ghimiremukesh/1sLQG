@@ -14,8 +14,14 @@ from .lift_trial_ilqr import Local, make_engine, model, scenario, setup
 
 def probe(local, root, t, task, base, info):
     e = info["edge"]
-    ((leaf, k),) = np.argwhere(t.idx == e)
-    path = t.idx[leaf]
+    leaves, moves = np.where(t.idx == e)
+    k = moves[0]
+    assert np.all(moves == k)
+    path = t.idx[leaves[0]]
+    edges = np.unique(t.idx[leaves, k:])
+    last = t.idx[leaves, -1]
+    weights = t.reach[last] / t.reach[e]
+    np.testing.assert_allclose(weights.sum(), 1.0)
     fn, s = model(t, task, **base)
     g = t.backward(base["a"], fn, info["damping"], s).gradient[e]
     pair = [np.argmax(abs(g[:4])), 4 + np.argmax(abs(g[4:]))]
@@ -23,21 +29,25 @@ def probe(local, root, t, task, base, info):
     for u in base["a"][path[:k]]:
         local.advance(u)
     snap = local.h.save()
-    seq = base["a"][path[k:]]
+
     sign = np.r_[np.ones(4), -np.ones(4)]
-    z = t.post[path[-1]] @ task.q[:, :6]
+    z = t.post[last] @ task.q[:, :6]
 
     def loss(d):
-        local.h.restore(snap)
-        u = seq[0].copy()
+        u = base["a"][e].copy()
         u[pair] += d
         if abs(u).max() > 1:
-            raise ArithmeticError("Infeasible probe")
-        x = local.advance(u)
-        for v in seq[1:]:
-            x = local.advance(v)
-        y = x[-6:]
-        return 0.5 * (u * u) @ (sign * s) + (0.5 * y @ task.Q[0, :6, :6] + z) @ y
+            return np.nan
+        snaps = {t.parent[e]: snap}
+        poses = {}
+        for b in edges:
+            local.h.restore(snaps[t.parent[b]])
+            poses[b] = local.advance(u if b == e else base["a"][b])[-6:]
+            snaps[b] = local.h.save()
+        y = np.stack([poses[b] for b in last])
+        return 0.5 * (u * u) @ (sign * s) + weights @ np.sum(
+            (0.5 * y @ task.Q[0, :6, :6] + z) * y, axis=1
+        )
 
     def slope(d, h):
         return np.array(
@@ -50,15 +60,20 @@ def probe(local, root, t, task, base, info):
     for i in np.argsort(merit)[:3]:
         d = deltas[i]
         fine = slope(d, 2e-8)
-        if np.linalg.norm(fine / s[pair]) >= np.linalg.norm(g[pair] / s[pair]):
+        if not np.isfinite(fine).all() or np.linalg.norm(
+            fine / s[pair]
+        ) >= np.linalg.norm(g[pair] / s[pair]):
             continue
         local.h.restore(snap)
         trial = {key: v.copy() for key, v in base.items()}
         trial["a"][e, pair] += d
-        for b in path[k:]:
+        snaps = {t.parent[e]: snap}
+        for b in edges:
+            local.h.restore(snaps[t.parent[b]])
             trial["A"][b], trial["B"][b], trial["X"][b] = local.linearize(
                 trial["a"][b], None
             )
+            snaps[b] = local.h.save()
         check = metrics(t, task, **trial)
         row = dict(
             edge_before=e,
@@ -73,7 +88,7 @@ def probe(local, root, t, task, base, info):
     return None, None
 
 
-def run(folder, start, steps):
+def run(folder, start, steps, output):
     task, t, *_ = setup(folder)
     with np.load(folder / start) as data:
         base = dict(data)
@@ -83,13 +98,13 @@ def run(folder, start, steps):
         local = Local(env)
         root = local.h.save()
         for _ in range(steps):
-            if len(info["paths"]) != 1 or info["max"] < 1e-9:
+            if info["max"] < 1e-9:
                 break
             trial, check = probe(local, root, t, task, base, info)
             if trial is None:
                 break
             base, info = trial, check
-            np.savez(folder / "pair.npz", **base)
+            np.savez(folder / output, **base)
             print("accepted", info, flush=True)
 
 
@@ -97,4 +112,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--start", default="corrected.npz")
     p.add_argument("--steps", type=int, default=6)
+    p.add_argument("--output", default="pair.npz")
     run(Path("runs/ilqr"), **vars(p.parse_args()))

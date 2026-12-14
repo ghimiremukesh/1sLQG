@@ -136,3 +136,98 @@ by summing their contributions before projecting the shared gradients.
 It checks the selected combination against a full backward pass.
 This search is a warm start. It cannot resolve a residual on the
 shared controls by directly updating them.
+
+## Extended native search on the fixed tree
+
+The [saved controls and adjoint](../results/diagnostics/lift-curvature/extended.npz)
+are a rejected inner solution. To check the [two remaining deviations](../results/diagnostics/lift-curvature/extended.json)
+directly, use robosuite 1.5.2, MuJoCo 3.3.7 and NumPy 1.26.4 on the
+original Apple silicon platform. The replay checks all 560 pose outputs
+before perturbing the largest projected component of each player.
+The archive contains the original conditional gradient estimates.
+Only the perturbed costs are recomputed in this short check.
+
+~~~sh
+python -m experiments.lift_witness --replay results/diagnostics/lift-curvature/extended.npz
+~~~
+
+Starting from the corrected local trial, six joint searches picked one
+command component per player at the edge with largest residual. Each
+search ranked 32 Sobol proposals using two centered slopes at 1e−7,
+rechecked at 2e−8, and tried up to three full suffix relinearizations.
+The search accepted only a decrease in both the maximum and the weighted
+norm. In a separate batch the branch selector required a decrease in the
+weighted norm with no increase in the maximum. Its proposals can be
+combined only when the shared controls, states and Jacobians agree.
+
+To reconstruct the search, first generate corrected.npz as above.
+The local branch searches used CPU selection. The first merge used
+the second branch iteration and the second merge used the third.
+The four-move update below freezes the first 28 moves during one
+optimization step. All objectives, dynamics and checks retain 32 moves.
+
+~~~sh
+python -m experiments.lift_pair_step --steps 6
+python -m experiments.lift_branch --workers 3 --steps 2
+python -m experiments.lift_merge pair.npz branch.npz
+cp runs/ilqr/merged.npz runs/ilqr/pre-tail.npz
+python -m experiments.lift_branch --workers 2 --start pre-tail.npz --tail 4 --steps 3
+python -m experiments.lift_branch --workers 3 --steps 3
+python -m experiments.lift_merge pair.npz branch.npz pre-tail.npz tail-4.npz
+python -m experiments.lift_pair_step --start merged.npz --output shared.npz --steps 8
+python -m experiments.lift_dense shared.npz
+python -m experiments.lift_witness shared.npz
+~~~
+
+| Local candidate | Weighted norm | Maximum |
+| --- | ---: | ---: |
+| Zero controls | 0.126112 | 1.000000 |
+| Original 1/16 proposal | 0.043188 | 1.000611 |
+| Two coordinate changes | 0.030248 | 0.452632 |
+| Six joint updates | 0.027123 | 0.164565 |
+| Combined suffixes | 0.024722 | 0.164255 |
+| Shared move 29 update | 0.023916 | 0.154988 |
+
+One shared command was changed for all four descendant paths 29–32.
+The next three proposals failed the joint acceptance test. The signed
+Gauss–Newton margins at the resulting point were 1.0000 and 0.9944.
+Even with those positive margins, direct native replay on path 4
+showed that P1 can lower cost at move 29. P2 can raise cost at move 32
+on a different path. Both one-sided slopes agreed with the respective
+adjoints within 0.1% at 2e−8. This rules out stationarity of this
+candidate. No outer training update used it.
+
+### Independent Phoenix run
+
+We rebuilt the derivative maps on a separate Linux host with the
+same simulator versions. A 14-worker CPU sweep took 148 seconds.
+The A100 ran the dense gradient and curvature audit and the batched
+selection of branch updates. The native trajectories came from CPU
+rollouts. The initial 1/16 proposal differed slightly across platforms
+and the derivative estimates differed appreciably. Use each platform's
+own states and derivatives throughout.
+
+On Phoenix the initial scaled Gauss–Newton P2 block had two modes
+with the wrong sign. Starting from that trial we used damping 12
+for eight full-tree proposals, then six suffix batches on the last
+accepted controls. The weighted norm fell from 0.29216 to 0.07431.
+The final signed quadratic margins were 1.000 and 0.907, but the
+maximum projected residuals were 0.99768 and 0.08917. Native replay
+found conditional improvements of 7.61e−7 at move 22 for P1 and
+3.60e−7 at move 25 for P2. The search did not qualify for training.
+These results say nothing about the existence of a different saddle.
+
+~~~sh
+python -m experiments.lift_dense local-0.0625.npz
+python -m experiments.lift_iterate --start local-0.0625.npz --workers 14 --damping 12 --steps 8
+python -m experiments.lift_branch --start accepted.npz --workers 14 --steps 6
+python -m experiments.lift_dense branch.npz
+python -m experiments.lift_witness branch.npz
+~~~
+
+The [local search trace](../results/diagnostics/lift-curvature/search.json)
+also records the separate full-tree backtracking run. All 12 fractions
+from 1 through 4⁻¹¹ failed to improve both norms at the corrected
+starting point. The final fraction had a weighted residual of 0.03384
+and a maximum of 1.00056. This rejects that direction and step schedule.
+It does not establish that the native game has no solution.
