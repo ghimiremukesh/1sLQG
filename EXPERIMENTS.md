@@ -158,7 +158,7 @@ These two examples use [NashConv](README.md#how-much-can-each-player-gain), twic
 
 In ten-move Hexner, hold the analytical P2 security strategy fixed and vary when P1 reveals the target. NashConv reaches zero at index 5 (time 0.5 s, counting from zero). The encoded 2,000-update P1 demonstration against that security strategy gives **0.00008823** over all 1,024 paths. The 1,500-update paired training run has its own P2 checkpoint and metric.
 
-![Hexner reveal index and scalar-game NashConv, followed by individual gains under optimal P2 feedback](docs/assets/exploitability.png)
+![Hexner reveal index and scalar-game NashConv, followed by individual deviation gaps under optimal P2 feedback](docs/assets/exploitability.png)
 
 Run from the repository root with the locked CPU environment. The audit uses the saved Hexner logits, NumPy, PyTorch, SymPy and Matplotlib. It requires no native simulators. Keep Python assertions enabled.
 

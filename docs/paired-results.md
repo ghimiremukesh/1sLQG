@@ -2,17 +2,38 @@
 
 ## What is measured
 
-Use the [seven-game key and gain definitions](../README.md#how-much-can-each-player-gain). The [summary script](../tools/paired_summary.py) checks both gains and the factor of two at every saved checkpoint before averaging seeds.
+Use the [seven-game key and deviation gap definitions](../README.md#how-much-can-each-player-gain). The [summary script](../tools/paired_summary.py) checks both gaps and the factor of two at every saved checkpoint before averaging seeds.
 
 [Hexner](../results/simultaneous/hexner/paired-initialization.json) integrates all 1,024 histories. The paired experiment learns the initial dual vector and uses exact feedback. It ends at update 1,500. The separate demonstration uses the 2,000-update checkpoint.
 
-![Hexner gains and exploitability](assets/hexner-pair.png)
+![Hexner deviation gaps and exploitability](assets/hexner-pair.png)
 
 In [navigation, coupled flight and TwoArmLift](../results/simultaneous/joint), P2 uses fixed exact feedback throughout P1 training. The two response calculations determine NashConv directly. Sampling 8,192 paths estimates the split between players. Shading in the joint plot spans five P1 seeds. The display floor is 1e−12.
 
-In [CartPole, nominal landing and private-weight flight](../results/simultaneous/one), a shared P2 fit per grid uses a stage-specific neural network on state and centered dual coordinates. We adapt the lower-dual objective from *State-Constrained Continuous-Control Zero-Sum Dynamic Games with One-Sided Payoff Information* (Anonymous, 2027, §4.2 and Appendix C). The independent multistart P1 search gives a feasible cost at least L. Subtracting it from B gives a lower bound on NashConv. The joint cost sums CartPole exit histories and nominal landing leaves. Private-weight flight samples uniform tails, affecting only the gain split. The [affine comparison](../results/simultaneous/joint/landing.json) uses the same P1 checkpoints as the [neural fit](../results/simultaneous/one/landing.json). Compare the mean of `p2_gain` with the mean of `p2` at step 2000.
+In [CartPole, nominal landing and private-weight flight](../results/simultaneous/one), a shared P2 fit per grid uses a stage-specific neural network on state and centered dual coordinates. We adapt the lower-dual objective from *State-Constrained Continuous-Control Zero-Sum Dynamic Games with One-Sided Payoff Information* (Anonymous, 2027, §4.2 and Appendix C). The independent multistart P1 search gives a feasible cost at least L. Subtracting it from B gives a lower bound on NashConv. The joint cost sums CartPole exit histories and nominal landing leaves. Private-weight flight samples uniform tails, affecting only the split between players.
 
 A [common causal correction](causal-comparison.md) permits a single P2 action per history on all seven unrestricted grids. This existence result leaves the computational problem open. Private quadratic weights can make the inverse matrices in elimination depend on posterior belief, so a single quadratic continuation need not close under the recursion. The result does not determine whether an optimal strategy is affine.
+
+## Why the P2 deviation gap changes
+
+The P2 deviation gap compares the chosen P2 policy with a best response to the **same P1**. Along a training curve, that P1 policy changes. To separate the effects, run the following from the repository root in the [replay environment](#replay-from-saved-artifacts).
+
+~~~sh
+python -m experiments.deviation_replay
+~~~
+
+The [replay](../experiments/deviation_replay.py) holds each P1 checkpoint fixed while switching P2. It recomputes the paired cost, uses the corresponding saved maximizing response and checks the matched rows against the archives. Entries are means across five P1 seeds. Private-weight flight uses the same sampled tail labels for both P2 policies at a fixed P1 checkpoint.
+
+| Game | Fixed P1 update | P2 updates | P2 deviation gap |
+| --- | ---: | ---: | ---: |
+| Nominal landing | 0 | 0 | 0.0270 |
+| Nominal landing | 100 | 0 → 100 | 2.3712 → 1.2530 |
+| Private-weight flight | 0 | 0 | 0.00237 |
+| Private-weight flight | 250 | 0 → 250 | 0.18860 → 0.07713 |
+| Nominal landing | 1,000 | 1,000 → 1,100 | 0.2474 → 0.2670 |
+| Private-weight flight | 4,000 | 4,000 → 4,250 | 0.00215 → 0.00284 |
+
+In both games the trained P2 responds better than the initial P2 to the first P1 checkpoint after initialization. The last two rows show a different effect. Even with P1 fixed, an update to P2 can increase its gap. P2 trains against a search for adverse responses, so there is no guarantee of improvement against every particular P1 policy.
 
 ## P1 training viewed separately
 

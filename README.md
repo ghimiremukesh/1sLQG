@@ -12,7 +12,7 @@ In navigation, training with control limits favors earlier disclosure and increa
 
 ## CPU quick start
 
-From the repository root, check the gains at every saved checkpoint and print the seven rows below. This uses only the Python standard library.
+From the repository root, check the deviation gaps at every saved checkpoint and print the seven rows below. This uses only the Python standard library.
 
 ```bash
 python3 tools/paired_summary.py
@@ -42,19 +42,23 @@ The table reports initial and final **exploitability** for full-horizon LQ polic
 | [Nominal landing](results/simultaneous/one/landing.json) | `landing` | 10 × 0.1 | 2.01586 | 0.14940 | 2,000 | Neural / lower bound |
 | [Private-weight flight](results/simultaneous/one/flight-landing.json) | `flight-landing` | 30 × 0.1 | 0.40825 | 0.01358 | 5,000 | Neural / lower bound |
 
-Navigation, coupled flight and TwoArmLift have exact totals. Sampling 8,192 paths estimates how the gain splits between players. TwoArmLift here models object motion with LQ dynamics. It provides no convergence guarantee for MuJoCo contact.
+Navigation, coupled flight and TwoArmLift have exact totals. Sampling 8,192 paths estimates how NashConv splits between players. TwoArmLift here models object motion with LQ dynamics. It provides no convergence guarantee for MuJoCo contact.
 
 For CartPole, nominal landing and private-weight flight, we compute B and search numerically for a feasible P1 response. A better response could lower L further, so even a tiny reported lower bound cannot certify equilibrium. Nominal landing uses a ten-move descent. Private-weight flight uses the coupled flight horizon with type-dependent target and accuracy weights.
 
-![Both unilateral gains and exploitability over training, with ranges across P1 seeds](docs/assets/joint.png)
+![Both deviation gaps and exploitability over training, with ranges across P1 seeds](docs/assets/joint.png)
 
-The curves show seed means and ranges. Asterisks mark lower bounds on exploitability. [Hexner curve and response protocols](docs/paired-results.md) · [How P2 feedback affects NashConv](EXPERIMENTS.md#5-how-p2-feedback-affects-nashconv)
+Lines show means over five P1 seeds. Shading spans the exploitability estimates. Asterisks mark games where the P1 deviation gap and exploitability are lower bounds. [Hexner curve and response protocols](docs/paired-results.md) · [How P2 feedback affects NashConv](EXPERIMENTS.md#5-how-p2-feedback-affects-nashconv)
 
-### When can P2 choose a single action?
+**Why does the P2 gap rise at first?** As P1 learns when to reveal its type, P2 faces a changing opponent. In nominal landing, the initial pair has a gap of 0.027 for P2. Against the P1 policy at update 100, the initial P2 has a deviation gap of 2.371. The trained P2 reduces that gap to 1.253. The same pattern appears in private-weight flight. [Replay the checkpoint swaps](docs/paired-results.md#why-the-p2-deviation-gap-changes)
 
-Suppose we can adjust P1’s controls using only past P2 actions so the resulting payoff is concave in P2’s controls for every type. The same adjustment must work across types. P2 can then average over private randomness without losing its guarantee. This is the [one-atom sufficient condition](docs/causal-comparison.md). Separate strict saddles for individual types do not ensure a common correction.
+### Does P2 need to randomize?
 
-The condition leaves open how to compute the action and whether it is affine. In nominal landing, against the same five final P1 policies, P2 could gain **1.286** by deviating from fitted affine feedback and **0.206** by deviating from neural feedback. This compares two fits and cannot rule out all affine strategies.
+P1 can use random actions to control what P2 learns about the private type. Does P2 also need to draw a random action? **In all seven unrestricted LQ games, P2 can preserve its guarantee with one action per public history.** P2 can still change its next action in response to what P1 reveals.
+
+The [one-atom theorem](docs/causal-comparison.md) gives a sufficient condition. A single adjustment of P1’s controls, using only past P2 actions, must make the payoff concave in P2’s controls for every type. Then P2 can average over its private randomness without weakening its guarantee. Checking each type separately can miss the need for a common adjustment.
+
+This reduces what we need to compute. P2 needs one feedback action at each history, with no probabilities over alternative actions to learn. The binary dual recursion supplies that action in Hexner, navigation, coupled flight and TwoArmLift. In CartPole, nominal landing and private-weight flight, we train a neural network to choose the action from public information. The theorem does not prescribe an affine or neural policy.
 
 ## When does the private information become clear?
 
