@@ -6,9 +6,61 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 ![Players, objectives, and private payoff parameters in navigation, CartPole, two-drone flight, and two-arm manipulation](docs/assets/simulator_benchmarks.png)
 
-In Hexner’s homing game, we compare the learned trajectories with the discrete analytical solution and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, and robosuite for policy comparison. Bold labels below the images identify the quantities known only to P1. The four-task average uses coupled PyBullet flight. We evaluate the landing-inspired payoff separately. [Hexner trajectories](docs/hexner.md)
+## When does the hidden goal become clear?
 
-## Hidden-goal navigation
+Both players commit simultaneously. Blue is P1, red is P2, and gold marks the goal known to P1. The green curve tracks the public probability of the true type after each move. These selected LQ histories start at even odds. The flight panels show horizontal position and altitude separately. TwoArmLift shows the shared object's displacement.
+
+| Hexner · P1 turns at 0.5 s, P2 follows one move later | Navigation · P1 starts by the wrong goal and reveals on move 23 |
+| --- | --- |
+| ![Hexner simultaneous play](docs/assets/gallery/hexner.gif) | ![Delayed disclosure in navigation](docs/assets/gallery/navigation.gif) |
+| **Coupled flight · disclosure on move 18** | **Private-weight flight · disclosure on move 28** |
+| ![Coupled flight](docs/assets/gallery/flight-bullet.gif) | ![Private-weight flight](docs/assets/gallery/flight-landing.gif) |
+| **TwoArmLift · the first move reveals the target** | **Nominal landing · partial disclosure on move 1** |
+| ![Object motion and yaw](docs/assets/gallery/manipulation.gif) | ![Two-stage disclosure during descent](docs/assets/gallery/landing.gif) |
+
+[Recorded states and beliefs](results/simultaneous/gallery.json) · [Reproduce the gallery and results](docs/paired-results.md)
+
+## How much could each player gain by deviating?
+
+For a fixed policy pair, **NashConv** adds the two unilateral gains. We report **exploitability** as half that sum. In Hexner, a single paired run falls from 0.21965 to 0.00000977 over 1,500 updates. The other rows average five P1 seeds at a fixed start and prior.
+
+| Unrestricted LQ game | Initial exploitability | Final | Updates | Response calculation |
+| --- | ---: | ---: | ---: | --- |
+| Hexner | 0.21965 | 9.768e−6 | 1,500 | Exact |
+| Navigation | 0.14568 | 1.892e−6 | 300 | Exact |
+| Coupled flight | 0.006338 | 7.088e−5 | 300 | Exact |
+| TwoArmLift | 0.0001579 | 1.146e−8 | 300 | Exact |
+| CartPole | 5.850e−6 | 1.762e−9 | 2,000 | Lower bound |
+| Nominal landing | 2.01586 | 0.14940 | 2,000 | Lower bound |
+| Private-weight flight | 0.40825 | 0.01358 | 5,000 | Lower bound |
+
+![Both unilateral gains and exploitability over training, with ranges across P1 seeds](docs/assets/joint.png)
+
+A common causal correction suffices for P2 to use one deterministic action at each public history. This leaves open how to compute the action and whether it is affine. On the three starred grids we fit nonlinear P2 feedback and search numerically for a P1 response. A small lower bound alone cannot establish near-equilibrium play. In nominal landing, the independently computed P2 gain against the same P1 policies drops from 1.286 with affine feedback to 0.206 with neural feedback.
+
+[Hexner pair](results/simultaneous/hexner/paired-initialization.json) · [Exact responses and affine baselines](results/simultaneous/joint) · [Neural P2 results](results/simultaneous/one)
+
+## What changes under physical limits?
+
+Training with bounds increased navigation's advantage over immediate disclosure by **29.1%** against a bounded best response. In CartPole, nonlinear planning reduced mean cost by **0.083%** relative to clipped LQ under the same disturbance search. The CartPole search gives feasible responses.
+
+![Control bounds and disclosure in navigation, and measured cost reductions in CartPole](docs/assets/control.png)
+
+In 30 paired PyBullet flight cases, the clipped and bounded linear planners had nearly identical costs after response search. The mean difference was −1.80e−6 with a 95% interval from −5.34e−6 to 1.74e−6 across five seed means. [Trial scores](results/simultaneous/flight-panel.json)
+
+## Homing with private weights and disturbances
+
+| Nominal · even odds | Disturbed · fixed tree | Same disturbances · re-solve |
+| --- | --- | --- |
+| ![Nominal private-weight homing](docs/assets/gallery/nominal.gif) | ![Fixed-tree feedback](docs/assets/gallery/fixed.gif) | ![Re-solving after disturbances](docs/assets/gallery/resolve.gif) |
+
+In the disturbed example the true goal starts at 10% probability. The first move raises it to 71%, then it falls below half under both methods. Across 1,600 paired trials, re-solving increased mean P1 cost by 0.381. [Homing results](docs/hexner.md)
+
+## Held-out simulator replays
+
+These examples use shorter planning windows and fixed opponents. Their disclosure times can differ from the full-horizon LQ examples above.
+
+### Hidden-goal navigation
 
 Both players commit their controls simultaneously. Tree Riccati’s first control raises the posterior on the true goal above 99% across all 500 seed–scenario pairs. P2 can act on that signal on its second move. Against five fixed opponents, tree Riccati achieves lower worst-opponent cost than adapted CAMS-MPC in all five training seeds. The mean paired difference is -0.0764 (95% seed-bootstrap interval -0.1195 to -0.0318).
 
@@ -26,7 +78,7 @@ By update 50, each Riccati seed has a validation cost at most 0.01 above its fin
 
 [Navigation results, episode data and reproduction](docs/results/navigation.md)
 
-## Adversarial CartPole
+### Adversarial CartPole
 
 P1 knows how costly it is to apply force. For type 2, the penalty on squared force is four times that for type 1. In this held-out episode, Tree Riccati keeps the pole upright while the public probability of the true type falls from 75% to 37.3%.
 
@@ -34,9 +86,9 @@ P1 knows how costly it is to apply force. For type 2, the penalty on squared for
 
 Training seed 0, scenario 1000000, recurrent opponent 1729. The replay shows two seconds of play at one-third speed with pauses at the endpoints. [Recorded trajectory](docs/results/cartpole-replay.json) · [Render with `python tools/render_cartpole_replay.py`](tools/render_cartpole_replay.py)
 
-## Exploitability in simultaneous games
+## Earlier fixed-opponent and analytical comparisons
 
-Each player can change its entire policy while the other policy stays fixed. We add the two possible improvements to measure exploitability. In the three-move coupled game, changing P2 from zero control to the optimal history policy reduces this gap from 0.028151 to 0.003154 at update 100 with the same learned P1. In Hexner’s game, the analytical pair achieves zero at reveal move 5. The encoded learned tree paired with optimal P2 has a gap of 0.00008823 over all 1,024 paths.
+Each player can change its entire policy while the other policy stays fixed. The earlier plot below uses the sum of the two gains (NashConv) as its gap. In the three-move coupled game, changing P2 from zero control to the optimal history policy reduces this gap from 0.028151 to 0.003154 at update 100 with the same learned P1. In Hexner’s game, the analytical pair achieves zero at reveal move 5. The encoded learned tree paired with optimal P2 has a gap of 0.00008823 over all 1,024 paths.
 
 ![Exploitability by reveal time, coupled-game gaps over training, and each player's unilateral gain](docs/assets/exploitability.png)
 

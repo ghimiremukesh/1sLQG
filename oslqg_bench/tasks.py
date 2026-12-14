@@ -47,7 +47,9 @@ PRIMARY_TASKS = ("navigation", "cartpole", "flight-bullet", "manipulation")
 NAMES = PRIMARY_TASKS + ("flight-landing", "flight-isaac")
 
 
-def make_task(name):
+def make_task(name, *, bullet_substeps=False):
+    if bullet_substeps and name != "cartpole":
+        raise ValueError("Bullet substep linearization is specific to CartPole.")
     if name not in NAMES:
         raise ValueError(f"Unknown task {name!r}; choose from {NAMES}")
     family = "flight" if name.startswith("flight-") else name
@@ -94,7 +96,16 @@ def make_task(name):
         aug = np.zeros((6, 6))
         aug[:4, :4] = Ac
         aug[:4, 4:] = b[:, None] * [6.0, 1.5]
-        disc = expm(dt * aug)
+        if bullet_substeps:
+            # Linearize the four 100 Hz semi-implicit Euler updates. The two
+            # input components are held fixed for the whole control interval.
+            h = dt / 4
+            step = np.eye(6)
+            step[[1, 3]] += h * aug[[1, 3]]
+            step[[0, 2]] += h * step[[1, 3]]
+            disc = np.linalg.matrix_power(step, 4)
+        else:
+            disc = expm(dt * aug)
         A = disc[:4, :4]
         B1 = disc[:4, 4:5]
         B2 = disc[:4, 5:]
