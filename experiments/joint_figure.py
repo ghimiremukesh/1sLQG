@@ -14,7 +14,7 @@ from matplotlib.ticker import LogLocator, NullLocator
 ROOT = Path("results/simultaneous/joint")
 
 
-def draw(path, group="all"):
+def draw(path, group="all", method="neural"):
     mpl.rcParams.update(
         {
             "pdf.fonttype": 42,
@@ -51,6 +51,16 @@ def draw(path, group="all"):
     for ax, name, title in zip(axs.flat, names, titles, strict=True):
         doc = json.loads((ROOT / f"{name}.json").read_text())
         rows = doc["rows"]
+        if method == "neural" and name in ("cartpole", "landing", "flight-landing"):
+            doc = {}
+            rows = json.loads((ROOT.parent / "one" / f"{name}.json").read_text())
+            for r in rows:
+                r.update(
+                    p1_gain=r["p1_found"],
+                    p2_gain=r["p2"],
+                    exploitability=r["exploitability_lower"],
+                )
+            title += "*"
         steps = sorted({r["step"] for r in rows})
         ax.set_yscale("log")
         ax.set_xscale("function", functions=(np.log1p, np.expm1))

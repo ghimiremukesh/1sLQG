@@ -1,4 +1,6 @@
-# Paired lower-dual evaluation
+# Paired lower-dual evaluation with affine baselines
+
+The [neural follow-up](one.md) supplies the current private-cost panels. The following commands reproduce the earlier affine comparison.
 
 This experiment specializes the lower-dual feedback objective in *State-Constrained Continuous-Control Zero-Sum Dynamic Games with One-Sided Payoff Information* (Anonymous, 2027, §4.2 and Appendix C, under review). It uses the unsmoothed terminal maximum, type-specific running costs, and one atom on the unrestricted grids. The one-atom justification is the [common causal correction](causal-comparison.md). The policy class and optimizer below are specific to this experiment. This is a separate implementation from football CAMS-MPC.
 
@@ -14,8 +16,8 @@ Run from the experiment branch with its Python dependencies. The default command
 
 ~~~sh
 python -m experiments.joint navigation cartpole flight-bullet manipulation landing flight-landing
-python -m experiments.joint_figure runs/p2_joint.pdf main
-python -m experiments.joint_figure runs/p2_landing.pdf appendix
+python -m experiments.joint_figure runs/p2_joint.pdf main affine
+python -m experiments.joint_figure runs/p2_landing.pdf appendix affine
 python -m pytest -q tests/test_joint.py tests/test_causal_comparison.py tests/test_dual_exchange.py tests/test_dual_pure.py
 ~~~
 
