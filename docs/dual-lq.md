@@ -1,0 +1,132 @@
+# Lower-game policies from the LQ matrices
+
+These are development experiments. The default lower game gives the
+informed minimizer the current announcement. In simultaneous evaluation
+P2 samples a branch privately. Both actions become public only after
+the move. The current informed command is absent from the decision API.
+
+## Solver scope
+
+The split actor predicts a centered initial dual target from the public
+state and prior. Given the public state, remaining time and current
+centered target, it predicts up to one label per type and offsets for
+the next targets. After projecting the weights onto the simplex, the
+actor subtracts their weighted average offset. The resulting weighted
+mean of the targets equals the incoming target. Removing a scalar
+common to all coordinates of one offset changes no decision, since the
+loss shifts by that scalar. The actor can use one shared trunk or a
+network per move. The optional softmax variant keeps positive weights
+and can represent fewer actions by duplicating branches.
+
+The physical command comes from a pure-announcement backup. The
+implementation offers the following levels of support.
+
+* The split layer and finite mixture LP allow any finite type count.
+  The LP needs feasible columns. A certificate from the exchange routine
+  additionally needs a global pricing bound.
+* The matrix terminal oracle eliminates the informed response separately
+  for each type, then maximizes the weighted cost in a common command.
+  It checks the control pivots at the requested prices.
+* The binary recursion supports common symmetric Q, R and S, with arbitrary
+  type-dependent linear and constant terminal terms and common dynamics.
+  It checks strict control pivots at every move. No support search or
+  learned continuation is required in this domain.
+* The scalar-action recursion permits a subset of binary games with
+  different terminal Hessians. It propagates supported polynomial pieces
+  and rejects unverified closure. Its scalar optimizer uses floating-point
+  polynomial roots. The returned command is detached. Only the target
+  derivative is supplied, with the envelope interpretation limited to
+  regular solutions. At ties a selected branch derivative need not
+  describe the directional derivative of the optimal value.
+
+A general multistage backend for arbitrary type-dependent matrices and
+control dimensions remains open. All backends use the full supplied
+horizon. The code fits one network per game. No transfer between games
+is assumed.
+
+## Binary elimination
+
+Write m for the difference between the positive and negative type
+probabilities. For a fixed current announcement v, a lower guarantee b
+must satisfy
+```math
+p^\top b \le H(v,m)
+  = \inf_u \{ p^\top r(u,v) + L_{k+1}(Ax+B_1u+B_2v,m)\}
+\quad\text{for every }m\in[-1,1].
+```
+Here L is the downstream support function and r includes the time step.
+The best height at m is the lower convex envelope of H in m for that
+same v. At a known prior the support of the convex hull equals the
+support of the union, so maximize this height over v. A prescribed
+continuation target can still require mixing.
+
+For common costs, use s equal to the state with an appended one.
+Eliminating u yields
+```math
+H(v,m)=a(s)+b(s)m+c m^2+v^\top(Ds+em)+v^\top Gv/2.
+```
+Replace the quadratic in m by its convex envelope
+`min(c,0) + max(c,0) m²` before maximizing in v. With G negative
+definite, completing the square adds a quadratic in (s,m), proving
+closure from the terminal type average. At a fixed state write the
+result as A + Bm + Cm². For a branch target y put
+d = (y₊ − y₋)/2. The maximizing mean for the conjugate is the
+projection of (d−B)/(2C) onto the mean interval when C is positive.
+For C zero choose a maximizing endpoint or any mean at a tie. The
+command is −G⁻¹(Ds+em) at this mean. The fixed-command convex envelope
+has the same first derivative there as the maximized support. This
+gives equality in the conjugate bound. One action suffices in this
+domain. The backward pass has linear dependence on horizon and cubic
+cost in the joint matrix dimension per move.
+
+For the scalar backend, substitute the dynamics into the typewise
+terminal matrices and propagate quadratics whose coefficients are
+quadratic in m. Eliminate u only when its pivot is positive and independent
+of m and its linear term is at most affine in m. For state-dependent
+curvature, retain both the chord and the original quadratic when their
+minimum can be propagated with the same maximizing command. If the
+state dependence separates, an affine support cell is accepted only
+when a single feasible column attains the prices at both ends. Convexity
+then supplies the matching chord upper bound throughout the cell.
+
+At a prescribed target, the worst mean on a cell is an endpoint
+or an interior quadratic vertex. As functions of the scalar command
+these values are quadratic or rational. Enumerate stationary points,
+intersections and validity boundaries, then evaluate the original
+quadratics and check stationarity. An unresolved case raises an error.
+
+## Reproduction
+
+Use a fresh output directory for each run. Run from the repository root.
+
+```sh
+python -m pytest -q tests/test_dual_binary.py tests/test_dual_scalar.py tests/test_dual_exchange.py
+python -m experiments.dual_fit runs/dual/common --seed 0 --updates 1500
+python -m experiments.dual_mixed runs/dual/single --steps 500
+python -m experiments.dual_history runs/dual/shared --steps 2000 --seed 0
+python -m experiments.dual_history runs/dual/separate --steps 2000 --seed 0 --separate
+```
+
+The second training command isolates one prescribed continuation. The
+last two exercise every stage at varying states and dual targets,
+including asymmetric initial priors. The four-move input is the original
+shift register with its terminal cross term. No analytical action or
+disclosure time is supplied. The comparisons use training-independent
+matrix pricing and the exact mixture LP up to numerical tolerance.
+Evaluate other seeds by changing the seed argument. The initial target
+residual and the split residuals assume optimal future play. They do
+not measure full-policy security or joint exploitability. Retain the
+failed fits when assessing stability.
+
+## Stability checks
+
+The neuron weights at different times can compete. In a five-seed
+development run of the separate-head variant, two seeds had mean
+shortfall below 0.004 at the mixed stage and three exceeded 0.12.
+The evaluation panel comprised 15 independently drawn continuous
+contexts and the zero state at each move. These diagnostics do not
+establish robust policy recovery. The single-state test alone misses
+this failure. To reproduce the sensitivity runs use seeds 0 through 4
+and 2,000 updates. The optional `--spread` flag initializes distinct
+offsets and the `--interior` flag uses softmax probabilities. Neither
+option supplies target actions or guarantees convergence.

@@ -73,7 +73,10 @@ class BinaryPricing:
         proposals = []
         for i, blocks in enumerate(self.C):
             f = blocks[j] @ np.array([1.0, m, m * m])
-            g = p[0] * (blocks[0] @ np.array([1, -1, 1])) + p[1] * blocks[-1].sum(1)
+            # The chord on the cell containing m also bounds every
+            # feasible line. This handles a kink at an interior knot.
+            l, r = self.m[j : j + 2]
+            g = blocks[j] @ np.array([1.0, m, m * (l + r) - l * r])
             for h, v in _candidates(f, g, self.v[i], self.v[i + 1]):
                 proposals.append((h, v, i))
         upper = max(h for h, v, i in proposals)
@@ -84,6 +87,11 @@ class BinaryPricing:
                 break
             parts = np.array([1.0, v, v * v]) @ self.C[i]
             slopes = [(polyval(1.0, parts[-1]) - polyval(-1.0, parts[0])) / 2]
+            slopes.extend(
+                a[1] + (l + r) * a[2]
+                for a, l, r in zip(parts, self.m[:-1], self.m[1:], strict=True)
+                if l <= m <= r
+            )
             slopes.extend(
                 a[1] + 2 * m * a[2]
                 for a, l, r in zip(parts, self.m[:-1], self.m[1:], strict=True)
