@@ -2,7 +2,7 @@
 
 | Question | Data, commands and expected output |
 | --- | --- |
-| How exploitable are the seven full-horizon LQ pairs? | [Main table and definitions](README.md#how-much-can-each-player-gain) · [CPU replay and figures](docs/paired-results.md#replay-from-saved-artifacts) |
+| How exploitable are the seven full-horizon LQ pairs? | [Main table and definitions](README.md#paired-exploitability) · [CPU replay and figures](docs/paired-results.md#replay-from-saved-artifacts) |
 | How do control limits and nonlinear dynamics affect disclosure and cost? | [Planner comparisons](docs/paired-results.md#planner-comparisons) |
 | How well does P1 play against fixed opponents? | Sections 1–4 below · [Navigation scores](docs/results/navigation.md) |
 | What changes if P2 uses a different feedback rule? | [Two analytical examples](#5-how-p2-feedback-affects-nashconv) |
@@ -154,7 +154,7 @@ Each `seed-N/policies/` directory contains the seven P1 checkpoints. `validation
 
 ## 5. How P2 feedback affects NashConv
 
-These two examples use [NashConv](README.md#how-much-can-each-player-gain), twice the exploitability in the main table. In the three-move scalar game, keep the learned P1 policy fixed at update 100. Replacing zero P2 control with optimal history feedback reduces NashConv from **0.028151 to 0.003154**. The dashed curve is an upper bound for zero P2.
+These two examples use [NashConv](README.md#paired-exploitability), twice the exploitability in the main table. In the three-move scalar game, keep the learned P1 policy fixed at update 100. Replacing zero P2 control with optimal history feedback reduces NashConv from **0.028151 to 0.003154**. The dashed curve is an upper bound for zero P2.
 
 In ten-move Hexner, hold the analytical P2 security strategy fixed and vary when P1 reveals the target. NashConv reaches zero at index 5 (time 0.5 s, counting from zero). The encoded 2,000-update P1 demonstration against that security strategy gives **0.00008823** over all 1,024 paths. The 1,500-update paired training run has its own P2 checkpoint and metric.
 

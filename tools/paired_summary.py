@@ -40,7 +40,13 @@ def summarize(name, path, seeds):
 if __name__ == "__main__":
     print("Game             Steps      Initial        Final  Exploitability")
     summarize("hexner", "hexner/paired-initialization.json", 1)
-    for game in ("navigation", "flight-bullet", "manipulation"):
-        summarize(game, f"joint/{game}.json", 5)
-    for game in ("cartpole", "landing", "flight-landing"):
-        summarize(game, f"one/{game}.json", 5)
+    # Match the panel order in the paired figure and README.
+    for group, game in (
+        ("joint", "navigation"),
+        ("one", "cartpole"),
+        ("joint", "flight-bullet"),
+        ("joint", "manipulation"),
+        ("one", "landing"),
+        ("one", "flight-landing"),
+    ):
+        summarize(game, f"{group}/{game}.json", 5)

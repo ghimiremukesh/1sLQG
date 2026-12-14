@@ -1,8 +1,8 @@
 # Replaying simultaneous games
 
-## What is measured
+## Paired evaluation
 
-Use the [seven-game key and deviation gap definitions](../README.md#how-much-can-each-player-gain). The [summary script](../tools/paired_summary.py) checks both gaps and the factor of two at every saved checkpoint before averaging seeds.
+Use the [seven-game key and deviation gap definitions](../README.md#paired-exploitability). The [summary script](../tools/paired_summary.py) checks both gaps and the factor of two at every saved checkpoint before averaging seeds.
 
 [Hexner](../results/simultaneous/hexner/paired-initialization.json) integrates all 1,024 histories. The paired experiment learns the initial dual vector and uses exact feedback. It ends at update 1,500. The separate demonstration uses the 2,000-update checkpoint.
 
@@ -14,7 +14,7 @@ In [CartPole, nominal landing and private-weight flight](../results/simultaneous
 
 A [common causal correction](causal-comparison.md) permits a single P2 action per history on all seven unrestricted grids. This existence result leaves the computational problem open. Private quadratic weights can make the inverse matrices in elimination depend on posterior belief, so a single quadratic continuation need not close under the recursion. The result does not determine whether an optimal strategy is affine.
 
-## Why the P2 deviation gap changes
+## Changes in the P2 deviation gap
 
 The P2 deviation gap compares the chosen P2 policy with a best response to the **same P1**. Along a training curve, that P1 policy changes. To separate the effects, run the following from the repository root in the [replay environment](#replay-from-saved-artifacts).
 
