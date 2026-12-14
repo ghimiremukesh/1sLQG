@@ -99,6 +99,10 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
     w = np.r_[z, c]
     floor = 2.0e-13 if refine else 2.0e-11
     mu = 1.0e-7
+    # For one fixed trajectory linearization, the projected command derivative
+    # depends only on the free mask. Reuse its matrix across smoothing steps.
+    # The last 2*m rows still depend on the current complementarity residual.
+    previous = None
     for j in range(80):
         r, raw, u, da, db, _d = residual(w)
         if np.max(abs(r)) < max(mu * 0.2, floor):
@@ -106,15 +110,18 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
                 return u, w[size:], w[:size], j
             mu *= 0.05
             continue
-        M = (L.multiply((abs(raw) < 1)[None, :]) @ K).toarray() / (1 + proximal)
-        dy = np.c_[-M, B]
-        J = np.eye(len(w))
-        J[:n] -= (p.Q @ dy[:n].reshape(-1, 6, len(w))).reshape(n, len(w))
-        dlam = np.eye(len(w))[n:size]
-        dlam = np.vstack([dlam, -dlam])
-        dlam[:m, :size] -= E
-        ds = -np.tile(np.eye(len(w))[size:], (2, 1))
-        ds[m:] += dy[n:]
+        free = abs(raw) < 1
+        if previous is None or not np.array_equal(previous, free):
+            previous = free
+            M = (L.multiply(free[None, :]) @ K).toarray() / (1 + proximal)
+            dy = np.c_[-M, B]
+            J = np.eye(len(w))
+            J[:n] -= (p.Q @ dy[:n].reshape(-1, 6, len(w))).reshape(n, len(w))
+            dlam = np.eye(len(w))[n:size]
+            dlam = np.vstack([dlam, -dlam])
+            dlam[:m, :size] -= E
+            ds = -np.tile(np.eye(len(w))[size:], (2, 1))
+            ds[m:] += dy[n:]
         J[n:] = da[:, None] * dlam + (rho * db[:, None]) * ds
         try:
             dw = np.linalg.solve(J, -r)
