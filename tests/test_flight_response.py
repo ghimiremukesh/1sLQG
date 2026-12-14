@@ -196,3 +196,36 @@ def test_ordered_flight_controller_uses_only_completed_pairs(engine, monkeypatch
     monkeypatch.setattr(flight_feedback, "solve_active", stall)
     with pytest.raises(ArithmeticError, match="cannot verify"):
         policy(observed, (0,), [(u, changed)])
+
+
+def test_controller_transport_only_supplies_an_initialization(monkeypatch):
+    from types import SimpleNamespace
+
+    from oslqg_bench.lq import flight_feedback as ff
+
+    history = []
+    m = np.array([[0.3, 0.7]])
+    x = np.array([1.0, -1.0])
+    y = np.array([4.0, 2.0])
+    u = np.zeros((1, 3))
+    v = np.ones_like(u)
+
+    def play(z, law, a, b):
+        assert law is m
+        history.append(z.copy())
+        return SimpleNamespace(x=z, u=a, v=b)
+
+    def solve(tree, trial, law, **opts):
+        assert law is m
+        if np.allclose(trial.x, 0.5 * (x + y)):
+            raise ArithmeticError("unresolved")
+        return SimpleNamespace(
+            rollout=SimpleNamespace(u=trial.u + 0.1, v=trial.v - 0.1)
+        ), ("warm",)
+
+    monkeypatch.setattr(ff, "solve_active", solve)
+    r, pins = ff._transport(SimpleNamespace(play=play), m, x, y, u, v, (), None)
+    assert len(history) == 5 and pins == ("warm",)
+    np.testing.assert_array_equal(r.x, y)
+    np.testing.assert_allclose(r.u, 0.3)
+    np.testing.assert_allclose(r.v, 0.7)

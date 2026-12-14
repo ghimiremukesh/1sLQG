@@ -21,6 +21,47 @@ def _check_root_switches(state, commands):
         raise ArithmeticError("Conditional command and acceleration limits coincide")
 
 
+def _transport(sub, m, start, end, u, v, pins, tangents):
+    """Warm-start an otherwise unresolved solve by continuing the input state.
+
+    Retain the original horizon, law, command bounds and controller. State
+    interpolation is internal to the numerical search. The caller must
+    solve again and verify curvature and multipliers at the exact endpoint.
+    """
+    for step in (0.25, 0.5, 0.75, 0.9375):
+        trial = sub.play(start + (end - start) * step, m, u, v)
+        try:
+            q, new = solve_active(
+                sub,
+                trial,
+                m,
+                guards=pins,
+                proximal=1.0,
+                repeated=True,
+                resolve=True,
+                budget=240,
+                tangents=tangents,
+            )
+        except ArithmeticError:
+            # The prefix may cross a switch. Restart without stale pins.
+            try:
+                q, new = solve_active(
+                    sub,
+                    trial,
+                    m,
+                    guards=(),
+                    proximal=2.0,
+                    repeated=True,
+                    resolve=True,
+                    budget=240,
+                    tangents=tangents,
+                )
+            except ArithmeticError:
+                continue
+        u, v, pins = q.rollout.u, q.rollout.v, new
+    return sub.play(end, m, u, v), pins
+
+
 class FlightFeedback:
     """Condition a frozen ordered law on public labels and completed commands.
 
@@ -46,6 +87,7 @@ class FlightFeedback:
         self.x0 = lifted(r.states[-1, PUBLIC])
         if not np.array_equal(self.x0, r.states[-1]):
             raise ValueError("Expected the public flight reset")
+        self.nominal = r.states.copy()
         self.u = r.u.copy()
         self.v = r.v.copy()
 
@@ -122,6 +164,8 @@ class FlightFeedback:
         # A previous active set may be incompatible with a changed state.
         # Try a neutral initial command only after the original searches.
         attempts.append((4.0, True, (), 750, 6, True))
+        cold = len(attempts) - 1
+        attempts.append((2.0, True, (), 650, 6, True))
         fixed = None
         for index_attempt, (
             proximal,
@@ -131,10 +175,21 @@ class FlightFeedback:
             memory,
             repeated,
         ) in enumerate(attempts):
-            if index_attempt == len(attempts) - 1:
-                if fixed is not None:
-                    break
+            if index_attempt >= cold and fixed is not None:
+                break
+            if index_attempt == cold:
                 obs = sub.play(state, m, np.zeros(sub.ushape), np.zeros(sub.vshape))
+            elif index_attempt > cold:
+                # Only the initialization is transported. No intermediate
+                # command or sensitivity may be returned for the real state.
+                start = self.nominal[self.tree.index[tuple(history)]]
+                tangents = (
+                    self.tangents if 2 * len(sub.edges) >= self.min_batch else None
+                )
+                obs, pins = _transport(
+                    sub, m, start, state, self.u[edges], self.v[edges], spec, tangents
+                )
+
             try:
                 q, active = solve_active(
                     sub,
