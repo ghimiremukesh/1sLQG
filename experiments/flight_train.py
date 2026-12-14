@@ -63,7 +63,8 @@ def kernel(device):
     return Tangents(True)
 
 
-def solve(seed, public, m, device):
+def candidate(seed, public, m, device):
+    """Recover the checked ordered controls and active guards for a fixed law."""
     t = tree(seed)
     tangents = kernel(device).numpy if device is not None else None
     start = perf_counter()
@@ -86,19 +87,28 @@ def solve(seed, public, m, device):
             errors.append(str(exc))
     else:
         raise ArithmeticError(f"All searches failed for seed {seed}: {errors}")
-    return q.rollout, {
-        "device": device,
-        "inner_s": perf_counter() - start,
-        "margin": float(c.margin),
-        "residual": float(c.residual),
-        "switches": len(g),
-        "retries": errors,
-        "solver_pid": os.getpid(),
-        "solver_peak_rss": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-        "cuda_peak_bytes": torch.cuda.max_memory_allocated(device)
-        if device is not None
-        else 0,
-    }
+    return (
+        q,
+        g,
+        {
+            "device": device,
+            "inner_s": perf_counter() - start,
+            "margin": float(c.margin),
+            "residual": float(c.residual),
+            "switches": len(g),
+            "retries": errors,
+            "solver_pid": os.getpid(),
+            "solver_peak_rss": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "cuda_peak_bytes": torch.cuda.max_memory_allocated(device)
+            if device is not None
+            else 0,
+        },
+    )
+
+
+def solve(seed, public, m, device):
+    q, _, info = candidate(seed, public, m, device)
+    return q.rollout, info
 
 
 def verify(seed, reset, m, r, ids):

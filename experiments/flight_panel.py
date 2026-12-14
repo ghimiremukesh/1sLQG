@@ -6,6 +6,7 @@ All native leaves are independently replayed at the original reset.
 
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 from time import perf_counter
@@ -24,7 +25,10 @@ from .landing_full import state
 
 def load(folder, method, seed, step):
     path = folder / f"step-{seed}-{step}.pt"
-    data = torch.load(path, weights_only=True, map_location="cpu")
+    if method not in ("lq", "box", "native") or min(seed, step) < 0:
+        raise ValueError("Invalid method, seed or step")
+    raw = path.read_bytes()
+    data = torch.load(io.BytesIO(raw), weights_only=True, map_location="cpu")
     signals = BinarySignals(30, seed, 0.03)
     if (data["seed"], data["step"], data["paths"]) != (seed, step, signals.paths):
         raise ValueError("Checkpoint mismatch")
@@ -32,7 +36,9 @@ def load(folder, method, seed, step):
         raise ValueError("Incorrect method")
     model = FlightSignals(len(signals.histories), 3.0).double()
     model.load_state_dict(data["model"])
-    return signals, model.eval(), hashlib.sha256(path.read_bytes()).hexdigest()
+    if not all(torch.isfinite(t).all() for t in model.state_dict().values()):
+        raise ValueError("Nonfinite checkpoint")
+    return signals, model.eval(), hashlib.sha256(raw).hexdigest()
 
 
 def evaluate(model, signals, scenario_id, p, method, device):

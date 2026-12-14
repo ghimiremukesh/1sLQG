@@ -69,3 +69,37 @@ def test_linear_panel_resume(tmp_path):
     torch.save(obj, saved[0])
     with pytest.raises(ValueError, match="changed"):
         run(args)
+
+
+def test_checkpoint_to_simultaneous_policy(tmp_path):
+    from experiments.flight_frozen import freeze
+    from experiments.flight_train import tree
+    from experiments.landing_full import state as initial
+    from oslqg_bench.lq.flight_box import FlightBox
+
+    signals, model, _, _ = initialize(tmp_path, 2)
+    reset = 913
+    x = initial(reset)
+    p = torch.tensor([0.25, 0.75], dtype=x.dtype)
+    m = signals.masses(model(x[None], p[None])[0], p).detach().numpy()
+    t = tree(2)
+    for method, limit in [("lq", np.inf), ("box", 1.0)]:
+        f = freeze(tmp_path, method, 2, 0, reset, 0.25)
+        assert f.law.tree.simultaneous
+        np.testing.assert_array_equal(f.law.mass, m)
+        v = f.law.tree.vid
+        assert len(set(v[t.levels[0]])) == 1
+        ref = FlightBox(t).solve(x.numpy(), m, limit=limit)
+        np.testing.assert_allclose(
+            f.policy(x.numpy(), (), ()), ref.u[t.levels[0]], rtol=0, atol=1e-10
+        )
+    with pytest.raises(ValueError, match="prior"):
+        freeze(tmp_path, "lq", 2, 0, reset, np.nan)
+    with pytest.raises(ValueError, match="method"):
+        freeze(tmp_path, "unrecognized", 2, 0, reset, 0.5)
+    path = tmp_path / "step-2-0.pt"
+    data = torch.load(path, weights_only=True)
+    data["model"]["center"][0] = float("nan")
+    torch.save(data, path)
+    with pytest.raises(ValueError, match="Nonfinite"):
+        freeze(tmp_path, "native", 2, 0, reset, 0.5)
