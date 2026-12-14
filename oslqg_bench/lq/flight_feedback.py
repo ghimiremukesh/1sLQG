@@ -103,16 +103,40 @@ class FlightFeedback:
             (2.0, True),
             (4.0, True),
         )
-        for proximal, resolve in searches:
+        # Retain the original serial selection on all previously solved
+        # histories. A perturbed opponent trajectory may also release
+        # obsolete pins. Retry from the same physical state and masses.
+        attempts = [(a, b, spec, 180, 6, a >= 2.0) for a, b in searches]
+        if spec:
+            attempts.extend(
+                [(0.0, True, (), 180, 6, True), (2.0, True, (), 300, 6, True)]
+            )
+        attempts.extend(
+            [
+                (1.5, True, (), 550, 6, True),
+                (4.0, True, (), 850, 6, True),
+                (2.0, False, (), 550, 6, False),
+                (2.0, True, (), 900, 3, True),
+            ]
+        )
+        for index_attempt, (
+            proximal,
+            resolve,
+            pins,
+            budget,
+            memory,
+            repeated,
+        ) in enumerate(attempts):
             try:
                 q, active = solve_active(
                     sub,
                     obs,
                     m,
-                    guards=spec,
+                    guards=pins,
                     proximal=proximal,
-                    repeated=proximal >= 2.0,
-                    budget=180,
+                    repeated=repeated,
+                    memory=memory,
+                    budget=budget,
                     tangents=self.tangents
                     if 2 * len(sub.edges) >= self.min_batch
                     else None,
@@ -123,7 +147,7 @@ class FlightFeedback:
                 )
                 break
             except ArithmeticError:
-                if (proximal, resolve) == searches[-1]:
+                if index_attempt == len(attempts) - 1:
                     raise
         roots = sub.levels[0]
         u = q.rollout.u[roots]

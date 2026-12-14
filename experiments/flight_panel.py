@@ -30,6 +30,9 @@ def load(folder, method, seed, step):
     raw = path.read_bytes()
     data = torch.load(io.BytesIO(raw), weights_only=True, map_location="cpu")
     signals = BinarySignals(30, seed, 0.03)
+    signals.game = data.get("game", "flight-bullet")
+    if signals.game not in ("flight-bullet", "flight-landing"):
+        raise ValueError("Invalid game")
     if (data["seed"], data["step"], data["paths"]) != (seed, step, signals.paths):
         raise ValueError("Checkpoint mismatch")
     if step and data["record"].get("method", "native") != method:
@@ -51,19 +54,21 @@ def evaluate(model, signals, scenario_id, p, method, device):
     m = masses.detach().numpy()
     seed = signals.seed
     if method == "native":
-        r, info = solve(seed, x.numpy(), m, device)
-        n, cost, e, c, seconds = verify(seed, reset, m, r, np.arange(len(m)))
+        r, info = solve(seed, x.numpy(), m, device, game=signals.game)
+        n, cost, e, c, seconds = verify(
+            seed, reset, m, r, np.arange(len(m)), signals.game
+        )
         if n != len(m) or abs(cost - r.cost) > 1e-10:
             raise ArithmeticError("Incomplete native check")
         info.update(state_error=e, path_error=c, replay_s=seconds)
     else:
-        r = FlightBox(tree(seed)).solve(
+        r = FlightBox(tree(seed, signals.game)).solve(
             x.numpy(), m, limit=1.0 if method == "box" else np.inf
         )
         cost = r.value
         info = {"residual": r.residual, "iterations": r.iterations}
     active = np.max(np.abs(np.c_[r.u, r.v]), axis=1) >= 1.0
-    rate = m.sum(1) @ active[tree(seed).trace].mean(1)
+    rate = m.sum(1) @ active[tree(seed, signals.game).trace].mean(1)
     (masses * torch.from_numpy(r.path_cost)).sum().backward()
     grad = torch.cat([v.grad.flatten() for v in model.parameters()]).detach()
     model.zero_grad(set_to_none=True)

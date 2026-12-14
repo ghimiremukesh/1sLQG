@@ -153,7 +153,8 @@ def test_parallel_attempts_preserve_serial_priority(monkeypatch, success):
 
     event = Event()
 
-    def evaluate(seed, public, m, device, guarded, search):
+    def evaluate(seed, public, m, device, guarded, search, game):
+        assert game == "flight-bullet"
         i = trainer.SEARCH.index(search)
         if i == 1 and success == 1:
             assert event.wait(timeout=3)
@@ -165,7 +166,7 @@ def test_parallel_attempts_preserve_serial_priority(monkeypatch, success):
 
     monkeypatch.setattr(trainer, "single_search", evaluate)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        args = (pool, 1, None, None, 0, True)
+        args = (pool, 1, None, None, 0, True, "flight-bullet")
         if success is None:
             with pytest.raises(ArithmeticError, match="All searches failed"):
                 trainer.ordered_search(*args)
@@ -206,3 +207,36 @@ def test_panel_audit_checks_identity_and_coverage(tmp_path):
     path.unlink()
     with pytest.raises(FileNotFoundError):
         list(audit(*args))
+
+
+def test_landing_checkpoint_is_not_interchangeable(tmp_path):
+    from experiments.flight_frozen import freeze
+    from experiments.flight_train import tree
+
+    initialize(tmp_path, 2, "flight-landing")
+    with pytest.raises(ValueError, match="game mismatch"):
+        initialize(tmp_path, 2)
+    assert tree(2).task.name == "flight-bullet"
+    for method in ["lq", "box"]:
+        f = freeze(tmp_path, method, 2, 0, 933, 0.25)
+        task = f.law.tree.task
+        assert task.name == "flight-landing"
+        assert not np.array_equal(task.Q[0], task.Q[1])
+
+
+@pytest.mark.parametrize("game", ["flight-bullet", "flight-landing"])
+def test_score_probes_require_a_valid_controller(game):
+    from experiments.flight_compare import _score_only
+
+    for message in (
+        "Conditional command and acceleration limits coincide",
+        "No free-flight derivative at contact",
+    ):
+        assert _score_only(ArithmeticError(message), game)
+    for message in (
+        "Invalid or ambiguous one-sided derivatives",
+        "Singular switch system",
+        "Unverified free-flight state reconstruction",
+        "Invalid gradient",
+    ):
+        assert not _score_only(ArithmeticError(message), game)

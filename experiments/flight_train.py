@@ -1,4 +1,4 @@
-"""Full-horizon coupled flight training with independent native replay workers.
+"""Full-horizon flight training with independent native replay workers.
 
 For example, on a 16-core two-A100 allocation set OMP_NUM_THREADS,
 OPENBLAS_NUM_THREADS and MKL_NUM_THREADS to 1, set CC=gcc, and run
@@ -60,15 +60,19 @@ SEARCH = tuple(
 )
 
 
+def tree(seed, game="flight-bullet"):
+    return _tree(seed, game)
+
+
 @lru_cache(None)
-def tree(seed):
+def _tree(seed, game):
     signals = BinarySignals(30, seed, 0.03)
-    return FlightHistory(make_task("flight-bullet"), signals.paths)
+    return FlightHistory(make_task(game), signals.paths)
 
 
 @lru_cache(None)
-def engine():
-    return make_engine(make_task("flight-bullet"))
+def engine(game="flight-bullet"):
+    return make_engine(make_task(game))
 
 
 @lru_cache(None)
@@ -81,9 +85,11 @@ def kernel(device, guarded=False):
     return Tangents(True)
 
 
-def candidate(seed, public, m, device, *, guarded=False, searches=SEARCH):
+def candidate(
+    seed, public, m, device, *, game="flight-bullet", guarded=False, searches=SEARCH
+):
     """Recover the checked ordered controls and active guards for a fixed law."""
-    t = tree(seed)
+    t = tree(seed, game)
     if guarded and device is None:
         raise ValueError("Guarded GPU mode requires a device")
     tangents = (
@@ -134,14 +140,14 @@ def candidate(seed, public, m, device, *, guarded=False, searches=SEARCH):
     )
 
 
-def solve(seed, public, m, device, guarded=False):
-    q, _, info = candidate(seed, public, m, device, guarded=guarded)
+def solve(seed, public, m, device, guarded=False, game="flight-bullet"):
+    q, _, info = candidate(seed, public, m, device, game=game, guarded=guarded)
     return q.rollout, info
 
 
-def verify(seed, reset, m, r, ids):
+def verify(seed, reset, m, r, ids, game="flight-bullet"):
     start = perf_counter()
-    rr = replay(tree(seed), r, engine(), reset, m, leaves=ids)
+    rr = replay(tree(seed, game), r, engine(game), reset, m, leaves=ids)
     rr.check()
     return (
         len(rr.lengths),
@@ -169,24 +175,24 @@ def draw(signals, model, k):
     return resets, x[:2].numpy(), masses
 
 
-def single_search(seed, public, m, device, guarded, search):
+def single_search(seed, public, m, device, guarded, search, game):
     try:
         q, _, info = candidate(
-            seed, public, m, device, guarded=guarded, searches=(search,)
+            seed, public, m, device, game=game, guarded=guarded, searches=(search,)
         )
         return q.rollout, info
     except ArithmeticError as exc:
         return None, str(exc)
 
 
-def ordered_search(pool, seed, public, m, device, guarded):
+def ordered_search(pool, seed, public, m, device, guarded, game):
     """Keep the serial acceptance rule even if a later search finishes first."""
     errors = []
     start = perf_counter()
     for first in [0, *range(1, len(SEARCH), 2)]:
         wave = SEARCH[:1] if first == 0 else SEARCH[first : first + 2]
         jobs = [
-            pool.submit(single_search, seed, public, m, device, guarded, search)
+            pool.submit(single_search, seed, public, m, device, guarded, search, game)
             for search in wave
         ]
         try:
@@ -209,14 +215,14 @@ def ordered_search(pool, seed, public, m, device, guarded):
 
 
 def sample(seed, reset, public, m, worker, replayers, chunk):
-    pool, device, guarded, parallel = worker
+    pool, device, guarded, parallel, game = worker
     if parallel:
-        r, info = ordered_search(pool, seed, public, m, device, guarded)
+        r, info = ordered_search(pool, seed, public, m, device, guarded, game)
     else:
-        r, info = pool.submit(solve, seed, public, m, device, guarded).result()
+        r, info = pool.submit(solve, seed, public, m, device, guarded, game).result()
     ids = np.arange(len(m))
     jobs = [
-        replayers.submit(verify, seed, reset, m, r, ids[i : i + chunk])
+        replayers.submit(verify, seed, reset, m, r, ids[i : i + chunk], game)
         for i in range(0, len(m), chunk)
     ]
     parts = [job.result() for job in jobs]
@@ -243,6 +249,7 @@ def save(directory, signals, k, model, opt, record):
     torch.save(
         {
             "seed": signals.seed,
+            "game": signals.game,
             "step": k,
             "paths": signals.paths,
             "model": model.state_dict(),
@@ -254,9 +261,10 @@ def save(directory, signals, k, model, opt, record):
     tmp.replace(path)
 
 
-def initialize(directory, seed):
+def initialize(directory, seed, game="flight-bullet"):
     torch.manual_seed(seed)
     signals = BinarySignals(30, seed, 0.03)
+    signals.game = game
     model = FlightSignals(len(signals.histories), 3.0).double()
     opt = torch.optim.Adam(model.parameters(), lr=0.001)
     found = sorted(
@@ -269,6 +277,8 @@ def initialize(directory, seed):
     if found != list(range(k + 1)):
         raise ValueError("Missing intermediate checkpoint")
     state = torch.load(directory / f"step-{seed}-{k}.pt", weights_only=True)
+    if state.get("game", "flight-bullet") != game:
+        raise ValueError("Checkpoint game mismatch")
     if (state["seed"], state["step"], state["paths"]) != (seed, k, signals.paths):
         raise ValueError("Checkpoint mismatch")
     model.load_state_dict(state["model"])
@@ -341,7 +351,7 @@ def run(args):
     if args.guarded and not args.devices:
         raise ValueError("Guarded GPU mode requires a device")
     # Initialize in order before starting any threads that use PyTorch.
-    states = [initialize(args.output, i) for i in args.seeds]
+    states = [initialize(args.output, i, args.game) for i in args.seeds]
     ctx = multiprocessing.get_context("spawn")
     with ExitStack() as stack:
 
@@ -351,7 +361,7 @@ def run(args):
             )
 
         workers = [
-            (pool(args.workers), d, args.guarded, args.parallel_retries)
+            (pool(args.workers), d, args.guarded, args.parallel_retries, args.game)
             for d in args.devices or [None]
         ]
         replayers = pool(args.replayers)
@@ -375,6 +385,9 @@ def run(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
+    p.add_argument(
+        "--game", choices=("flight-bullet", "flight-landing"), default="flight-bullet"
+    )
     p.add_argument("--updates", type=int, required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=list(range(5)))
     p.add_argument("--devices", type=int, nargs="+", default=[])

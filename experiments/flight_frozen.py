@@ -1,4 +1,4 @@
-"""Deploy a frozen coupled-flight P1 checkpoint in the simultaneous game.
+"""Deploy a frozen flight P1 checkpoint in the simultaneous game.
 
 This module never optimizes the opponent. The response array supplied by
 the caller has one command per public history, shared by all current labels.
@@ -49,11 +49,13 @@ def freeze(
     m = signals.masses(logits, prior).numpy()
     if not np.allclose(m.sum(0), prior.numpy(), atol=1e-12, rtol=0):
         raise ArithmeticError("Incorrect type marginal")
-    ordered = tree(seed)
+    ordered = tree(seed, signals.game)
     simultaneous = FlightHistory(ordered.task, signals.paths, simultaneous=True)
     law = NativeLaw(simultaneous, m)
     if method == "native":
-        q, guards, _ = candidate(seed, x.numpy(), m, device, guarded=guarded)
+        q, guards, _ = candidate(
+            seed, x.numpy(), m, device, game=signals.game, guarded=guarded
+        )
         tangents = (
             kernel(device, True)
             if guarded

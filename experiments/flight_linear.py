@@ -1,4 +1,4 @@
-"""Matched unconstrained and bounded linear fits for the coupled flight game."""
+"""Matched unconstrained and bounded linear fits for both flight games."""
 
 import argparse
 import json
@@ -16,12 +16,12 @@ from .flight_train import advance, draw, initialize, save, tree
 
 
 def fit(data):
-    root, seed, bounded, updates = data
+    root, seed, bounded, updates, game_name = data
     torch.set_num_threads(1)
     folder = root / ("box" if bounded else "lq")
     folder.mkdir(parents=True, exist_ok=True)
-    signals, model, opt, first = initialize(folder, seed)
-    game = FlightBox(tree(seed))
+    signals, model, opt, first = initialize(folder, seed, game_name)
+    game = FlightBox(tree(seed, game_name))
     limit = 1.0 if bounded else np.inf
     for k in range(first, updates):
         start = perf_counter()
@@ -61,6 +61,9 @@ def fit(data):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
+    p.add_argument(
+        "--game", choices=("flight-bullet", "flight-landing"), default="flight-bullet"
+    )
     p.add_argument("--updates", type=int, required=True)
     p.add_argument("--workers", type=int, default=5)
     args = p.parse_args()
@@ -71,7 +74,7 @@ if __name__ == "__main__":
             pool.map(
                 fit,
                 [
-                    (args.output, i, b, args.updates)
+                    (args.output, i, b, args.updates, args.game)
                     for b in [False, True]
                     for i in range(5)
                 ],
