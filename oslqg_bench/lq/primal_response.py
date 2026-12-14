@@ -18,26 +18,14 @@ from .tree.riccati_tree import riccati_backward
 def fixed_tree(game, alpha, prior):
     """Use exact Bayes updates for positive normal probabilities, including tiny ones."""
     idx = FullIaryTreeIndexer(game.I, game.cfg.K)
-    eps = torch.finfo(alpha.dtype).tiny
     for p in [prior, *(alpha[k, : game.I**k] for k in range(idx.K))]:
         if not (p >= 0).all() or not torch.allclose(
             p.sum(-1), torch.ones_like(p[..., 0]), atol=1e-12, rtol=0
         ):
             raise ValueError("Expected normalized nonnegative probabilities")
-    tree = build_belief_tree(alpha, prior, idx, eps=eps)
-    for w in tree.lambda_edge:
-        if ((w > 0) & (w <= eps)).any():
-            raise ArithmeticError("Edge probability underflow")
+    tree = build_belief_tree(alpha, prior, idx)
     costs = compute_averaged_costs(game, tree)
     solution = riccati_backward(game, tree, costs)
-    with torch.no_grad():
-        for j, P in enumerate(solution.P_nodes[1:]):
-            for B, H, sign in (
-                (game.B1, costs.R_bar[j], 1),
-                (game.B2, costs.S_bar[j], -1),
-            ):
-                block = game.cfg.tau * H.flatten(0, 1) + sign * (B.T @ P @ B)
-                torch.linalg.cholesky(block)
     return tree, costs, solution
 
 

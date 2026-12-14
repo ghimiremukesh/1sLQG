@@ -5,6 +5,7 @@ from typing import Dict, List, Sequence, Tuple
 import torch
 
 from oslqg_bench.lq.core.tensor_ops import symmetrize
+from .curvature import check_saddle
 from oslqg_bench.lq.core.types import Tensor
 from oslqg_bench.lq.games.base_lq_game import BaseLQGame
 from oslqg_bench.lq.tree.averaged_costs import AveragedCostData
@@ -63,6 +64,7 @@ def _local_lq_saddle_batched_with_cache(
     H_uu = tau * R_bar_flat + B1T @ P_B1
     H_uv = B1T @ P_B2
     H_vv = -tau * S_bar_flat + B2T @ P_B2
+    check_saddle(H_uu, H_uv, H_vv)
 
     H = P_plus_flat.new_empty(b_flat, du + dv, du + dv)
     H[:, :du, :du] = H_uu

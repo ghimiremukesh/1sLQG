@@ -4,8 +4,8 @@
     {
       "source": "__init__.py",
       "destination": "oslqg_bench/lq/__init__.py",
-      "sha256": "b39e01a8a992b2f69a315bbea000afa31ad34b1ae62d07b63464247d7403e786",
-      "bytes": 838,
+      "sha256": "ff02d5a3155abf0c95148623ced800602c4dbe00950ee280597b64d6f634747f",
+      "bytes": 622,
       "original_sha256": "e070c8a4e07f8b1c6c822dfca4a988e726e6ef364c893b07ec49a24cb82453a3"
     },
     {
@@ -165,8 +165,8 @@
     {
       "source": "tree/belief_tree.py",
       "destination": "oslqg_bench/lq/tree/belief_tree.py",
-      "sha256": "7156d5bc0730875fdc0b3bba412616b88a052f3d7884068490d5e24730ef8017",
-      "bytes": 6171,
+      "sha256": "abff7654e3a13dfe4af50b8252ba5da9168bb212893620cd2d6b4aaa19437eb9",
+      "bytes": 6514,
       "original_sha256": "e8f8c2470974526849122aa8aebc0fca5420abaee0a9c9ca0740c5e987ea3750"
     },
     {
@@ -179,15 +179,15 @@
     {
       "source": "tree/riccati_tree.py",
       "destination": "oslqg_bench/lq/tree/riccati_tree.py",
-      "sha256": "a6a825717df4b8b670f848282f04c7f205d9d624223ba9abfe31faf9dbd0e0e2",
-      "bytes": 24975,
+      "sha256": "909c3ce1838286468a982632fbecbead1dd230ef9ca7faa239c034d3bd00fd67",
+      "bytes": 14805,
       "original_sha256": "ab45e141b759396f00929d4d3a4545cc4afff48fb0a49ff9a3a987969d3e729b"
     },
     {
       "source": "tree/riccati_tree_adjoint.py",
       "destination": "oslqg_bench/lq/tree/riccati_tree_adjoint.py",
-      "sha256": "8512c85fd4218a2f0cda81d3d34f82b2f93eefab4f396f7b2fcb8809d68770a4",
-      "bytes": 13816,
+      "sha256": "cee654a96e4922a233fbfa2c3e3693f05087e9441d2071afbcd03cbb0cfacf15",
+      "bytes": 13887,
       "original_sha256": "0cca639d84325f1e89da3fe0475c149c673ab2ea3f1e345c5675fe1bd9f6ea33"
     },
     {
