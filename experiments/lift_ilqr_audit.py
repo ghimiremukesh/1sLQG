@@ -33,6 +33,8 @@ def inspect(folder):
         )
         metrics = {
             "max": step.residual,
+            "unprojected_max": float(abs(step.gradient / scale).max()),
+            "above_one": int((abs(step.gradient / scale) > 1).sum()),
             "weighted": float(np.sqrt(tree.reach @ (residual**2 @ scale))),
             "margin": step.margin,
             "damping": reg,

@@ -51,3 +51,10 @@ predicted conditional cost derivative is −0.0148351. At perturbation
 problem. A test of a single proposal cannot establish whether a
 different step or initialization will converge. The trial provides
 neither a trained policy nor a simultaneous exploitability estimate.
+
+Before projection, dividing each conditional gradient by its own effort
+curvature gives 23 of 4,480 components above one in absolute value at
+zero and four at the trial. The largest absolute ratio grows from 1.5600
+to 1.9780. Projection compresses these extremes. The concentration of the
+remaining error explains how the weighted norm can fall while the worst
+component deteriorates. These ratios are diagnostics of the step only.

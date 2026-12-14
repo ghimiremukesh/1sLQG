@@ -9,6 +9,7 @@ from matplotlib.font_manager import FontProperties, findfont
 from PIL import Image, ImageDraw, ImageFont
 
 titles = {
+    "cartpole": "CartPole  /  high effort cost",
     "nominal": "Private-weight homing",
     "fixed": "Disturbed  /  fixed tree",
     "resolve": "Disturbed  /  re-solve",
@@ -75,7 +76,26 @@ def frame(name, r, f):
     for j in range(1, 6):
         line([(32, 70 + j * 48), (392, 70 + j * 48)], grid, 1)
         line([(43 + j * 56, 70), (43 + j * 56, 358)], grid, 1)
-    if lift:
+    cart = name == "cartpole"
+    if cart:
+        goals = []
+        for i, (title, values, lim, unit) in enumerate(
+            [
+                ("Pole angle", np.degrees(X[:, 2]), 1.5, "°"),
+                ("Cart position", X[:, 0] * 100, 12, " cm"),
+            ]
+        ):
+            y = 153 + 149 * i
+            label(32, y - 71, title, 17, ink, True)
+            label(390, y - 71, f"{values[-1]:+.2f}{unit}", 17, ink, True, "rm")
+            line([(44, y), (389, y)], muted, 1)
+            points = [
+                (44 + 345 * j / n, y - 56 * v / lim)
+                for j, v in zip([*range(t + 1), f], values)
+            ]
+            line(points, gold, 3)
+            dot(*points[-1], gold, 5)
+    elif lift:
         label(32, 78, "Front view  /  displacement", 16, muted)
         Q = X[:, [0, 2]]
         goals = [(-0.045, 0.055), (0.045, 0.055)]
@@ -108,7 +128,7 @@ def frame(name, r, f):
         )
         line([(x - 45, y - 8), (x + 45, y - 8)], ink, 6)
         dot(x, y, "white", 4)
-    else:
+    elif not cart:
         for idx, c in [(0, blue), (4 if planar else 6, red)]:
             pts = [xy(*q) for q in X[:, idx : idx + 2]]
             line(pts, c, 4)
@@ -135,7 +155,26 @@ def frame(name, r, f):
     pts.append((469 + 223 * f / n, 205 - 96 * p[t]))
     line(pts, teal, 3)
     dot(*pts[-1], teal, 5)
-    if lift:
+    if cart:
+        label(432, 247, "Forces on the cart", 18, ink, True)
+        forces = np.array(r["forces_N"])
+        for i, c in enumerate((blue, red)):
+            y = 287 + 60 * i
+            label(432, y, f"P{i + 1}", 17, c, True)
+            v = forces[min(t, n - 1), i]
+            line([(474, y), (580, y)], grid, 7)
+            line([(527, y), (527 + 52 * v / abs(forces[:, i]).max(), y)], c, 7)
+            line([(527, y - 9), (527, y + 9)], ink, 1)
+            label(
+                695,
+                y,
+                f"{v:+.3f} N" if not i else f"{1000 * v:+.2f} mN",
+                16,
+                c,
+                True,
+                "rm",
+            )
+    elif lift:
         label(432, 256, "Height change", 17, muted)
         label(694, 256, f"{X[-1, 2] * 1000:.1f} mm", 18, ink, True, "rm")
         label(432, 302, "Lateral shift", 17, muted)
@@ -155,10 +194,13 @@ def frame(name, r, f):
             line([(473, y), (473 + 142 * val / size, y)], c, 9)
             label(432, y, "P" + str(j + 1), 17, c, True)
             label(694, y, f"{val:.3f}", 17, ink, False, "rm")
-    dot(29, 399, gold, 6)
-    label(44, 399, "True goal", 15)
-    dot(160, 399, "#96aabd", 6)
-    label(175, 399, "Other goal", 15)
+    if cart:
+        label(25, 399, "Force bars scaled to each player's peak", 15, muted)
+    else:
+        dot(29, 399, gold, 6)
+        label(44, 399, "True goal", 15)
+        dot(160, 399, "#96aabd", 6)
+        label(175, 399, "Other goal", 15)
     label(695, 399, "LQ model   /   simultaneous moves", 15, muted, False, "rm")
     return im.resize((720, 422), Image.Resampling.LANCZOS)
 
