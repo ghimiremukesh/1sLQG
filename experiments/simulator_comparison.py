@@ -280,7 +280,7 @@ def draw(output, root=ROOT):
             handletextpad=0.38,
             fontsize=7.3,
         )
-    fig.savefig(output, metadata={"Creator": "Matplotlib"})
+    fig.savefig(output, dpi=200, metadata={"Creator": "Matplotlib"})
     plt.close(fig)
 
 
