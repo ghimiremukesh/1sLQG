@@ -12,7 +12,7 @@ from .lift_trial_ilqr import setup
 
 
 def sample(args):
-    task, edge, parent, prefix, ids, times, a, pose, mass, seed, pop = args
+    task, edge, parent, prefix, ids, times, a, pose, mass, seed, pop, alternate = args
     sim.local.h.restore(sim.root)
     for u in prefix:
         sim.local.advance(u)
@@ -28,7 +28,7 @@ def sample(args):
             y, done, _ = sim.local.env.advance(u[:4], u[4:])
             if done:
                 raise ArithmeticError("Unexpected termination")
-            if verify:
+            if verify and ref is not None:
                 np.testing.assert_allclose(y[:6], ref, atol=1e-12, rtol=0)
             value += sum(
                 m[i] * task.cost(y, u[:4], u[4:], i, k == task.steps - 1)
@@ -40,10 +40,11 @@ def sample(args):
     baseline = cost(a, True)
     rng = np.random.default_rng(seed)
     result = []
+    anchor = a.copy()
     for player in (0, 1):
         sl = slice(4 * player, 4 * player + 4)
         sign = 1 if player else -1
-        incumbent = a.copy()
+        incumbent = anchor.copy()
         best = 0.0
         history = []
         for scale in (0.1, 0.03, 0.01, 0.003):
@@ -63,13 +64,17 @@ def sample(args):
             sign * (cost(incumbent) - baseline), best, rtol=0, atol=1.0e-13
         )
         result.append((incumbent[:, sl], history))
+        if alternate:
+            anchor = incumbent
+            baseline = cost(anchor)
     return ids, result
 
 
-def run(folder, start, out, workers, pop):
+def run(folder, start, out, workers, pop, seed=605, alternate=False):
     task, t, *_ = setup(folder)
     with np.load(folder / start) as d:
-        a, pose = d["a"], d["X"][:, -6:]
+        a = d["a"]
+        pose = d["X"][:, -6:] if "X" in d else None
     jobs = []
     # Changes depend only on the history through move 28.
     for e in np.unique(t.idx[:, -5]):
@@ -84,10 +89,11 @@ def run(folder, start, out, workers, pop):
                 ids,
                 t.depth[ids],
                 a[ids],
-                pose[ids],
+                pose[ids] if pose is not None else [None] * len(ids),
                 t.reach[ids, None] * t.post[ids],
-                605 + int(e),
+                seed + int(e),
                 pop,
+                alternate,
             )
         )
     assert np.array_equal(
@@ -106,12 +112,18 @@ def run(folder, start, out, workers, pop):
                 "start": start,
                 "groups": len(jobs),
                 "population": pop,
-                "ordered_response_gains": history.tolist(),
+                "seed": seed,
+                (
+                    "sequential_changes" if alternate else "ordered_response_gains"
+                ): history.tolist(),
             }
         ),
         flush=True,
     )
-    np.savez(folder / out, a=a, separate=controls, history=history)
+    if alternate:
+        np.savez(folder / out, a=controls, sequential_changes=history)
+    else:
+        np.savez(folder / out, a=a, separate=controls, history=history)
 
 
 if __name__ == "__main__":
@@ -120,4 +132,6 @@ if __name__ == "__main__":
     p.add_argument("--start", default="shared.npz")
     p.add_argument("--out", default="sample.npz")
     p.add_argument("--pop", type=int, default=12)
+    p.add_argument("--seed", type=int, default=605)
+    p.add_argument("--alternate", action="store_true")
     run(Path("runs/ilqr"), **vars(p.parse_args()))

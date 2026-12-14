@@ -311,3 +311,50 @@ python -m experiments.lift_witness --replay results/diagnostics/lift-trust/candi
 python -m experiments.lift_sample_verify results/diagnostics/lift-trust/sample0.npz
 python -m experiments.lift_sample_verify results/diagnostics/lift-trust/sample1.npz
 ~~~
+
+### Alternating sampled controls
+
+Starting at the six-round candidate, we updated P1 and then let P2
+respond to that new P1 within each history. We repeated this once.
+To evaluate, we used the same fresh draws at both endpoints and kept
+the opponent fixed for each unilateral search. Only the draws were
+held out. This is still a single training reset.
+
+| Endpoint | Cost | P1 sampled gain | P2 sampled gain |
+|---|---:|---:|---:|
+| Before | 0.612566 | 0.00918326 | 0.00004456 |
+| After | 0.595968 | 0.01171567 | 0.00024575 |
+
+[Full-path replay](../results/diagnostics/lift-trust/sequential.json)
+confirmed the gains. The cost decrease favors P1. Both sampled gains
+increased, so these updates give no evidence of equilibrium convergence.
+The different P1 gains at the same starting point under two sets of
+draws also show the sensitivity of this finite search.
+
+~~~sh
+python -m experiments.lift_sampling --start modes.npz --out alt1.npz --seed 1605 --alternate
+python -m experiments.lift_sampling --start alt1.npz --out alt2.npz --seed 2605 --alternate
+python -m experiments.lift_sampling --start modes.npz --out pre.npz --seed 3605
+python -m experiments.lift_sampling --start alt2.npz --out post.npz --seed 3605
+python -m experiments.lift_sample_verify results/diagnostics/lift-trust/pre.npz
+python -m experiments.lift_sample_verify results/diagnostics/lift-trust/post.npz
+~~~
+
+### Full-tree result
+
+All three [full-tree proposals](../results/diagnostics/lift-trust/global.json)
+from the original starting point passed the signature screen. All
+increased the weighted and maximum projected residuals on native
+re-evaluation. The model was updated between attempts, so these are
+different directions.
+
+| Radius | Changed substeps | Weighted residual | Maximum |
+|---:|---:|---:|---:|
+| 0.010000 | 4.82% | 0.02532 | 0.40689 |
+| 0.002500 | 1.51% | 0.04075 | 0.99963 |
+| 0.000625 | 0.63% | 0.10215 | 1.02541 |
+
+A low average signature mismatch was insufficient to ensure a useful
+prediction. The experiment does not distinguish concentrated contact
+changes, errors in local derivatives and omitted higher derivatives.
+It rejects these three proposals and leaves convergence open.

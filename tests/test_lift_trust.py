@@ -93,3 +93,38 @@ def test_archived_responses():
             np.testing.assert_allclose(
                 history[:, -1], [initial - one, two - initial], atol=1e-12, rtol=0
             )
+
+
+def test_alternating_sample_replay():
+    import json
+    from pathlib import Path
+
+    folder = Path("results/diagnostics/lift-trust")
+    rows = json.loads((folder / "sequential.json").read_text())
+    with np.load(folder.parent / "lift-rejected.npz") as tree:
+        prefix = tree["idx"][:, :28]
+    with np.load(folder / "candidate.npz") as data:
+        start = data["a"]
+    cost = rows["pre"]["replay"]["ordered_costs"][0]
+    assert rows["pre"]["seed"] == rows["post"]["seed"]
+    for stage in ("pre", "alt1", "alt2", "post"):
+        with np.load(folder / f"{stage}.npz") as data:
+            np.testing.assert_array_equal(data["a"][prefix], start[prefix])
+            assert np.max(np.abs(data["a"])) <= 1
+            if stage.startswith("alt"):
+                start = data["a"]
+                one, two = data["sequential_changes"][:, -1]
+                cost += two - one
+                assert rows[stage]["seed"] != rows["pre"]["seed"]
+            else:
+                np.testing.assert_array_equal(data["a"], start)
+                np.testing.assert_array_equal(data["separate"][prefix], start[prefix])
+                assert np.max(np.abs(data["separate"])) <= 1
+                initial, one, two = rows[stage]["replay"]["ordered_costs"]
+                assert initial == pytest.approx(cost, abs=1e-12)
+                np.testing.assert_allclose(
+                    data["history"][:, -1],
+                    [initial - one, two - initial],
+                    atol=1e-12,
+                    rtol=0,
+                )
