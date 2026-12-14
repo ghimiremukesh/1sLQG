@@ -13,14 +13,15 @@ from oslqg_bench.tasks import make_task
 from .lift_native import History
 
 
-def verify(name):
+def verify(name, fixed_prefix=28):
     task = make_task("manipulation")
     with np.load("results/diagnostics/lift-rejected.npz") as d:
         idx, m = d["idx"], d["m"]
     with np.load(name) as d:
         a, b, history = d["a"], d["separate"], d["history"]
     assert abs(a).max() <= 1 and abs(b).max() <= 1
-    np.testing.assert_array_equal(a[idx[:, :28]], b[idx[:, :28]])
+    if fixed_prefix:
+        np.testing.assert_array_equal(a[idx[:, :fixed_prefix]], b[idx[:, :fixed_prefix]])
     costs = []
     with closing(make_engine(task)) as env:
         env.reset(scenario(940001)[0], 0)
@@ -48,4 +49,4 @@ def verify(name):
 
 
 if __name__ == "__main__":
-    print(json.dumps(verify(sys.argv[1])))
+    print(json.dumps(verify(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 28)))

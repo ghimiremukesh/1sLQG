@@ -413,3 +413,79 @@ row compares the same draws before and after the joint search.
 
 These are feasible deviations for a single ordered training tree.
 They give no simultaneous-game convergence certificate.
+
+## Full-horizon directional derivatives
+
+We independently perturbed each player's entire 32-move command tree
+from the six-round trust checkpoint. For each player we divided
+their conditional adjoint by signed effort curvature, negated and
+normalized to unit maximum magnitude. We evaluated both directions
+at 12 step sizes and clipped the perturbed commands to their boxes.
+
+| Player | Predicted slope | Central difference at 1e−7 | Best tested gain |
+|---|---:|---:|---:|
+| P1 | −0.00248994 | −0.00249009 | 0.06963177 |
+| P2 | 0.00389038 | 0.00389039 | 0.00007064 |
+
+The [directional data](../results/diagnostics/lift-bundle/rays.json)
+verify these two local slopes to relative error below 0.01%.
+They do not validate every derivative or the quadratic model.
+For example P1's best step, of length one before clipping, gave
+roughly 28 times the improvement predicted by the local slope.
+Both arms retained their grasp at every recorded decision in both
+selected deviations. [Independent path replay](../results/diagnostics/lift-bundle/rays-verify.json)
+verified each change separately. These gains concern the ordered
+training problem alone. They exclude a saddle at this checkpoint.
+
+~~~sh
+python -m experiments.lift_full_probe
+python -m experiments.lift_sample_verify results/diagnostics/lift-bundle/rays.npz 0
+~~~
+
+The second argument specifies the unchanged prefix length. Here all
+32 commands on every path can change for the deviating player.
+
+### Smoothing the terminal response across contacts
+
+[Suh et al.](https://arxiv.org/abs/2109.05143) motivate using gradients
+averaged over nearby trajectories in contact-rich planning. We use
+a zero-order Gaussian gradient estimate on the 32-move ordered tree.
+Each probe still calls the original CPU simulator, with the same
+controllers, timestep, reset, masses and action limits. No noise is
+added at deployment. This is a search direction for a smoothed
+objective. Direct replay checks the unsmoothed game.
+
+Let K have entries ρ raised to the absolute difference in move indices.
+Each of ten independent probes Z has eight independent Gaussian
+columns with covariance K. Use common draws across all paths, so shared
+commands remain identical. For each leaf evaluate the difference between
+terminal costs at the clipped commands a + σZ and a − σZ, conditional
+on that leaf's type probabilities. Divide by 2σ and multiply by
+K⁻¹Z. Averaging these products estimates the gradient of the Gaussian
+convolution of the clipped terminal cost by the Gaussian score
+identity. The identity holds path by path because the expected cost
+is a sum over paths. Correlation between paths affects variance.
+
+Average over descendants with conditional reach probabilities **before**
+temporal preconditioning. Divide by signed effort curvature and add
+the unperturbed command, which accounts for the exact quadratic effort.
+Apply K on each path, condition on the shared edge again and normalize
+by the corresponding row sum of K. Limit each player's resulting
+reach-weighted root mean square to 0.15. After the first update at
+each bandwidth, use 1.5 times the current direction minus 0.5 times
+the previous direction. Project to the original command boxes.
+A four-stage schedule uses three updates per stage. The final probe
+evaluates the endpoint without taking another step.
+
+The diagnostic checks include a shared-prefix linear example where
+a deterministic quadrature recovers the exact preconditioned gradient.
+No claim of an unbiased unsmoothed derivative is implied.
+
+~~~sh
+python -m experiments.lift_bundle
+python -m experiments.lift_bundle_eval
+for i in 0 3 6 9 12
+do
+    python -m experiments.lift_sample_verify "runs/ilqr/check-$i.npz" 0
+done
+~~~
