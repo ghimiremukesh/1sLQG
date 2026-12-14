@@ -114,7 +114,7 @@ def test_response_recomputes_feedback(engine):
         NativeLaw(FlightHistory(t.task, t.paths), MASS)
 
 
-def test_ordered_flight_controller_uses_only_completed_pairs(engine):
+def test_ordered_flight_controller_uses_only_completed_pairs(engine, monkeypatch):
     pytest.importorskip("casadi")
     from oslqg_bench.lq.flight_feedback import FlightFeedback
     from oslqg_bench.lq.flight_history import PUBLIC, lifted
@@ -148,3 +148,28 @@ def test_ordered_flight_controller_uses_only_completed_pairs(engine):
     with pytest.raises(ArithmeticError, match="reconstruction"):
         policy(observed, (0,), [(u, v)])
     np.testing.assert_array_equal(a, policy(x[PUBLIC], (), ()))
+
+    # Search stabilization must not substitute a cached command for a failed
+    # conditional solve. Exercise both recovery and complete failure.
+    from oslqg_bench.lq import flight_feedback
+
+    original = flight_feedback.solve_active
+    trials = []
+
+    def stabilized(*args, **options):
+        trials.append((options["proximal"], options["repeated"]))
+        if not options["repeated"]:
+            raise ArithmeticError("stalled")
+        return original(*args, **options)
+
+    monkeypatch.setattr(flight_feedback, "solve_active", stabilized)
+    retried = policy(observed, (0,), [(u, changed)])
+    assert trials == [(0.0, False), (1.0, False), (2.0, True)]
+    np.testing.assert_allclose(retried, updated, rtol=0, atol=1.0e-7)
+
+    def stall(*args, **options):
+        raise ArithmeticError("cannot verify conditional control")
+
+    monkeypatch.setattr(flight_feedback, "solve_active", stall)
+    with pytest.raises(ArithmeticError, match="cannot verify"):
+        policy(observed, (0,), [(u, changed)])

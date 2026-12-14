@@ -66,13 +66,21 @@ class FlightFeedback:
         obs = sub.play(state, m, self.u[edges], self.v[edges])
         index = {e: j for j, e in enumerate(edges)}
         spec = tuple((index[e], *key) for e, *key in self.guards if e in index)
-        for proximal in (0.0, 1.0):
+        # On a failed solve, damp the search and allow transient crossings
+        # before introducing new equalities. The final equations are unchanged.
+        for proximal in (0.0, 1.0, 2.0, 4.0):
             try:
                 q, active = solve_active(
-                    sub, obs, m, guards=spec, proximal=proximal, budget=180
+                    sub,
+                    obs,
+                    m,
+                    guards=spec,
+                    proximal=proximal,
+                    repeated=proximal >= 2.0,
+                    budget=180,
                 )
                 check_trajectory(sub, q, guards=active)
                 return q.rollout.u[sub.levels[0]].copy()
             except ArithmeticError:
-                if proximal:
+                if proximal == 4.0:
                     raise
