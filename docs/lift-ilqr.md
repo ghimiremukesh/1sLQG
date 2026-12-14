@@ -358,3 +358,58 @@ A low average signature mismatch was insufficient to ensure a useful
 prediction. The experiment does not distinguish concentrated contact
 changes, errors in local derivatives and omitted higher derivatives.
 It rejects these three proposals and leaves convergence open.
+
+## Joint sampling with native payoff tables
+
+[Zhang et al.](https://usa.honda-ri.com/w/zsg-mppi) use MPPI and an
+analytic policy calculation for disturbance handling. Here both arms
+change the same contact dynamics. We instead evaluated joint actions
+in the simulator and used exponential weighting for proposals. This
+is a separate heuristic inspired by zero-sum sampling.
+
+We started from the six-round trust candidate on the same platform,
+using the same 29 histories through move 28. The search changed the
+last four moves only. At each history and scale, each arm had its
+current commands and four new two-knot perturbations. We evaluated
+all 25 combinations, then added a weighted average for each player.
+P1 favors low row maxima and P2 favors high column minima. We set the
+temperature to 12% of each score range with a floor of 1e−15.
+We simulated the 11 extra combinations before choosing a pure pair.
+
+For a cost matrix C with P1 minimizing, the sum of unilateral gains
+at (i,j) is max_k C[i,k] − min_l C[l,j]. We chose the smallest sum
+in each 6 by 6 table and continued at the next scale. This tests
+only the sampled alternatives. Of 174 tables, 163 had a pure pair
+with gap below 1e−14. The full-tree maximum residual nevertheless
+rose from 0.148455 to 1.192244 and the weighted norm from 0.023587
+to 0.306931. We recomputed local derivatives on all changed edges
+and propagated them through all earlier shared decisions.
+
+Each of the 29 proposed suffixes individually exceeded the starting
+maximum on an edge inside that suffix. No combination of these
+disjoint updates can fix that edge by changing another suffix.
+We retained the starting checkpoint. This rules out these proposals
+under the acceptance test. It leaves other policies and solvers open.
+
+~~~sh
+python -m experiments.lift_joint_sampling
+python -m experiments.lift_joint_screen
+python -m experiments.lift_witness --replay results/diagnostics/lift-joint/candidate.npz
+for seed in 605 3605
+do
+    python -m experiments.lift_sampling --start joint.npz --seed "$seed" --out "joint$seed.npz"
+    python -m experiments.lift_sample_verify "results/diagnostics/lift-joint/joint$seed.npz"
+done
+~~~
+
+[Independent replay](../results/diagnostics/lift-joint/trace.json)
+used two evaluation seeds distinct from the proposal seed. Each
+row compares the same draws before and after the joint search.
+
+| Seed | P1 before | P1 after | P2 before | P2 after |
+|---|---:|---:|---:|---:|
+| 605 | 0.006670 | 0.010180 | 0.00004244 | 0.00042788 |
+| 3605 | 0.009183 | 0.012084 | 0.00004456 | 0.00039086 |
+
+These are feasible deviations for a single ordered training tree.
+They give no simultaneous-game convergence certificate.
