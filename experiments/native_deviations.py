@@ -49,6 +49,8 @@ def evaluate(task, engine, frame):
     )
     pol = HistoryPolicy(frame["offset"], frame["gain"])
     count = 0
+    stopping = []
+    moves = []
 
     def cost(i, u, v):
         nonlocal count
@@ -61,6 +63,7 @@ def evaluate(task, engine, frame):
             total += task.cost(x, a, b, i, done or t + 1 == task.steps)
             if done:
                 break
+        moves.append(t + 1)
         return total
 
     U, V = joint_paths(plans, D, mass, policy=pol)
@@ -94,6 +97,7 @@ def evaluate(task, engine, frame):
         if val > hi:
             hi, incumbent = val, v
         stages.append(float((hi - p @ lo) / 2))
+        return val
 
     test(frame["U"], frame["V"])
     test(np.zeros_like(best), np.zeros_like(incumbent))
@@ -110,7 +114,29 @@ def evaluate(task, engine, frame):
         du, dv = scale * direction(a.shape), scale * direction(b.shape)
         test(a + du, b + dv)
         test(a - du, b - dv)
+    if task.family == "flight":
+        # Use the same probes for both players on both payoffs. A descent
+        # can end play before the nominal tracking objective is attained.
+        for mode, a, b in (
+            ("vertical", np.zeros_like(best), np.zeros_like(incumbent)),
+            ("horizontal", best.copy(), incumbent.copy()),
+        ):
+            for speed in (0.4, 0.6, 0.8, 1.0):
+                a[:, :, 2] = -speed
+                b[:, :, 2] = -speed
+                moves.clear()
+                val = test(a, b)
+                stopping.append(
+                    {
+                        "mode": mode,
+                        "speed": speed,
+                        "p2_cost": val,
+                        "p1_lengths": moves[: len(p)],
+                        "p2_lengths": moves[len(p) :],
+                    }
+                )
     return {
+        **({"descent": stopping} if stopping else {}),
         "episodes": count,
         "pair": J,
         "initial_by_type": initial.tolist(),

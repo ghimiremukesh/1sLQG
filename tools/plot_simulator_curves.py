@@ -33,7 +33,27 @@ def validate(data):
     for r in rows + data["native"]:
         if "lower_bound" in r:
             B, L, y = r["p2_cost"], r["p1_cost"], r["lower_bound"]
-            assert len(r["search"]) == 14 and min(np.diff(r["search"])) >= -1e-12
+            probes = r.get("descent", [])
+            if data["game"] in ("flight-bullet", "flight-landing"):
+                assert [(d["mode"], d["speed"]) for d in probes] == [
+                    (mode, s)
+                    for mode in ("vertical", "horizontal")
+                    for s in (0.4, 0.6, 0.8, 1.0)
+                ]
+                for d in probes:
+                    assert len(d["p1_lengths"]) == 2
+                    assert len(d["p2_lengths"]) == rows[r["iteration"]]["paths"]
+                    assert all(
+                        1 <= k <= data["horizon"]
+                        for k in d["p1_lengths"] + d["p2_lengths"]
+                    )
+                    assert d["p2_cost"] <= B + 1e-12
+            else:
+                assert not probes
+            assert (
+                len(r["search"]) == 14 + len(probes)
+                and min(np.diff(r["search"])) >= -1e-12
+            )
             assert y == r["search"][-1]
             np.testing.assert_allclose(
                 [np.mean(r["initial_by_type"]), np.mean(r["best_by_type"])],
@@ -93,8 +113,11 @@ def draw(root, output, native):
             panel(fig, ax.get_position().x0 - 0.012, 0.905, letter, title)
             end = len(data["rows"]) - 1
             ax.set_yscale("log")
-            ax.set_ylim(*((7e-5, 2) if native else (2e-13, 2)))
-            ax.set_yticks([1, 1e-2, 1e-4] if native else [1, 1e-4, 1e-8, 1e-12])
+            ax.set_ylim(*((0.012, 8) if native else (2e-13, 2)))
+            ax.set_yticks([0.02, 0.1, 0.5, 2, 5] if native else [1, 1e-4, 1e-8, 1e-12])
+            if native:
+                ax.set_yticklabels(["0.02", "0.1", "0.5", "2", "5"])
+                assert all(0.012 < r["lower_bound"] < 8 for r in data["native"])
             ax.yaxis.set_minor_locator(NullLocator())
             ax.grid(axis="y", lw=0.45, color="#d5d5d5")
             ax.set_axisbelow(True)
