@@ -106,23 +106,27 @@ def draw(root, output, native, *, benchmark_row=False):
     output.mkdir(exist_ok=True, parents=True)
     with plt.rc_context(STYLE):
         fig, axes = plt.subplots(
-            1, len(titles), figsize=(6.75, 1.20 if benchmark_row else 1.78), sharey=True
+            1, len(titles), figsize=(6.75, 1.53 if benchmark_row else 1.78), sharey=True
         )
         fig.subplots_adjust(
             left=0.084, right=0.985, top=0.805, bottom=0.278, wspace=0.20
         )
         if benchmark_row:
-            # One plot directly beneath each panel of the simulator illustration.
             fig.subplots_adjust(
-                left=0.078, right=0.986, top=0.94, bottom=0.35, wspace=0.41
+                left=0.078, right=0.986, top=0.79, bottom=0.29, wspace=0.41
             )
         for ax, (name, title), letter in zip(
             axes, titles.items(), "abcde"[: len(titles)], strict=True
         ):
             data = json.loads((root / f"{name}.json").read_text())
             validate(data)
-            if not benchmark_row:
-                panel(fig, ax.get_position().x0 - 0.012, 0.905, letter, title)
+            panel(
+                fig,
+                ax.get_position().x0 - 0.012,
+                0.89 if benchmark_row else 0.905,
+                letter,
+                title,
+            )
             end = len(data["rows"]) - 1
             ax.set_yscale("log")
             ax.set_ylim(*((6e-5, 2) if native else (2e-13, 2)))
@@ -179,7 +183,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--benchmark-row",
         action="store_true",
-        help="Plot the four LQ reference games in the main figure",
+        help="Plot the four separately fitted LQ pairs for the appendix",
     )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

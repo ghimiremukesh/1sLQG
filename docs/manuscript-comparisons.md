@@ -5,13 +5,13 @@ The figure scripts read saved data and do not launch training or simulator jobs.
 
 ```bash
 mkdir -p runs/figures
-python -m tools.plot_p1_gaps results/simultaneous/p1/traces.json runs/figures/p1_gaps.pdf --cartpole results/simultaneous/p1/private-native.json results/simultaneous/security/cartpole.json
+python -m tools.plot_p1_gaps results/simultaneous/p1/traces.json runs/figures --main-rows --cartpole results/simultaneous/p1/private-native.json results/simultaneous/security/cartpole.json
 python -m tools.plot_simulator_curves runs/figures --benchmark-row
 python -m experiments.simulator_comparison runs/figures/p1_simulators.pdf
 python -m experiments.hexner_pair_figure results/simultaneous/hexner/paired-initialization.json runs/figures/hexner_pair.pdf
 ```
 
-The simulator row orders the simultaneous LQ reference pairs as in the benchmark illustration. These reference pairs are separate from the [P1 training trajectories](p1-gaps.md) and from the two matched simulator comparisons. For the P1 trajectories, compute the remaining fraction of the initial mean gap using the same value or lower bound at both endpoints.
+The bottom row of Figure 1 shows the P1 gap in Hexner’s game and its upper bound for 3D drone landing. Figure 2 places the four [P1 training curves](p1-gaps.md) beneath the corresponding simulator illustrations. The appendix shows exploitability for separately fitted reference pairs in the same task order. For the P1 trajectories, compute the remaining fraction of the initial mean gap using the same value or lower bound at both endpoints.
 
 ```python
 import json

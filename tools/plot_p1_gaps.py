@@ -49,6 +49,76 @@ def cartpole_series(records, reference):
     }
 
 
+def plot_gap(ax, key, r):
+    """Plot the mean over the five saved runs with their full range."""
+    gap = np.asarray(r["br_p2"]) - r["value_lower"]
+    if (
+        not np.isfinite(gap).all()
+        or not (gap > 0).all()
+        or gap.shape != (5, len(r["update"]))
+    ):
+        raise ValueError("Nonpositive or incomplete trace")
+    t = np.array(r["update"])
+    ax.set_xlim(0, t[-1])
+    ax.set_xticks([0, t[-1] // 2, t[-1]])
+    ax.set_yscale("log")
+    if key == "landing":
+        ax.set_ylim(0.17, 1.4)
+        ax.set_yticks([0.2, 0.5, 1], ["0.2", "0.5", "1"])
+    else:
+        ax.yaxis.set_major_locator(LogLocator(base=10, numticks=5))
+    ax.minorticks_off()
+    ax.tick_params(pad=2)
+    ax.grid(axis="y", lw=0.38, color="#d4d4d4")
+    ax.set_axisbelow(True)
+    ax.fill_between(t, gap.min(0), gap.max(0), color=BLUE, alpha=0.2, lw=0)
+    ax.plot(t, gap.mean(0), color=BLUE, lw=1.15)
+    ax.plot(t[-1], gap[:, -1].mean(), marker="o", ms=2.7, color=BLUE, clip_on=False)
+
+
+HOMING = ("hexner", "landing")
+SIMULATORS = ("navigation", "cartpole", "flight-bullet", "manipulation")
+
+
+def main_rows(doc, cartpole, folder):
+    """Keep the P1 curves in the order of the illustrations above them."""
+    if cartpole is None:
+        raise ValueError("The manuscript rows require CartPole")
+    folder.mkdir(parents=True, exist_ok=True)
+    doc = {**doc, "cartpole": cartpole}
+    with plt.rc_context(STYLE):
+        for keys, stem in [(HOMING, "homing_gaps"), (SIMULATORS, "simulator_gaps")]:
+            homing = keys == HOMING
+            fig, axes = plt.subplots(
+                1, len(keys), figsize=(6.75, 1.51 if homing else 1.28)
+            )
+            try:
+                fig.subplots_adjust(
+                    left=0.088,
+                    right=0.979,
+                    top=0.79 if homing else 0.93,
+                    bottom=0.29 if homing else 0.34,
+                    wspace=0.34 if homing else 0.57,
+                )
+                for i, key in enumerate(keys):
+                    plot_gap(axes[i], key, doc[key])
+                    if homing:
+                        panel(
+                            fig,
+                            axes[i].get_position().x0 - 0.029,
+                            0.89,
+                            "de"[i],
+                            ("Hexner", "Drone landing")[i],
+                        )
+                        axes[i].set_ylabel(("P1 gap", "P1 gap bound")[i])
+                if not homing:
+                    axes[0].set_ylabel("P1 gap bound")
+                fig.text(0.53, 0.028, "Training iteration", ha="center", size=8)
+                fig.savefig(folder / (stem + ".pdf"), metadata={"CreationDate": None})
+            finally:
+                plt.close(fig)
+
+
 def draw(doc, path, *, cartpole=None):
     entries = [
         ("hexner", "Hexner"),
@@ -73,28 +143,7 @@ def draw(doc, path, *, cartpole=None):
                 left=0.076, right=0.982, bottom=0.27, top=0.79, wspace=0.63
             )
         for i, (ax, (key, title)) in enumerate(zip(axes, entries, strict=True)):
-            r = doc[key]
-            gap = np.asarray(r["br_p2"]) - r["value_lower"]
-            if not (gap > 0).all() or gap.shape != (5, len(r["update"])):
-                raise ValueError("Nonpositive or incomplete trace")
-            t = np.array(r["update"])
-            ax.set_xlim(0, t[-1])
-            ax.set_xticks([0, t[-1] // 2, t[-1]])
-            ax.set_yscale("log")
-            if key == "landing":
-                ax.set_ylim(0.17, 1.4)
-                ax.set_yticks([0.2, 0.5, 1], ["0.2", "0.5", "1"])
-            else:
-                ax.yaxis.set_major_locator(LogLocator(base=10, numticks=5))
-            ax.minorticks_off()
-            ax.tick_params(pad=2)
-            ax.grid(axis="y", lw=0.38, color="#d4d4d4")
-            ax.set_axisbelow(True)
-            ax.fill_between(t, gap.min(0), gap.max(0), color=BLUE, alpha=0.2, lw=0)
-            ax.plot(t, gap.mean(0), color=BLUE, lw=1.15)
-            ax.plot(
-                t[-1], gap[:, -1].mean(), marker="o", ms=2.7, color=BLUE, clip_on=False
-            )
+            plot_gap(ax, key, doc[key])
             position = ax.get_position()
             height = position.y1 + 0.037 if cartpole is not None else 0.936
             panel(fig, position.x0 - 0.024, height, "abcdef"[i], title)
@@ -126,6 +175,11 @@ if __name__ == "__main__":
         metavar=("SCORES", "REFERENCE"),
         help="Include the 50-move direct CartPole fits",
     )
+    parser.add_argument(
+        "--main-rows",
+        action="store_true",
+        help="Write separate homing and simulator rows to the output directory",
+    )
     args = parser.parse_args()
     cartpole = None
     if args.cartpole:
@@ -133,4 +187,8 @@ if __name__ == "__main__":
         cartpole = cartpole_series(
             json.loads(scores.read_text())["cartpole"], json.loads(ref.read_text())
         )
-    draw(json.loads(args.input.read_text()), args.output, cartpole=cartpole)
+    doc = json.loads(args.input.read_text())
+    if args.main_rows:
+        main_rows(doc, cartpole, args.output)
+    else:
+        draw(doc, args.output, cartpole=cartpole)

@@ -51,3 +51,35 @@ def test_mismatched_records(corrupt):
         records[0]["rows"][0][3] += 0.1
     with pytest.raises(ValueError):
         cartpole_series(records, ref)
+
+
+def test_paper_gap_rows(monkeypatch, tmp_path):
+    from matplotlib.figure import Figure
+
+    from tools.plot_p1_gaps import main_rows
+
+    data = json.loads((ROOT / "p1/traces.json").read_text())
+    cart = cartpole_series(*archived())
+    expected = {
+        "homing_gaps": ("hexner", "landing"),
+        "simulator_gaps": ("navigation", "cartpole", "flight-bullet", "manipulation"),
+    }
+
+    def inspect(fig, path, **kwargs):
+        for ax, game in zip(fig.axes, expected.pop(path.stem), strict=True):
+            record = cart if game == "cartpole" else data[game]
+            costs = np.asarray(record["br_p2"])
+            line = ax.lines[0]
+            np.testing.assert_array_equal(line.get_xdata(), record["update"])
+            np.testing.assert_allclose(
+                line.get_ydata(),
+                (costs - record["value_lower"]).mean(axis=0),
+                rtol=1e-12,
+            )
+            assert ax.get_yscale() == "log"
+            assert ax.get_ylim()[0] <= (costs - record["value_lower"]).min()
+            assert ax.get_ylim()[1] >= (costs - record["value_lower"]).max()
+
+    monkeypatch.setattr(Figure, "savefig", inspect)
+    main_rows(data, cart, tmp_path)
+    assert not expected
