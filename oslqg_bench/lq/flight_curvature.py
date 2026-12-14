@@ -33,8 +33,10 @@ def _weighted_hessian(keys, initial):
     )
 
 
-def _pinned(keys, initial, state, command, signs, p, effort_gradient, player_sign, tol):
-    """Use the saturated-side extension and recover multipliers independently."""
+def _pinned(
+    keys, initial, state, command, signs, p, effort_gradient, player_sign, tol, supplied
+):
+    """Use physical multipliers or recover them on a regular edge."""
     arg = np.r_[state, command, signs]
     out, D = _equations(keys, initial)(arg)
     out = np.asarray(out).ravel()
@@ -44,10 +46,13 @@ def _pinned(keys, initial, state, command, signs, p, effort_gradient, player_sig
     C = D[12:, :15] * signs[:, None]
     free = np.flatnonzero(abs(command) < 1)
     A = C[:, 12 + free]
-    if len(A) > len(free) or np.linalg.svd(A, compute_uv=False).min() <= tol:
-        raise ArithmeticError("Dependent controller constraints")
-    grad = p @ D[:12, 12:15] + effort_gradient
-    lam = np.linalg.lstsq(A.T, -grad[free], rcond=None)[0]
+    if supplied is None:
+        if len(A) > len(free) or np.linalg.svd(A, compute_uv=False).min() <= tol:
+            raise ArithmeticError("Dependent controller constraints")
+        grad = p @ D[:12, 12:15] + effort_gradient
+        lam = np.linalg.lstsq(A.T, -grad[free], rcond=None)[0]
+    else:
+        lam = player_sign * supplied
     coeff = np.r_[p, lam * signs]
     theta = player_sign * lam
     slope = player_sign * signs * (coeff @ D[:, 15:])
@@ -81,12 +86,70 @@ def _tangent(H, C, free, tol):
     return result[: len(F)], C[:, :24].T @ result[len(F) :], margin
 
 
+@dataclass
+class TrajectoryCurvature:
+    """Sensitivities apply only on the active trajectory tangent."""
+
+    margin: float
+    residual: float
+    tangent_gain: np.ndarray
+    slope: np.ndarray
+    hessian: np.ndarray
+    state_constraints: dict
+
+
+def _split(C, free, blocks, tol):
+    """Separate equalities in current commands from equalities in the incoming state."""
+    independent = []
+    propagated = []
+    owners = np.array([np.any(C[:, ids] != 0, axis=1) for ids in blocks])
+    if np.any(owners.sum(0) != 1):
+        raise ArithmeticError(
+            "Expected independent vehicle dynamics and nonzero constraints"
+        )
+    for mask in owners:
+        sub = C[mask]
+        if not len(sub):
+            continue
+        U, sv, _ = np.linalg.svd(sub[:, 24 + free], full_matrices=True)
+        rank = int(np.sum(sv > tol))
+        rows = U.T @ sub
+        if rank < len(sub):
+            D = rows[rank:, :24]
+            if np.linalg.matrix_rank(D, tol=tol) != len(D):
+                raise ArithmeticError("Dependent trajectory constraints")
+            propagated.append(D)
+        if rank:
+            independent.append(rows[:rank])
+    return np.vstack(independent) if independent else np.empty((0, 30)), propagated
+
+
+def check_trajectory(tree, candidate, *, guards, tol=1.0e-7):
+    """Check the fixed-root ordered trajectory using full-tree switch multipliers.
+
+    The sensitivity does not specify feedback outside the feasible tangent.
+    Supply guards in the order used for the candidate's switch multipliers.
+    """
+    guards = tuple(guards)
+    mu = np.asarray(candidate.switch_mu)
+    if mu.shape != (len(guards),) or not np.isfinite(mu).all():
+        raise ValueError("Invalid switch multipliers")
+    return _backward(
+        tree, candidate.rollout, guards, tol, dict(zip(guards, mu, strict=True))
+    )
+
+
 def check_feedback(tree, r, *, guards=(), tol=1.0e-7):
     """Eliminate free commands on each edge, then average over siblings.
 
     Evaluate only on a smooth solution branch. Contacts and ambiguous
     saturation events must be checked separately in the physical plant.
     """
+    return _backward(tree, r, tuple(guards), tol, None)
+
+
+def _backward(tree, r, guards, tol, mu):
+    pending = {}
     if tree.simultaneous or r.u.shape != tree.ushape or r.v.shape != tree.vshape:
         raise ValueError("Expected ordered controls")
     if not 0 < tol < 1 or not np.isfinite(r.states).all():
@@ -160,6 +223,9 @@ def check_feedback(tree, r, *, guards=(), tol=1.0e-7):
                     effort,
                     1 - 2 * v,
                     tol,
+                    None
+                    if mu is None
+                    else np.array([mu[e, v, k, d, s] for k, d, s in rows]),
                 )
                 extra[j, ids] += C.T @ lam
                 full = np.zeros((len(C), 30))
@@ -185,11 +251,21 @@ def check_feedback(tree, r, *, guards=(), tol=1.0e-7):
         residual = max(
             residual, float(np.max(abs(g[:, 24:][~active[idx]]), initial=0.0))
         )
+        # The physical child multipliers already enter the nominal derivatives.
+        # Propagate only restrictions on feasible state variations here.
+        for j, e in enumerate(idx):
+            if e in pending:
+                constraints.setdefault(j, []).extend(D @ JT[j].T for D in pending[e])
         ordinary = np.ones(n, dtype=bool)
         for j, rows in constraints.items():
             ordinary[j] = False
             free = np.flatnonzero(~active[idx[j]])
-            K, correction[j], minimum = _tangent(H[j], np.vstack(rows), free, tol)
+            C = np.vstack(rows)
+            if mu is not None:
+                C, state_rows = _split(C, free, blocks, tol)
+                if state_rows:
+                    pending.setdefault(parents[j], []).extend(state_rows)
+            K, correction[j], minimum = _tangent(H[j], C, free, tol)
             gain[idx[j], free] = K
             margin = min(margin, minimum)
         for mask in np.unique(active[idx[ordinary]], axis=0):
@@ -216,4 +292,15 @@ def check_feedback(tree, r, *, guards=(), tol=1.0e-7):
         raise ArithmeticError(f"Nonstationary flight controls {residual}")
     if not all(np.isfinite(b).all() for b in (gain, q, P)):
         raise ArithmeticError("Nonfinite feedback derivatives")
+    if mu is not None:
+        if -1 in pending:
+            raise ArithmeticError("Residual constraints at the initial state")
+        return TrajectoryCurvature(
+            margin,
+            residual,
+            gain,
+            q[-1],
+            P[-1],
+            {e: np.vstack(rows) for e, rows in pending.items()},
+        )
     return Curvature(margin, residual, gain, q[-1], P[-1])

@@ -60,7 +60,7 @@ def _cross(p):
     return B
 
 
-def _direction(p, y, L, B, a, c, z, rho=0.025):
+def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
     """Solve the local projected equations with two complementarity pairs per clip."""
     n = len(p.w)
     size = len(y)
@@ -72,7 +72,7 @@ def _direction(p, y, L, B, a, c, z, rho=0.025):
     def residual(w):
         z = w[:size]
         c = w[size:]
-        raw = -K @ z
+        raw = (proximal * a - K @ z) / (1 + proximal)
         u = raw.clip(-1, 1)
         Y = off + L @ u + B @ c
         d = E @ z
@@ -97,15 +97,16 @@ def _direction(p, y, L, B, a, c, z, rho=0.025):
         return np.r_[r1, F], raw, u, da, db, d
 
     w = np.r_[z, c]
+    floor = 2.0e-13 if refine else 2.0e-11
     mu = 1.0e-7
     for j in range(80):
         r, raw, u, da, db, _d = residual(w)
-        if np.max(abs(r)) < max(mu * 0.2, 2e-11):
-            if mu <= 1e-10:
+        if np.max(abs(r)) < max(mu * 0.2, floor):
+            if mu <= 5 * floor:
                 return u, w[size:], w[:size], j
             mu *= 0.05
             continue
-        M = (L.multiply((abs(raw) < 1)[None, :]) @ K).toarray()
+        M = (L.multiply((abs(raw) < 1)[None, :]) @ K).toarray() / (1 + proximal)
         dy = np.c_[-M, B]
         J = np.eye(len(w))
         J[:n] -= (p.Q @ dy[:n].reshape(-1, 6, len(w))).reshape(n, len(w))
@@ -129,9 +130,10 @@ def _direction(p, y, L, B, a, c, z, rho=0.025):
     raise ArithmeticError("Controller direction exceeded budget")
 
 
-def _search(t, r, m, spec, budget):
+def _search(t, r, m, spec, budget, proximal, refine):
     if budget <= 0:
         raise ArithmeticError("Controller active set exceeded budget")
+    target = 2.0e-11 if refine else 2.0e-9
     p = Pattern(t, r, compiled=True, guards=spec)
     sw = p.switches
     ids = tuple(np.array(spec, dtype=int).reshape(-1, 5)[:, :4].T)
@@ -157,7 +159,15 @@ def _search(t, r, m, spec, budget):
                 )
             if new:
                 obs = t.play(p.x0, m, a[:, :3], a[:, 3:])
-                return _search(t, obs, m, tuple(sorted(spec + tuple(new))), budget - j)
+                return _search(
+                    t,
+                    obs,
+                    m,
+                    tuple(sorted(spec + tuple(new))),
+                    budget - j,
+                    proximal,
+                    refine,
+                )
             prev = data
         sw.pinned = sw.sign * (1 + c)
         y, L = p.project(a)
@@ -176,9 +186,9 @@ def _search(t, r, m, spec, budget):
                     K[free][:, tie].toarray(), -(a.ravel() + K @ z)[free], rcond=None
                 )[0]
         if spec:
-            b, cn, z, _ = _direction(p, y, L, B, a.ravel(), c, z)
+            b, cn, z, _ = _direction(p, y, L, B, a.ravel(), c, z, proximal, refine)
         else:
-            b, z = p.direction(y, L, a.ravel(), z)
+            b, z = p.direction(y, L, a.ravel(), z, proximal=proximal)
             cn = c
         if np.min(cn, initial=0) < -2.0:
             raise ArithmeticError("out of range")
@@ -187,14 +197,14 @@ def _search(t, r, m, spec, budget):
         # Evaluate the stopping residual before extrapolation.
         out = np.r_[b, cn]
         mem = (mem + [(out, out - np.r_[a.ravel(), c])])[-6:]
-        if change >= 2.0e-9 and len(mem) > 1:
+        if change >= target and len(mem) > 1:
             F = np.array([v for u, v in mem]).T
             mix = np.linalg.lstsq(F[:, :-1] - F[:, [-1]], -F[:, -1], rcond=1.0e-7)[0]
             if np.linalg.norm(mix) < 6:
                 out = np.r_[mix, 1 - mix.sum()] @ np.array([u for u, v in mem])
         a = out[: len(b)].reshape(-1, 6).clip(-1, 1)
         c = out[len(b) :].clip(-2, 0)
-        if change < 2.0e-9:
+        if change < target:
             break
     else:
         raise ArithmeticError(
@@ -203,16 +213,22 @@ def _search(t, r, m, spec, budget):
     obs = t.play(p.x0, m, a[:, :3], a[:, 3:])
     active = detect(t, obs, tol=2e-8)
     trial = Pattern(t, obs, compiled=True, guards=active)
-    q = trial.solve(m, initialize=True, tol=1e-8)
+    q = trial.solve(m, initialize=True, tol=1e-9 if refine else 1e-8)
     if detect(t, q.rollout, tol=1.0e-7) != active:
         raise ArithmeticError("Unresolved acceleration switch")
     return q, active
 
 
-def solve_active(tree, observed, mass, *, guards=(), budget=130):
+def solve_active(
+    tree, observed, mass, *, guards=(), budget=130, proximal=0.0, refine=False
+):
     """Warm start at a previously solved law using its active acceleration guards.
 
+    Use refine for tighter termination during finite difference checks.
+    A proximal term affects search directions only.
     Returns a stationary candidate and the newly detected guards, or raises.
     Does not certify a saddle, convergence of signaling, or flight without impacts.
     """
-    return _search(tree, observed, mass, tuple(guards), budget)
+    if not 0 <= proximal < np.inf:
+        raise ValueError("Invalid proximal term")
+    return _search(tree, observed, mass, tuple(guards), budget, proximal, refine)

@@ -92,3 +92,24 @@ A stationary candidate alone is insufficient for a gradient update. Check the lo
 
 Run the trace, Jacobian and activation tests with
 `python -m pytest -q tests/test_flight_active.py`.
+
+## Flight trajectory derivatives when two limits coincide
+
+Consider a fixed initial state and a fixed positive law of the ordered signaling tree. Keep all thirty moves. The acceleration at the first tick depends on the commanded velocity minus the incoming velocity. At command bound $a_d=s$ and incoming velocity $v_d=0$, the active command and saturation equalities have variations $\delta a_d=0$ and $s(\delta a_d-\delta v_d)=0$. Eliminating the command leaves $\delta v_d=0$. The full trajectory can satisfy this through earlier commands, even though the conditional optimizer cannot maintain both active equalities for every perturbation of the incoming velocity.
+
+### Full tree test
+
+Use the signed switch multipliers of the full trajectory solve. Convert them to conditional payoff multipliers with the player's sign. Recheck all active command multipliers, both one-sided switch slopes, equality feasibility and free stationarity. At an edge let $H$ be the Hessian of the physical Lagrangian on the pinned extension, including the multiplier times the second derivative of each local switch. Use child gradients and Hessians that already include their weighted nominal multipliers. Let $C$ contain local equality gradients and all residual child state constraints multiplied by the dynamics Jacobian. The child constraints are needed only for admissible variations. Their nominal multiplier contributions have already been included.
+
+Eliminate fixed box commands. On each vehicle separately decompose $C_F$ by orthogonal row operations into independent rows $A$ and zero rows. Apply the same row transformation to $C_x$, producing $B$ and $D$ respectively. Require the rows of $D$ to be independent and pass $D\delta x=0$ to the parent. Test each signed diagonal Hessian on the null space of its own $A$ and use
+$$
+\begin{bmatrix}H_{FF}& A^\top\\ A&0\end{bmatrix}
+\begin{bmatrix}K\\ L\end{bmatrix}=-\begin{bmatrix}H_{Fx}\\ B\end{bmatrix}.
+$$
+For $D\delta x=0$, substitution of $\delta a_F=K\delta x$ in the second variation gives
+$$
+H_{xx}+H_{xF}K+B^\top L.
+$$
+This identity follows by expanding the quadratic, using $AK=-B$ and $H_{FF}K=-H_{Fx}-A^\top L$. Average the resulting Hessians over siblings and concatenate their residual equalities since every positive-probability branch must be feasible. A residual at the initial state prevents an unrestricted derivative with respect to that state and is flagged. The elimination uses only linearized equality constraints on variations, leaving the original nonlinear command set, costs and observations unchanged.
+
+For a fixed root, independent equalities, strict signed reduced curvature and strict one-sided multipliers, this calculation tests regularity of the full trajectory equations. For variations of the signaling probabilities only, these equations have no direct dependence of the constraints on the parameters. Hence stationarity cancels the control derivatives in the cost differential, leaving the ordinary leaf-cost envelope. Check it by perturbing logits and independently re-solving. Conditional state feedback returned by this calculation is defined on the feasible tangent only. It does not determine an off-trajectory policy across both sides of the switch. In particular neither a successful logit derivative nor successful replay under nominal commands validates arbitrary opposing play.
