@@ -231,3 +231,83 @@ from 1 through 4⁻¹¹ failed to improve both norms at the corrected
 starting point. The final fraction had a weighted residual of 0.03384
 and a maximum of 1.00056. This rejects that direction and step schedule.
 It does not establish that the native game has no solution.
+
+## Can contact-aware steps recover stationarity?
+
+We used the same native starting point (`shared.npz`), training reset
+940001 and 33 paths. We kept the grasp, 32 moves, original control
+limits and shared history constraints. Each of the 560 edges has eight
+scalar controls. The local platform was used throughout to preserve
+the starting trajectory across replays.
+
+[Suh et al.](https://arxiv.org/abs/2505.02291) motivate controlling
+changes in contact during planning. Our heuristic screens proposals
+by the fraction of physics substeps at which a discrete signature
+changes. This is an adaptation to signed stationarity equations.
+We did not implement their contact metric or single-objective planner.
+A candidate must change at most 10% of signatures, realize at least
+10% of the predicted residual reduction on the proposed block, lower
+the weighted norm on the entire tree and preserve or lower its maximum
+residual. We recompute sensitivities using the native simulator.
+
+* Geometry screening compares pairs of geometries and constraint activation
+  before each substep. Four rounds varied the last four decisions per path.
+* The second search additionally records MuJoCo constraint states after
+  each substep, uses a Euclidean trust region and updates the local
+  model by a secant correction. Six rounds varied the same decisions.
+  Several settings changed together, so this comparison cannot isolate
+  the effect of the contact signature.
+* The full-tree search uses the second model with all 4,480 scalars free.
+  Its signature discrepancy is averaged over all physics substeps in the tree.
+
+| Suffix search | Weighted residual | P1 maximum | P2 maximum |
+|---|---:|---:|---:|
+| Starting point | 0.023916 | 0.154988 | 0.048157 |
+| Geometry | 0.023716 | 0.154988 | 0.047534 |
+| Constraint states and secant updates | 0.023587 | 0.148455 | 0.047989 |
+
+### Independent native responses
+
+Inspired by [predictive sampling](https://arxiv.org/abs/2212.00541),
+we group paths by their shared history through move 28. For each of
+29 histories we perturb one player's controls for moves 29–32 using two
+linearly interpolated noise knots. Each round retains the best feasible
+candidate including the incumbent. We use 12 draws per round with
+standard deviations 0.1, 0.03, 0.01 and 0.003. The other player's
+controls stay fixed. The verifier evaluates each policy separately,
+from the root, with the original path and type masses.
+
+These are feasible gains in the fixed ordered training tree. They
+lower-bound the best unilateral improvements in that problem. They
+do not estimate simultaneous-game NashConv. Each archive's `separate`
+array stores two deviations side by side. Use only the first four or
+only the last four columns at a time, retaining the other player from
+`a`. Applying both together would evaluate a different quantity.
+
+| Replayed controls | P1 gain | P2 gain |
+|---|---:|---:|
+| Starting point | 0.00667831 | 0.00004548 |
+| Constraint states and secant updates | 0.00666965 | 0.00004244 |
+
+All four gains agreed with independent path replay to absolute
+tolerance 1e−12. The worst projected residual fell 4.2%, while P1's
+sampled gain fell only 0.13%. Neither candidate qualifies for training.
+See the [trace](../results/diagnostics/lift-trust/trace.json) and
+[one-coordinate probes](../results/diagnostics/lift-trust/witness.json).
+The trace counts negative ratios with unchanged signatures, including
+the rejection sentinel for an insufficient predicted decrease.
+
+Run from the repository root after producing `shared.npz` above.
+The last three commands replay the archived evidence independently
+of the search on the original simulator platform.
+
+~~~sh
+python -m experiments.lift_trust
+python -m experiments.lift_trust --modes --radius .004 --output modes.npz --steps 6
+python -m experiments.lift_global_trust
+python -m experiments.lift_sampling --start shared.npz --out sample0.npz --workers 2
+python -m experiments.lift_sampling --start modes.npz --out sample1.npz --workers 3
+python -m experiments.lift_witness --replay results/diagnostics/lift-trust/candidate.npz
+python -m experiments.lift_sample_verify results/diagnostics/lift-trust/sample0.npz
+python -m experiments.lift_sample_verify results/diagnostics/lift-trust/sample1.npz
+~~~

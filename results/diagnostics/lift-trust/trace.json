@@ -1,0 +1,280 @@
+{
+  "trust": [
+    {
+      "iteration": 0,
+      "seconds": 46.008942167274654,
+      "accepted": 0,
+      "changed": 0,
+      "weighted": 0.02391624012432974,
+      "max": 0.15498795641658294,
+      "p1": 0.15498795641658294,
+      "p2": 0.04815688691746851,
+      "edge": 459,
+      "component": 2,
+      "paths": [
+        [
+          4,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 30,
+      "total_groups": 30
+    },
+    {
+      "iteration": 1,
+      "seconds": 39.5139760421589,
+      "accepted": 10,
+      "changed": 0,
+      "weighted": 0.023799904600337388,
+      "max": 0.15498795641658294,
+      "p1": 0.15498795641658294,
+      "p2": 0.04815688691746851,
+      "edge": 459,
+      "component": 2,
+      "paths": [
+        [
+          4,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 19,
+      "total_groups": 30
+    },
+    {
+      "iteration": 2,
+      "seconds": 65.2795684998855,
+      "accepted": 9,
+      "changed": 0,
+      "weighted": 0.02374605604715446,
+      "max": 0.15498795641658294,
+      "p1": 0.15498795641658294,
+      "p2": 0.04753370359070906,
+      "edge": 459,
+      "component": 2,
+      "paths": [
+        [
+          4,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 20,
+      "total_groups": 30
+    },
+    {
+      "iteration": 3,
+      "seconds": 59.61594275012612,
+      "accepted": 14,
+      "changed": 0,
+      "weighted": 0.02371612903804863,
+      "max": 0.15498795641658294,
+      "p1": 0.15498795641658294,
+      "p2": 0.04753370359070906,
+      "edge": 459,
+      "component": 2,
+      "paths": [
+        [
+          4,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 16,
+      "total_groups": 30
+    }
+  ],
+  "modes": [
+    {
+      "iteration": 0,
+      "seconds": 69.81135370815173,
+      "accepted": 22,
+      "changed": 30,
+      "weighted": 0.023801627525960177,
+      "max": 0.15498795641658294,
+      "p1": 0.15498795641658294,
+      "p2": 0.0481021958362215,
+      "edge": 459,
+      "component": 2,
+      "paths": [
+        [
+          4,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 0,
+      "total_groups": 30
+    },
+    {
+      "iteration": 1,
+      "seconds": 59.25299183418974,
+      "accepted": 14,
+      "changed": 30,
+      "weighted": 0.02370170071212857,
+      "max": 0.14847642858933136,
+      "p1": 0.14847642858933136,
+      "p2": 0.04808339501412448,
+      "edge": 436,
+      "component": 2,
+      "paths": [
+        [
+          27,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 0,
+      "total_groups": 30
+    },
+    {
+      "iteration": 2,
+      "seconds": 48.55215691681951,
+      "accepted": 10,
+      "changed": 21,
+      "weighted": 0.02365707157946756,
+      "max": 0.14847642858933136,
+      "p1": 0.14847642858933136,
+      "p2": 0.048048275954641,
+      "edge": 436,
+      "component": 2,
+      "paths": [
+        [
+          27,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 9,
+      "total_groups": 30
+    },
+    {
+      "iteration": 3,
+      "seconds": 76.04510445799679,
+      "accepted": 14,
+      "changed": 14,
+      "weighted": 0.023634542986135588,
+      "max": 0.14847642858933136,
+      "p1": 0.14847642858933136,
+      "p2": 0.048030161579748695,
+      "edge": 436,
+      "component": 2,
+      "paths": [
+        [
+          27,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 7,
+      "total_groups": 30
+    },
+    {
+      "iteration": 4,
+      "seconds": 57.20819004205987,
+      "accepted": 15,
+      "changed": 12,
+      "weighted": 0.02360244067584064,
+      "max": 0.14845490675241035,
+      "p1": 0.14845490675241035,
+      "p2": 0.04799639781416153,
+      "edge": 436,
+      "component": 2,
+      "paths": [
+        [
+          27,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 8,
+      "total_groups": 30
+    },
+    {
+      "iteration": 5,
+      "seconds": 66.58496820786968,
+      "accepted": 15,
+      "changed": 11,
+      "weighted": 0.023586820470921983,
+      "max": 0.14845490675241035,
+      "p1": 0.14845490675241035,
+      "p2": 0.04798884675409456,
+      "edge": 436,
+      "component": 2,
+      "paths": [
+        [
+          27,
+          28
+        ]
+      ],
+      "damping": 0,
+      "unchanged_signature_bad_prediction": 9,
+      "total_groups": 30
+    }
+  ],
+  "sample0": [
+    {
+      "start": "shared.npz",
+      "groups": 29,
+      "population": 12,
+      "ordered_response_gains": [
+        [
+          0.0037952331982209478,
+          0.005732598826278274,
+          0.006459474317150684,
+          0.006678309811134526
+        ],
+        [
+          0.0,
+          4.108973129737445e-06,
+          3.478381619806577e-05,
+          4.5479383960869355e-05
+        ]
+      ]
+    }
+  ],
+  "sample1": [
+    {
+      "start": "modes.npz",
+      "groups": 29,
+      "population": 12,
+      "ordered_response_gains": [
+        [
+          0.0037923212589594576,
+          0.005722259072448298,
+          0.006449185714317311,
+          0.0066696492717006
+        ],
+        [
+          0.0,
+          2.128556128327963e-06,
+          3.2863796806111706e-05,
+          4.244035503300943e-05
+        ]
+      ]
+    }
+  ],
+  "verify0": {
+    "ordered_costs": [
+      0.612561688834751,
+      0.6058833790236168,
+      0.612607168218712
+    ],
+    "gains": [
+      0.006678309811134264,
+      4.547938396093354e-05
+    ]
+  },
+  "verify1": {
+    "ordered_costs": [
+      0.6125663166952419,
+      0.6058966674235415,
+      0.6126087570502747
+    ],
+    "gains": [
+      0.006669649271700329,
+      4.2440355032868915e-05
+    ]
+  }
+}
