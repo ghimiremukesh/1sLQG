@@ -112,3 +112,39 @@ def test_response_recomputes_feedback(engine):
         law.evaluate(engine, SEED, lambda *a: np.array([np.nan] * 3), v)
     with pytest.raises(ValueError):
         NativeLaw(FlightHistory(t.task, t.paths), MASS)
+
+
+def test_ordered_flight_controller_uses_only_completed_pairs(engine):
+    pytest.importorskip("casadi")
+    from oslqg_bench.lq.flight_feedback import FlightFeedback
+    from oslqg_bench.lq.flight_history import PUBLIC, lifted
+    from oslqg_bench.lq.flight_pattern import Pattern
+
+    task = make_task("flight-bullet")
+    t = FlightHistory(task, PATHS)
+    x = lifted(engine.reset(SEED, 0))
+    m = MASS.copy()
+    r = t.play(x, m, np.zeros(t.ushape), np.zeros(t.vshape))
+    q = Pattern(t, r, compiled=True).solve(m, tol=1.0e-10)
+    policy = FlightFeedback(t, m, q, ())
+    a = policy(x[PUBLIC], (), ())
+    m[:] = 0.0
+    np.testing.assert_array_equal(a, q.rollout.u[t.levels[0]])
+    with pytest.raises(ValueError, match="completed"):
+        policy(x[PUBLIC], (), [(a[0], np.zeros(3))])
+    e = t.index[(0,)]
+    v = q.rollout.v[e]
+    u = a[0].copy()
+    observed, _, _ = engine.advance(u, v)
+    baseline = policy(observed, (0,), [(u, v)])
+    next_edges = [t.index[(0, 0)]]
+    np.testing.assert_allclose(baseline, q.rollout.u[next_edges], atol=1.0e-7, rtol=0)
+    engine.reset(SEED, 0)
+    changed = v.copy()
+    changed[0] += 0.02
+    observed, _, _ = engine.advance(u, changed)
+    updated = policy(observed, (0,), [(u, changed)])
+    assert np.linalg.norm(updated - baseline) > 1.0e-8
+    with pytest.raises(ArithmeticError, match="reconstruction"):
+        policy(observed, (0,), [(u, v)])
+    np.testing.assert_array_equal(a, policy(x[PUBLIC], (), ()))

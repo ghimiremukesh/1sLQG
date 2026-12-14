@@ -58,6 +58,10 @@ def test_acquire_and_release_switch(example):
     ref = Pattern(t, start, compiled=True).solve(initial, tol=1.0e-9).rollout
     obs = t.play(x, target, ref.u, ref.v)
     q, guards = solve_active(t, obs, target)
+    second, active = solve_active(t, obs, target, repeated=True)
+    assert guards == active
+    np.testing.assert_allclose(q.rollout.u, second.rollout.u, rtol=0, atol=1.0e-7)
+    np.testing.assert_allclose(q.rollout.v, second.rollout.v, rtol=0, atol=1.0e-7)
     assert guards == ((25, 0, 1, 0, -1),)
     assert q.stationarity < 1.0e-7
     assert check_feedback(t, q.rollout, guards=guards).margin > 0

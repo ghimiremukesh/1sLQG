@@ -22,3 +22,9 @@ $$
 Substitution gives $A^\top P(A+BK)$ and $A^\top(q+PBk)$ for the edge Hessian and slope. Average them over children with conditional probabilities. For execution use the first three rows on the actual observation, clip to the box and apply the binary encoder. The other rows describe an ordered internal solution. Only simultaneous commands enter the simulator. A fixed array of P1 commands used to reproduce a contact is a separate diagnostic and does not represent this feedback.
 
 See [fixed-horizon flight](flight-history.md) for the native checks. All paths include 30 moves, including after physical contact.
+
+## Nonlinear feedback in free flight
+
+The controller starts from the public reset and the frozen joint signal law. At a reached history it reconstructs the attitude and angular velocity by replaying completed command pairs from the reset under the free-flight equations. It checks the resulting positions and velocities against the current public observation. A discrepancy invalidates this calculation. The controller receives neither the current opposing command nor simulator-private observations.
+
+The conditional law weights the remaining paths by their joint probability given the prefix. The controller solves the remaining ordered game to move 30 from the observed state. The original trajectory initializes the solver. Both the physical stationarity and trajectory curvature checks apply again. A failed solve raises an error, including when the trajectory leaves the verified contact-free regime. The evaluation uses the current P1 commands, applies the same sibling encoder as the linear reference, and advances the native game with one shared current P2 command. A derivative along the training trajectory alone does not specify this policy.

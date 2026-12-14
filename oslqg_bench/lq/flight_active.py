@@ -130,7 +130,7 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
     raise ArithmeticError("Controller direction exceeded budget")
 
 
-def _search(t, r, m, spec, budget, proximal, refine):
+def _search(t, r, m, spec, budget, proximal, refine, repeated):
     if budget <= 0:
         raise ArithmeticError("Controller active set exceeded budget")
     target = 2.0e-11 if refine else 2.0e-9
@@ -144,6 +144,7 @@ def _search(t, r, m, spec, budget, proximal, refine):
     z = None
     mem = []
     prev[ids] = 0.0
+    crossed = set()
     for j in range(budget):
         if j:
             data = _errors(t, p.x0, a)
@@ -158,6 +159,9 @@ def _search(t, r, m, spec, budget, proximal, refine):
                     and (tick == 0 or (tick == 1 and axis < 2))
                 ):
                     continue
+                if repeated and k not in crossed:
+                    crossed.add(k)
+                    continue
                 new.append(
                     k + (int(np.sign(data[k] if abs(data[k]) > 1 else prev[k])),)
                 )
@@ -171,6 +175,7 @@ def _search(t, r, m, spec, budget, proximal, refine):
                     budget - j,
                     proximal,
                     refine,
+                    repeated,
                 )
             prev = data
         sw.pinned = sw.sign * (1 + c)
@@ -224,15 +229,27 @@ def _search(t, r, m, spec, budget, proximal, refine):
 
 
 def solve_active(
-    tree, observed, mass, *, guards=(), budget=130, proximal=0.0, refine=False
+    tree,
+    observed,
+    mass,
+    *,
+    guards=(),
+    budget=130,
+    proximal=0.0,
+    refine=False,
+    repeated=False,
 ):
     """Warm start at a previously solved law using its active acceleration guards.
 
     Use refine for tighter termination during finite difference checks.
-    A proximal term affects search directions only.
+    A proximal term affects search directions only. Set repeated to introduce
+    an auxiliary coordinate only when its clip changes side twice. Either
+    search rechecks the same original clipped map and stationary conditions.
     Returns a stationary candidate and the newly detected guards, or raises.
     Does not certify a saddle, convergence of signaling, or flight without impacts.
     """
     if not 0 <= proximal < np.inf:
         raise ValueError("Invalid proximal term")
-    return _search(tree, observed, mass, tuple(guards), budget, proximal, refine)
+    return _search(
+        tree, observed, mass, tuple(guards), budget, proximal, refine, repeated
+    )
