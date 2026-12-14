@@ -11,6 +11,7 @@ from pathlib import Path
 import torch
 
 from oslqg_bench.lq.dual_actor import DualActor, branch_loss
+from oslqg_bench.lq.dual_columns import ColumnActor
 from oslqg_bench.lq.dual_exchange import initialize, solve
 from oslqg_bench.lq.dual_scalar import backward
 
@@ -39,10 +40,17 @@ def check(g, stages, actor):
     report = []
     for k, st in enumerate(stages):
         x, z, p = samples(g, k, 16, rng)
-        if not k:
-            z = actor.root(x, p)
-        loss, w, y, v = branch_loss(actor, st, k, x, z)
-        torch.testing.assert_close((w[:, :, None] * y).sum(1), z)
+        if isinstance(actor, ColumnActor):
+            loss, w, y, v = actor(st, k, x, z if k else p)
+            if k:
+                torch.testing.assert_close((w[:, :, None] * y).sum(1), z)
+            else:
+                z = torch.zeros_like(z)
+        else:
+            if not k:
+                z = actor.root(x, p)
+            loss, w, y, v = branch_loss(actor, st, k, x, z)
+            torch.testing.assert_close((w[:, :, None] * y).sum(1), z)
         gap = []
         for a, t, b, l in zip(
             x.numpy(), z.numpy(), p.numpy(), loss.numpy(), strict=True
@@ -68,13 +76,18 @@ def check(g, stages, actor):
     return report
 
 
-def train(out, seed, steps, *, interior=False, separate=False, spread=False):
+def train(
+    out, seed, steps, *, interior=False, separate=False, spread=False, columns=False
+):
     g = shift_game()
     stages = backward(g)
     torch.manual_seed(seed)
     actor = DualActor(
         len(g.A), len(g.Q), len(stages), interior=interior, separate=separate
     ).double()
+    if columns:
+        torch.manual_seed(seed)
+        actor = ColumnActor(len(g.A), len(g.Q), len(stages)).double()
     if spread:
         actor.spread_initial_offsets(len(g.Q) ** 0.5)
     opt = torch.optim.Adam(actor.parameters(), lr=0.003)
@@ -86,6 +99,7 @@ def train(out, seed, steps, *, interior=False, separate=False, spread=False):
             with (out / f"history-{seed}-{j}.pt").open("xb") as f:
                 torch.save(
                     {
+                        "columns": columns,
                         "spread": spread,
                         "interior": interior,
                         "separate": separate,
@@ -105,11 +119,14 @@ def train(out, seed, steps, *, interior=False, separate=False, spread=False):
         k = j % len(stages)
         x, z, p = samples(g, k, 12, rng)
         opt.zero_grad(set_to_none=True)
-        if k == 0:
-            z = actor.root(x, p)
-        loss, *_ = branch_loss(actor, stages[k], k, x, z)
-        if k == 0:
-            loss = loss - (p * z).sum(-1)
+        if columns:
+            loss, *_ = actor(stages[k], k, x, z if k else p)
+        else:
+            if k == 0:
+                z = actor.root(x, p)
+            loss, *_ = branch_loss(actor, stages[k], k, x, z)
+            if k == 0:
+                loss = loss - (p * z).sum(-1)
         loss.mean().backward()
         torch.nn.utils.clip_grad_norm_(actor.parameters(), 1.0, error_if_nonfinite=True)
         opt.step()
@@ -124,7 +141,10 @@ if __name__ == "__main__":
     a.add_argument("--interior", action="store_true")
     a.add_argument("--separate", action="store_true")
     a.add_argument("--spread", action="store_true")
+    a.add_argument("--columns", action="store_true")
     args = a.parse_args()
+    if args.columns and (args.spread or args.interior or args.separate):
+        a.error("Choose a single actor")
     args.output.mkdir(exist_ok=True, parents=True)
     torch.set_num_threads(1)
     train(
@@ -134,4 +154,5 @@ if __name__ == "__main__":
         interior=args.interior,
         separate=args.separate,
         spread=args.spread,
+        columns=args.columns,
     )

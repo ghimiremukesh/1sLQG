@@ -130,3 +130,54 @@ this failure. To reproduce the sensitivity runs use seeds 0 through 4
 and 2,000 updates. The optional `--spread` flag initializes distinct
 offsets and the `--interior` flag uses softmax probabilities. Neither
 option supplies target actions or guarantees convergence.
+
+## Independent targets and a differentiable mixture LP
+
+A branch network can instead propose I vectors y independently. From each
+pure backup construct a column b = y − N(y)1. Translation equivariance
+makes this a feasible guarantee when the worst response to the selected
+physical action has been evaluated globally. A local informed response
+does not give this certificate.
+
+At the initial prior p take the column with largest p·b. Its physical
+command and vector are the opening decision. At later stages the LP
+selects weights w minimizing max_i(z_i−Σw_a b_ai). Write B for the
+weighted mean column. The adjusted targets z+b_a−B preserve the
+incoming mean. They are bounded above by b_a+t1 componentwise, where
+t is the LP value. Monotonicity then bounds the loss of each selected
+action by t, assuming exact future play. This construction never needs
+the informed player's private type.
+
+Let p be an optimal simplex multiplier of the master. On a regular
+basis with differentiable pure branches the envelope derivative is
+```math
+ dt=p^\top dz+\sum_a w_a(\nabla N(y_a)-p)^\top dy_a.
+```
+The implementation differentiates the optimal value. It does not
+differentiate through changes in the selected support. At a tie a
+selected multiplier gives no general smoothness guarantee.
+
+With two labels and two types the two columns are weakly incomparable.
+Indeed the difference of the pure losses lies between the smallest
+and largest coordinate differences of their targets by monotonicity
+and translation. Consequently the LP interpolates the two column
+differences to match the incoming difference, or selects the nearer
+endpoint. When the proposals already preserve the input mean, the
+original mixture makes both constraints tight and is optimal for those
+columns. Reweighting alone cannot fix poor proposals. The new network
+therefore predicts the targets independently of their eventual weights.
+For larger menus the code uses the finite master with a basic solution.
+
+Run the independent-target experiment and the lower-game deviation
+probes as follows. The latter merge labels producing identical current
+actions before choosing an informed response. The second replay includes
+the incoming target in the finite menu, which still gives at most I
+positive weights. The finite deviations can miss a stronger response.
+
+```sh
+for seed in 0 1 2 3 4
+do
+    python -m experiments.dual_history runs/dual/columns --columns --seed "$seed"
+    python -m experiments.dual_replay runs/dual/columns --seed "$seed"
+done
+```
