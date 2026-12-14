@@ -166,7 +166,7 @@ def draw(output, root=ROOT):
         xticks=np.log1p(ticks),
         xticklabels=["0", "10", "100", "1k", "5k"],
         xlabel="Training iteration",
-        ylabel="Gain vs. immediate",
+        ylabel="Cost reduction",
         ylim=(-0.026, 0.155),
     )
     cost.axhline(0, lw=0.65, color="#55585a", ls="--")

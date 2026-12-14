@@ -5,6 +5,7 @@ The figure scripts read saved data and do not launch training or simulator jobs.
 
 ```bash
 mkdir -p runs/figures
+python -m tools.plot_p1_gaps results/simultaneous/p1/traces.json runs/figures/p1_gaps.pdf --cartpole results/simultaneous/p1/private-native.json results/simultaneous/security/cartpole.json
 python -m tools.plot_simulator_curves runs/figures --benchmark-row
 python -m experiments.simulator_comparison runs/figures/p1_simulators.pdf
 python -m experiments.hexner_pair_figure results/simultaneous/hexner/paired-initialization.json runs/figures/hexner_pair.pdf
@@ -17,15 +18,23 @@ import json
 from pathlib import Path
 import numpy as np
 
-for game, r in json.loads(Path("results/simultaneous/p1/traces.json").read_text()).items():
+from tools.plot_p1_gaps import cartpole_series
+
+root = Path("results/simultaneous")
+games = json.loads((root / "p1/traces.json").read_text())
+games["cartpole"] = cartpole_series(
+    json.loads((root / "p1/private-native.json").read_text())["cartpole"],
+    json.loads((root / "security/cartpole.json").read_text()),
+)
+for game, r in games.items():
     values = np.asarray(r["br_p2"])
-    if values.shape[0] != len(r["seeds"]):
+    if values.shape[0] != 5:
         values = values.T
     gap = values.mean(axis=0) - r["value_lower"]
-    print(game, r["metric"], 100 * gap[-1] / gap[0])
+    print(game, 100 * gap[-1] / gap[0])
 ```
 
-In [navigation](navigation-box.md), the plotted gain is the immediate-disclosure best-response cost minus each policy's bounded best-response cost. The relative increase divides the difference between clipped and bounded execution by the clipped policy's gain over immediate disclosure. To separate the effects, first solve for bounded actions while keeping the clipped policy's signals. The signaling share measures the additional gain from relearning the signals divided by the total gain. Reversing the order can change the shares.
+In [navigation](navigation-box.md), the plotted cost reduction is the immediate-disclosure best-response cost minus each policy's bounded best-response cost. The relative increase divides the difference between clipped and bounded execution by the clipped policy's gain over immediate disclosure. To separate the effects, first solve for bounded actions while keeping the clipped policy's signals. The signaling share measures the additional gain from relearning the signals divided by the total gain. Reversing the order can change the shares.
 
 In [CartPole](primal-control.md), divide the difference between the linear and nonlinear policies' mean costs by the linear baseline mean. These are costs found by the matched disturbance search. Neither the search nor a difference in its outcomes certifies exploitability. Both comparisons use ratios of means with 10,000 paired bootstrap draws across seeds and cases. The figure script checks the case identities and prints the ratios and intervals.
 

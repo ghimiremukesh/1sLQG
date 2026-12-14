@@ -7,7 +7,7 @@ the branch that P1 is about to draw. The P1 strategy gap is $B-V$ for
 simultaneous value $V$. A lower security level $L$ gives the upper
 bound $B-L$. No P2 training update enters these curves.
 
-![Simultaneous P1 strategy gap in Hexner and upper bounds in four other LQ models. The nominal landing bound levels off above 0.23.](assets/p1-gaps.png)
+![Simultaneous P1 strategy gap in Hexner and upper bounds in five other LQ models. The nominal landing bound levels off above 0.23.](assets/p1-gaps.png)
 
 The solid curve is the arithmetic mean over seeds 0–4. Shading spans the
 minimum and maximum. Each panel uses a separate logarithmic scale. All
@@ -20,6 +20,7 @@ not measure performance after clipping or on nonlinear dynamics.
 | Hexner | 10 | 1.30e−5 | Exact value −2880/6413 |
 | Nominal landing | 10 | 0.23277 | Lower endpoint of a rational interval of width 9.22e−9 or less |
 | Navigation | 25 | 3.78e−6 | Numerical lower bound |
+| CartPole | 50 | 3.52e−9 | Numerical lower bound |
 | Coupled flight | 30 | 1.42e−4 | Numerical lower bound |
 | TwoArmLift | 32 | 2.29e−8 | Numerical lower bound |
 
@@ -32,7 +33,14 @@ Its gap cannot be attributed to the trained P1. Refining the archived
 landing probabilities at the nominal start for 2,000 updates on the
 primal objective also left a simultaneous gap of about 0.233.
 
-For the other games we train the time-conditioned network for 300 Adam
+For CartPole we fit one conditional logit per move at a fixed start.
+The plot uses the upper endpoint of the response interval at each of
+17 checkpoints per seed. After 2,000 updates, 0.14% of the initial mean
+bound remains. This comparison is separate from the network trained
+across starts and priors. See the [figure commands](manuscript-comparisons.md)
+to reproduce all six panels.
+
+For navigation, flight and TwoArmLift we train the time-conditioned network for 300 Adam
 updates at 0.02 and score every iterate. The three numerical lower bounds
 come from minimizing over each type's complete continuous control sequence
 against a previously saved feasible P2 policy. No optimality assumption
