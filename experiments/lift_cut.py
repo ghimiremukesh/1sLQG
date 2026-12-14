@@ -1,5 +1,6 @@
 """One unilateral switch per path, chosen by backward induction on public history."""
 
+import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -46,7 +47,7 @@ def score(job):
     return totals
 
 
-def main(folder, workers=5):
+def main(folder, workers=5, source=None):
     task, t, _, _, _ = load()
 
     def read(i):
@@ -54,6 +55,11 @@ def main(folder, workers=5):
             return data["a"]
 
     a = np.column_stack((read(9)[:, :4], read(12)[:, 4:]))
+    prefix = "cut"
+    if source:
+        with np.load(folder / f"{source}.npz") as f:
+            a = f["a"]
+        prefix = source + "-cut"
     rng = np.random.default_rng(8417)
     bank = [read(i) for i in (0, 3, 6, 8, 10, 11)] + [
         a * 0.75,
@@ -75,7 +81,8 @@ def main(folder, workers=5):
     with ProcessPoolExecutor(workers, initializer=sim.initialize) as pool:
         base = pool.submit(score, (task, t, a, a, 0)).result()
         initial = float(sum(base[t.parent < 0]))
-        np.testing.assert_allclose(initial, 0.5220293656115873, atol=1e-12, rtol=0)
+        if not source:
+            np.testing.assert_allclose(initial, 0.5220293656115873, atol=1e-12, rtol=0)
         for player in (0, 1):
             sl = slice(4 * player, 4 * player + 4)
             trials = np.repeat(a[None], len(bank), axis=0)
@@ -94,15 +101,18 @@ def main(folder, workers=5):
             report.append(row)
             print(row, flush=True)
     np.savez(
-        folder / "cut.npz",
+        folder / f"{prefix}.npz",
         a=a,
         separate=best,
         history=np.array([[r["gain"]] for r in report]),
     )
-    (folder / "cut.json").write_text(
+    (folder / f"{prefix}.json").write_text(
         json.dumps({"initial": initial, "report": report}, indent=2) + "\n"
     )
 
 
 if __name__ == "__main__":
-    main(Path("runs/ilqr"))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--source")
+    main(Path("runs/ilqr"), **vars(parser.parse_args()))

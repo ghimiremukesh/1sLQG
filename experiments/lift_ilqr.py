@@ -45,7 +45,7 @@ class Local:
             raise ArithmeticError("Unexpected termination")
         return self.read()
 
-    def linearize(self, a, eps):
+    def linearize(self, a, eps, *, refinements=None):
         h = self.h
         start = h.save()
         arms = self.read()[-12:-6].reshape(2, 3)
@@ -81,6 +81,25 @@ class Local:
             )
             plus = pert(j, e)
             minus = pert(j, -e)
+            if refinements is not None:
+                # A jump in a single entry can contaminate every preceding
+                # adjoint. Compare both differences to the nominal transition.
+                for attempt in range(5):
+                    right = self.diff(plus, base)
+                    left = self.diff(base, minus)
+                    size_max = max(np.linalg.norm(right), np.linalg.norm(left))
+                    if (
+                        size_max < 1e-10
+                        or np.linalg.norm(right - left) < 0.3 * size_max
+                    ):
+                        break
+                    if attempt == 4:
+                        raise ArithmeticError(
+                            f"Unresolved one-sided derivatives for column {j}"
+                        )
+                    refinements.append([j, e, float(size_max / e)])
+                    e *= 0.2
+                    plus, minus = pert(j, e), pert(j, -e)
             column = self.diff(plus, minus) / (2 * e)
             if j < 3 * n:
                 A[:, j] = column

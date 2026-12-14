@@ -38,7 +38,7 @@ def suffix(arg):
 
 def metrics(t, task, a, A, B, X):
     edge, scale = model(t, task, a, A, B, X)
-    for damping in (0, 1, 10, 100, 1000):
+    for damping in (0, 1, 10, 100, 1000, 10000):
         try:
             step = t.backward(a, edge, damping, scale)
             break

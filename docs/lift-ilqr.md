@@ -536,3 +536,113 @@ separately from the root.
 python -m experiments.lift_cut
 python -m experiments.lift_sample_verify runs/ilqr/cut.npz 0
 ~~~
+
+### Native derivative audit of the smoothed endpoint
+
+We relinearized every edge at update 12 using the original simulator.
+The [audit](../results/diagnostics/lift-bundle/witness.json) gave maximum
+projected residuals 1.230865 for P1 and 0.887857 for P2. P1's move-15
+vertical derivative on path 8 was 0.00923149. At displacements ±1e−6
+both replay slopes were about 0.00923. At ±1e−5 both displacements
+lowered the conditional cost by about 0.000154. P2's move-30 derivative
+was −0.0355143 and a negative change improved P2's conditional payoff.
+The local slope agreement is compatible with strong variation at nearby
+commands. The endpoint fails the original stationarity check.
+
+~~~sh
+python -m experiments.lift_bundle_audit bundle-12 5
+python -m experiments.lift_witness --replay results/diagnostics/lift-bundle/endpoint.npz
+~~~
+
+### A second model based on the final pose
+
+We queried the six terminal coordinates with paired native control
+perturbations along 16 temporal directions. Each command component
+uses a constant profile and one rotating cosine mode. Each has squared
+norm 32. Projecting the symmetric differences back onto these profiles
+gives a low-rank approximation to each path's terminal Jacobian. The
+approximation applies to the derivative model. The simulator still
+accepts all 4,480 scalar controls, with a shared command at each edge.
+
+Let L be the stacked Jacobian scaled by terminal weights and leaf
+probabilities, in coordinates normalized by absolute effort curvature
+and reach. Let S be diagonal with P1 signs +1 and P2 signs −1.
+The regularized model Hessian is αS + LᵀL. Its P2 block is negative
+definite when α exceeds the largest eigenvalue of the P2 column
+block's Gram matrix. We set α to at least one and at least that
+eigenvalue plus 0.05, then double it until the proposed displacement
+fits the step limit. Eliminating the controls reduces the solve to
+198 terminal coordinates. We check the signed gradient of the
+regularized model before projecting to the command box. The reported
+cost always excludes the regularizer.
+
+Six of eight fitted models exceeded the unregularized P2 threshold
+of one. This is a property of these approximations, with no
+implication that all native policies fail the curvature test.
+All eight model equations had maximum absolute error below 1e−12.
+
+The [second solver trace](../results/diagnostics/lift-bundle/pose-model.json)
+records the steps. Its endpoint cost was 0.5316453, with both grasps
+at all recorded decisions. Neither player improved against the
+[fixed policies and vertical offsets](../results/diagnostics/lift-bundle/pose-eval.json).
+The comparison uses the previous seven policies plus the candidate
+and the same four vertical offsets. In contrast, for the pairing
+of updates 9 and 12, the new switch search gave independently
+[verified gains](../results/diagnostics/lift-bundle/cut-verify.json)
+of 0.00631614 and 0.00753701. This illustrates why a zero gap in a
+fixed bank needs a stronger check.
+
+~~~sh
+python -m experiments.lift_projected_model
+python -m experiments.lift_pose_eval
+python -m experiments.lift_sample_verify runs/ilqr/pose-check.npz 0
+python -m experiments.lift_cut --source pose-8 --workers 3
+python -m experiments.lift_sample_verify runs/ilqr/pose-8-cut.npz 0
+python -m experiments.lift_bundle_audit pose-8 5
+~~~
+
+### Checking local gradients against direct simulator changes
+
+The [one-switch replay](../results/diagnostics/lift-bundle/pose-cut-verify.json)
+at the pose endpoint found gains 0.00099363 and 0.00013827, despite
+zero gains from the individual whole policies in that search.
+
+The initial adjoint audit at this endpoint required damping 10000 to
+compute a backward step. Damping affects the step and leaves the
+first derivative unchanged. [Direct replay](../results/diagnostics/lift-bundle/pose-witness.json)
+showed opposite signs at both flagged commands. We therefore traced
+the discrepancy on path 9 using two native perturbations per command.
+At each transition subtract the observed state tangent from the one
+predicted using the **observed incoming** tangent. Contract each
+difference with the nominal downstream adjoint. Their sum telescopes
+to the difference between the predicted and replay slopes.
+
+[Move 18](../results/diagnostics/lift-bundle/tangent.json) accounted
+for nearly the entire discrepancy in both commands during the derivative
+calculation. We examined the two edges with absolute entries above
+4000 in A or 40 in B, thresholds chosen after inspecting this run.
+For each column we compared the forward and backward displacements
+from the nominal transition. When their discrepancy exceeded 30% of
+the larger norm, we reduced the perturbation by a factor of five.
+Three position columns of edge 179 required refinement. Exactly the
+same controls and states were used for [the recomputation](../results/diagnostics/lift-bundle/adaptive.json).
+
+| Path 9 command | Original adjoint | Refined adjoint | Native slope at 1e−7 |
+|---|---:|---:|---:|
+| P1 move 15, x | 0.02716618 | −0.00109044 | −0.00108849 |
+| P2 move 16, y | 0.04213286 | −0.00089251 | −0.00089257 |
+
+The recomputed backward pass needed no damping. The
+[new largest coordinates](../results/diagnostics/lift-bundle/adaptive-witness.json)
+also passed the slope comparison at 1e−7. Their projected residuals
+were 0.835718 and 0.558650. Both commands admit profitable changes.
+This audit establishes a specific source of gradient error and a
+correction on the tested commands. It leaves derivatives at untested
+commands uncertified. The endpoint is unsuitable for stationary
+implicit differentiation.
+
+~~~sh
+python -m experiments.lift_tangent
+python -m experiments.lift_adaptive
+python -m experiments.lift_witness --replay results/diagnostics/lift-bundle/adaptive.npz
+~~~
