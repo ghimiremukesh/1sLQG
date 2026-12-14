@@ -122,3 +122,56 @@ def test_full_trajectory_tangent_at_coincident_limits():
     assert (a.cost + b.cost - 2 * q.rollout.cost) / eps**2 == pytest.approx(
         direction @ c.hessian @ direction, abs=1.0e-5
     )
+
+
+def test_two_nearby_controller_limits():
+    """At move 24 different ticks bind on the two horizontal axes."""
+    from oslqg_bench.lq.flight_curvature import check_trajectory
+
+    tree = FlightHistory(make_task("flight-bullet"), [(0,) * 30])
+    t = tree.continuation((0,) * 23)[0]
+    m = np.array([[1.0 - 3.17e-5, 3.17e-5]])
+    x = np.array(
+        [
+            -0.685925,
+            0.347276,
+            0.843827,
+            -0.254123,
+            0.507869,
+            0.048215,
+            -0.04404,
+            -0.03327,
+            0.00073,
+            -0.14727,
+            -0.10641,
+            0.004566,
+            0.352946,
+            -0.555055,
+            0.756757,
+            2.5e-7,
+            -2.01e-6,
+            0.002482,
+            6.68e-7,
+            -4.8e-7,
+            0.0,
+            -6.83e-7,
+            -2.93e-5,
+            0.0,
+        ]
+    )
+
+    def calc(z):
+        r = t.play(z, m, np.zeros(t.ushape), np.zeros(t.vshape))
+        q, guards = solve_active(t, r, m, resolve=True, budget=180)
+        assert guards == ((0, 1, 0, 0, -1), (0, 1, 1, 1, 1))
+        c = check_trajectory(t, q, guards=guards, separation=1.0e-9)
+        assert c.margin > 0 and c.residual < 1e-9 and q.stationarity < 1e-9
+        assert np.all(abs(q.rollout.v[0, :2]) < 1)
+        return np.r_[q.rollout.u[0], q.rollout.v[0]], c.tangent_gain[0]
+
+    _, K = calc(x)
+    h = 1e-6
+    d = np.eye(24)[12]
+    a, _ = calc(x + h * d)
+    b, _ = calc(x - h * d)
+    np.testing.assert_allclose((a - b) / (2 * h), K @ d, atol=1e-6)

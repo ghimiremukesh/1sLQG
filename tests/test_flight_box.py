@@ -74,3 +74,23 @@ def test_unbounded_riccati_and_conditioning(name):
         FlightBox(simultaneous)
     with pytest.raises(ValueError):
         model.solve(X, M * 2)
+
+
+@pytest.mark.parametrize("name", ["flight-bullet", "flight-landing"])
+@pytest.mark.parametrize("limit", [0.30, 1.0, np.inf])
+def test_opening_gain(name, limit):
+    t = FlightHistory(make_task(name), PATHS)
+    d = np.random.default_rng(93).normal(size=12)
+    eps = 1e-6
+    for h in [(), (1,) * 10, (0,) * 29]:
+        sub, leaves, _ = t.continuation(h)
+        model = FlightBox(sub)
+        m = M[leaves] / M[leaves].sum()
+        z = model.solve(X, m, limit=limit, sensitivity=True)
+        a, b = [
+            model.solve(X + l * eps * d, m, limit=limit).u[sub.levels[0]]
+            for l in (1, -1)
+        ]
+        np.testing.assert_allclose(
+            z.opening_gain @ d, (a - b) / (2 * eps), atol=1e-8, rtol=1e-7
+        )

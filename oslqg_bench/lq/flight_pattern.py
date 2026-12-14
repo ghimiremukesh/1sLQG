@@ -159,7 +159,7 @@ class Pattern:
     def signed(self, y):
         return (np.einsum("ijk,ik->ij", self.Q, y.reshape(-1, 6)) + self.q).ravel()
 
-    def direction(self, y, L, a, z, tol=1.0e-11, proximal=0.0):
+    def direction(self, y, L, a, z, tol=1.0e-11, proximal=0.0, *, released=()):
         offset = y - L @ a
         n = len(self.w)
         K = L.T.multiply(self.weight).tocsr().multiply((1 / self.D)[:, None]).tocsr()
@@ -176,6 +176,8 @@ class Pattern:
         def residual(z):
             raw = (proximal * a - K @ z) / (1.0 + proximal)
             command = np.clip(raw, -1, 1)
+            if released:
+                command[list(released)] = raw[list(released)]
             Y = offset + L @ command
             r = z[:n] - self.signed(Y[:n])
             r = np.r_[r, -Y[n:]]
@@ -185,7 +187,10 @@ class Pattern:
             r, raw, u, _ = residual(z)
             if np.max(np.abs(r)) <= tol:
                 return u, z
-            M = (L.multiply((np.abs(raw) < 1)[None, :]) @ K).toarray()
+            mask = np.abs(raw) < 1
+            if released:
+                mask[list(released)] = True
+            M = (L.multiply(mask[None, :]) @ K).toarray()
             M /= 1.0 + proximal
             J = M.copy()
             J[:n] = (self.Q @ M[:n].reshape(-1, 6, len(z))).reshape(n, len(z))
@@ -204,21 +209,43 @@ class Pattern:
         raise ArithmeticError("Projected terminal solve exceeded budget")
 
     def solve(
-        self, mass, *, tol=1e-7, budget=60, damping=1.0, proximal=0.0, initialize=False
+        self,
+        mass,
+        *,
+        tol=1e-7,
+        budget=60,
+        damping=1.0,
+        proximal=0.0,
+        initialize=False,
+        interior_pins=False,
     ):
         if not 0 < damping <= 1 or tol <= 0 or not 0 <= proximal < np.inf or budget < 1:
             raise ValueError("Invalid local solve settings")
+        # A candidate pinned acceleration can determine an interior command.
+        # Allow its Newton iterate to cross the box, then require strict
+        # interiority and recheck the original projected stationarity.
+        released = (
+            tuple(
+                sorted(
+                    {6 * e + 3 * v + axis for e, v, _, axis, _ in self.switches.spec}
+                )
+            )
+            if interior_pins
+            else ()
+        )
         z = None if initialize else np.zeros_like(self.weight)
         a = self.warm.copy()
         for k in range(budget):
             y, L = self.project(a)
             raw = a[self.live].ravel()
-            u, z = self.direction(y, L, raw, z, proximal=proximal)
+            u, z = self.direction(y, L, raw, z, proximal=proximal, released=released)
             a[self.live] = (raw + damping * (u - raw)).reshape(-1, 6)
             if (1.0 + proximal) * np.max(abs(raw - u)) <= tol:
                 break
         else:
             raise ArithmeticError("No convergence in local flight solve")
+        if released and np.any(abs(a.ravel()[list(released)]) >= 1.0):
+            raise ArithmeticError("Pinned command outside the strict interior")
         r = self.tree.play(self.x0, mass, a[:, :3], a[:, 3:])
         if not np.array_equal(r.end, self.leaf_ends) or not np.array_equal(
             r.reach, self.reach

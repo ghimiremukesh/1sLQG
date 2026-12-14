@@ -60,7 +60,7 @@ def _cross(p):
     return B
 
 
-def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
+def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025, *, resolve=False):
     """Solve the local projected equations with two complementarity pairs per clip."""
     n = len(p.w)
     size = len(y)
@@ -73,7 +73,14 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
         z = w[:size]
         c = w[size:]
         raw = (proximal * a - K @ z) / (1 + proximal)
-        u = raw.clip(-1, 1)
+        # When two acceleration limits meet the command box, the exact
+        # projection may have zero slope throughout Newton's search. Use
+        # a smooth box only in this auxiliary direction and let its width
+        # vanish along with the complementarity smoothing parameter.
+        if resolve:
+            u = 0.5 * (np.hypot(raw + 1, 100 * mu) - np.hypot(raw - 1, 100 * mu))
+        else:
+            u = raw.clip(-1, 1)
         Y = off + L @ u + B @ c
         d = E @ z
         lam = np.r_[z[n:] - d, -z[n:]]
@@ -98,7 +105,7 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
 
     w = np.r_[z, c]
     floor = 2.0e-13 if refine else 2.0e-11
-    mu = 1.0e-7
+    mu = 1.0e-4 if resolve else 1.0e-7
     # For one fixed trajectory linearization, the projected command derivative
     # depends only on the free mask. Reuse its matrix across smoothing steps.
     # The last 2*m rows still depend on the current complementarity residual.
@@ -110,7 +117,13 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
                 return u, w[size:], w[:size], j
             mu *= 0.05
             continue
-        free = abs(raw) < 1
+        if resolve:
+            free = 0.5 * (
+                (raw + 1) / np.hypot(raw + 1, 100 * mu)
+                - (raw - 1) / np.hypot(raw - 1, 100 * mu)
+            )
+        else:
+            free = abs(raw) < 1
         if previous is None or not np.array_equal(previous, free):
             previous = free
             M = (L.multiply(free[None, :]) @ K).toarray() / (1 + proximal)
@@ -127,7 +140,7 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
             dw = np.linalg.solve(J, -r)
         except np.linalg.LinAlgError as exc:
             raise ArithmeticError("Singular switch system") from exc
-        for g in range(15):
+        for g in range(44 if resolve else 15):
             trial = w + dw * (0.5**g)
             if np.linalg.norm(residual(trial)[0]) < np.linalg.norm(r):
                 w = trial
@@ -137,7 +150,7 @@ def _direction(p, y, L, B, a, c, z, proximal, refine, rho=0.025):
     raise ArithmeticError("Controller direction exceeded budget")
 
 
-def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents):
+def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents, resolve):
     if budget <= 0:
         raise ArithmeticError("Controller active set exceeded budget")
     target = 2.0e-11 if refine else 2.0e-9
@@ -184,6 +197,7 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents):
                     refine,
                     repeated,
                     tangents,
+                    resolve,
                 )
             prev = data
         sw.pinned = sw.sign * (1 + c)
@@ -203,7 +217,9 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents):
                     K[free][:, tie].toarray(), -(a.ravel() + K @ z)[free], rcond=None
                 )[0]
         if spec:
-            b, cn, z, _ = _direction(p, y, L, B, a.ravel(), c, z, proximal, refine)
+            b, cn, z, _ = _direction(
+                p, y, L, B, a.ravel(), c, z, proximal, refine, resolve=resolve
+            )
         else:
             b, z = p.direction(y, L, a.ravel(), z, proximal=proximal)
             cn = c
@@ -228,10 +244,17 @@ def _search(t, r, m, spec, budget, proximal, refine, repeated, tangents):
             f"Controller iteration budget exhausted with residual {change}"
         )
     obs = t.play(p.x0, m, a[:, :3], a[:, 3:])
-    active = detect(t, obs, tol=2e-8)
+    active = detect(t, obs, tol=1e-9 if resolve else 2e-8)
     trial = Pattern(t, obs, compiled=True, guards=active, tangents=tangents)
-    q = trial.solve(m, initialize=True, tol=1e-9 if refine else 1e-8)
-    if detect(t, q.rollout, tol=1.0e-7) != active:
+    if resolve:
+        try:
+            q = trial.solve(m, initialize=True, tol=1e-11)
+        except ArithmeticError:
+            q = trial.solve(m, initialize=True, tol=1e-11, interior_pins=True)
+    else:
+        q = trial.solve(m, initialize=True, tol=1e-9 if refine else 1e-8)
+    nearby = detect(t, q.rollout, tol=1e-9 if resolve else 1.0e-7)
+    if nearby != active:
         raise ArithmeticError("Unresolved acceleration switch")
     return q, active
 
@@ -247,6 +270,7 @@ def solve_active(
     refine=False,
     repeated=False,
     tangents=None,
+    resolve=False,
 ):
     """Warm start at a previously solved law using its active acceleration guards.
 
@@ -254,6 +278,8 @@ def solve_active(
     A proximal term affects search directions only. Set repeated to introduce
     an auxiliary coordinate only when its clip changes side twice. Either
     search rechecks the same original clipped map and stationary conditions.
+    Set resolve to distinguish nearby switches using a vanishing smooth
+    box in the search direction and a final exact projected solve.
     Returns a stationary candidate and the newly detected guards, or raises.
     Does not certify a saddle, convergence of signaling, or flight without impacts.
     """
@@ -266,7 +292,8 @@ def solve_active(
         tuple(guards),
         budget,
         proximal,
-        refine,
+        refine or resolve,
         repeated,
         tangents,
+        resolve,
     )

@@ -8,6 +8,19 @@ from .flight_curvature import check_trajectory
 from .flight_history import PUBLIC, lifted
 
 
+def _check_root_switches(state, commands):
+    """Fixed-incoming-state feasibility does not imply two-sided differentiability."""
+    if not np.any(abs(commands) >= 1.0 - 1e-9):
+        return
+    x = np.tile(state.reshape(2, 12), (len(commands), 1))
+    _, err = batch(len(x), monitor=True)(x.T, commands.reshape(-1, 3).T)
+    if np.any(
+        (np.abs(np.abs(np.asarray(err).T.reshape(-1, 10, 3)) - 1) < 1.0e-9)
+        & (abs(commands.reshape(-1, 1, 3)) >= 1.0 - 1e-9)
+    ):
+        raise ArithmeticError("Conditional command and acceleration limits coincide")
+
+
 class FlightFeedback:
     """Condition a frozen ordered law on public labels and completed commands.
 
@@ -16,10 +29,13 @@ class FlightFeedback:
     Contact dynamics are outside this local solver.
     """
 
-    def __init__(self, tree, mass, candidate, guards, *, tangents=None):
+    def __init__(self, tree, mass, candidate, guards, *, tangents=None, min_batch=0):
         if tree.simultaneous or not tree.at_reset:
             raise ValueError("Expect an ordered tree from the public reset")
         r = candidate.rollout
+        if not isinstance(min_batch, int) or min_batch < 0:
+            raise ValueError("Invalid minimum batch")
+        self.min_batch = min_batch
         self.tangents = tangents
         self.tree = tree
         self.mass = np.array(mass, float, copy=True)
@@ -34,6 +50,13 @@ class FlightFeedback:
         self.v = r.v.copy()
 
     def __call__(self, public, history, past):
+        return self._solve(public, history, past, derivative=False)[0]
+
+    def linearize(self, public, history, past):
+        """Derivative at the conditional root for fixed reset and joint masses."""
+        return self._solve(public, history, past, derivative=True)
+
+    def _solve(self, public, history, past, *, derivative):
         sub, leaves, edges = self.tree.continuation(history)
         public = np.asarray(public, float)
         if (
@@ -60,7 +83,8 @@ class FlightFeedback:
         ):
             raise ArithmeticError("Unverified free-flight state reconstruction")
         if not len(history):
-            return self.u[sub.levels[0]].copy()
+            u = self.u[sub.levels[0]].copy()
+            return u, np.zeros((*u.shape, 24))
         state[PUBLIC] = public
         m = self.mass[leaves]
         m = m / m.sum()
@@ -69,7 +93,17 @@ class FlightFeedback:
         spec = tuple((index[e], *key) for e, *key in self.guards if e in index)
         # On a failed solve, damp the search and allow transient crossings
         # before introducing new equalities. The final equations are unchanged.
-        for proximal in (0.0, 1.0, 2.0, 4.0):
+        searches = (
+            (0.0, False),
+            (1.0, False),
+            (2.0, False),
+            (4.0, False),
+            (0.0, True),
+            (1.0, True),
+            (2.0, True),
+            (4.0, True),
+        )
+        for proximal, resolve in searches:
             try:
                 q, active = solve_active(
                     sub,
@@ -79,10 +113,20 @@ class FlightFeedback:
                     proximal=proximal,
                     repeated=proximal >= 2.0,
                     budget=180,
-                    tangents=self.tangents,
+                    tangents=self.tangents
+                    if 2 * len(sub.edges) >= self.min_batch
+                    else None,
+                    resolve=resolve,
                 )
-                check_trajectory(sub, q, guards=active)
-                return q.rollout.u[sub.levels[0]].copy()
+                certificate = check_trajectory(
+                    sub, q, guards=active, separation=1.0e-9 if resolve else None
+                )
+                break
             except ArithmeticError:
-                if proximal == 4.0:
+                if (proximal, resolve) == searches[-1]:
                     raise
+        roots = sub.levels[0]
+        u = q.rollout.u[roots]
+        if derivative:
+            _check_root_switches(state, np.c_[u, q.rollout.v[roots]])
+        return u.copy(), certificate.tangent_gain[roots, :3].copy()

@@ -22,6 +22,7 @@ class LinearFlight:
     v: np.ndarray
     residual: float
     iterations: int
+    opening_gain: np.ndarray | None = None
 
 
 class FlightBox:
@@ -38,7 +39,7 @@ class FlightBox:
         self.effort = task.dt * np.array([task.R[0, 0, 0], task.S[0, 0, 0]])
         self.edge_h = self.h[tree.depth - len(tree.prefix) - 1]
 
-    def axis(self, w, y, T, b, limit, tol, maxiter):
+    def axis(self, w, y, T, b, limit, tol, maxiter, *, sensitivity=False):
         p = self.prefix
         reach = p.sum(w)
         n = len(w)
@@ -56,17 +57,7 @@ class FlightBox:
             r = np.einsum("lij,lj->li", inv, z - b) - end
             return r, raw, a, end
 
-        for it in range(maxiter + 1):
-            r, raw, a, end = evaluate(z)
-            err = abs(r).max()
-            if not np.isfinite(err):
-                raise ArithmeticError("Nonfinite flight residual")
-            if err <= tol:
-                return a, end, err, it
-            if it == maxiter:
-                break
-            # Leaf columns carry their original weights. Multiplying first by
-            # the inverse reach and only then by w can overflow for rare leaves.
+        def jacobian(raw):
             J = np.zeros((n, 2, n, 2))
             idx = np.arange(n)
             J[idx, :, idx, :] = inv
@@ -77,7 +68,32 @@ class FlightBox:
                 increments = free * factor * (w[:, None] / reach[p.index])
                 sums = np.pad(increments.cumsum(1), ((0, 0), (1, 0)))
                 J[:, j, :, j] += sums[p.rows, p.common].T
-            dz = np.linalg.solve(J.reshape(2 * n, 2 * n), -r.ravel()).reshape(n, 2)
+            return J.reshape(2 * n, 2 * n)
+
+        for it in range(maxiter + 1):
+            r, raw, a, end = evaluate(z)
+            err = abs(r).max()
+            if not np.isfinite(err):
+                raise ArithmeticError("Nonfinite flight residual")
+            if err <= tol:
+                if not sensitivity:
+                    return a, end, err, it
+                if np.min(abs(abs(raw) - limit)) <= 1.0e-8:
+                    raise ArithmeticError("Ambiguous linear command bound")
+                dz = np.linalg.solve(jacobian(raw), np.tile(np.eye(2), (n, 1))).reshape(
+                    n, 2, 2
+                )
+                roots = self.tree.levels[0]
+                da = -gain[roots, 0, None] * np.column_stack(
+                    [p.sum(w * dz[:, 0, j])[roots] / reach[roots] for j in range(2)]
+                )
+                da[abs(raw[roots, 0]) >= limit] = 0.0
+                return a, end, err, it, da
+            if it == maxiter:
+                break
+            # Leaf columns carry their original weights. Multiplying first by
+            # the inverse reach and only then by w can overflow for rare leaves.
+            dz = np.linalg.solve(jacobian(raw), -r.ravel()).reshape(n, 2)
             for k in range(32):
                 candidate = z + (0.5**k) * dz
                 if abs(evaluate(candidate)[0]).max() < err:
@@ -87,7 +103,7 @@ class FlightBox:
                 raise ArithmeticError("Linear flight residual did not decrease")
         raise ArithmeticError("Linear flight iteration budget exhausted")
 
-    def solve(self, x, mass, *, limit=1.0, tol=1e-11, maxiter=80):
+    def solve(self, x, mass, *, limit=1.0, tol=1e-11, maxiter=80, sensitivity=False):
         t = self.tree
         task = t.task
         x = np.asarray(x, float)
@@ -112,13 +128,19 @@ class FlightBox:
         end = np.zeros((len(m), 12))
         sign = np.array([1.0, -1.0])
         residual = iterations = 0
+        opening = np.empty((len(t.levels[0]), 3, 12)) if sensitivity else None
         for j in range(3):
             ids = np.array([j, j + 6])
             T = sign[None, :, None] * np.einsum(
                 "lt,tij->lij", p, task.Q[:, ids][:, :, ids]
             )
             b = sign * (p @ task.q[:, ids])
-            cmd, y, err, it = self.axis(w, start[:, j], T, b, limit, tol, maxiter)
+            result = self.axis(
+                w, start[:, j], T, b, limit, tol, maxiter, sensitivity=sensitivity
+            )
+            cmd, y, err, it = result[:4]
+            if sensitivity:
+                opening[:, j] = result[4] @ self.project[[j, j + 3]]
             a[:, :, j] = cmd
             end[:, ids] = y
             residual = max(residual, err)
@@ -139,6 +161,7 @@ class FlightBox:
             a[:, 1],
             float(residual),
             iterations,
+            opening,
         )
 
 
@@ -160,8 +183,22 @@ class BoxFeedback:
             raise ValueError("Invalid joint masses")
 
     def __call__(self, public, history, past):
+        return self._decide(public, history, past, False)
+
+    def linearize(self, public, history, past):
+        return self._decide(public, history, past, True)
+
+    def _decide(self, public, history, past, sensitivity):
         if len(history) != len(past):
             raise ValueError("Expected completed command pairs")
         sub, leaves, _ = self.tree.continuation(history)
         m = self.mass[leaves]
-        return FlightBox(sub).solve(public, m / m.sum()).u[sub.levels[0]]
+        r = FlightBox(sub).solve(public, m / m.sum(), sensitivity=sensitivity)
+        u = r.u[sub.levels[0]]
+        if not sensitivity:
+            return u
+        from .flight_history import PUBLIC
+
+        gain = np.zeros((*u.shape, 24))
+        gain[:, :, PUBLIC] = r.opening_gain
+        return u, gain

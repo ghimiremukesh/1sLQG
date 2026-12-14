@@ -159,6 +159,14 @@ def test_ordered_flight_controller_uses_only_completed_pairs(engine, monkeypatch
     batched = FlightFeedback(t, MASS, q, (), tangents=derivatives)
     actual = batched(observed, (0,), [(u, changed)])
     assert counts and min(counts) > 0
+    counts.clear()
+    small = FlightFeedback(
+        t, MASS, q, (), tangents=derivatives, min_batch=2 * len(t.edges) + 1
+    )
+    np.testing.assert_allclose(
+        small(observed, (0,), [(u, changed)]), updated, rtol=0, atol=1e-9
+    )
+    assert not counts
     np.testing.assert_allclose(actual, updated, rtol=0, atol=1e-9)
     with pytest.raises(ArithmeticError, match="reconstruction"):
         policy(observed, (0,), [(u, v)])

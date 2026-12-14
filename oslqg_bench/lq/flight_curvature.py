@@ -124,7 +124,7 @@ def _split(C, free, blocks, tol):
     return np.vstack(independent) if independent else np.empty((0, 30)), propagated
 
 
-def check_trajectory(tree, candidate, *, guards, tol=1.0e-7):
+def check_trajectory(tree, candidate, *, guards, tol=1.0e-7, separation=None):
     """Check the fixed-root ordered trajectory using full-tree switch multipliers.
 
     The sensitivity does not specify feedback outside the feasible tangent.
@@ -135,7 +135,12 @@ def check_trajectory(tree, candidate, *, guards, tol=1.0e-7):
     if mu.shape != (len(guards),) or not np.isfinite(mu).all():
         raise ValueError("Invalid switch multipliers")
     return _backward(
-        tree, candidate.rollout, guards, tol, dict(zip(guards, mu, strict=True))
+        tree,
+        candidate.rollout,
+        guards,
+        tol,
+        dict(zip(guards, mu, strict=True)),
+        separation,
     )
 
 
@@ -179,7 +184,12 @@ def _redundant_bounds(parents, command, multipliers, guards, tol):
     return result
 
 
-def _backward(tree, r, guards, tol, mu):
+def _backward(tree, r, guards, tol, mu, separation=None):
+    # A refined solve can distinguish nearby events. The curvature,
+    # multiplier and stationarity tolerances remain unchanged.
+    separation = tol if separation is None else separation
+    if not 0 < separation <= tol:
+        raise ValueError("Invalid switch separation")
     pending = {}
     if tree.simultaneous or r.u.shape != tree.ushape or r.v.shape != tree.vshape:
         raise ValueError("Expected ordered controls")
@@ -196,8 +206,8 @@ def _backward(tree, r, guards, tol, mu):
     groups = {}
     for e, v, k, d, sign in guards:
         groups.setdefault((e, v), []).append((k, d, sign))
-    if np.any((abs(command) > 1 - tol) & ~active & ~near) or sorted(
-        detect(tree, r, tol=tol)
+    if np.any((abs(command) > 1 - separation) & ~active & ~near) or sorted(
+        detect(tree, r, tol=separation)
     ) != sorted(guards):
         raise ArithmeticError("Ambiguous bound or controller switch")
     if tree.at_reset and active[tree.levels[0]].any():

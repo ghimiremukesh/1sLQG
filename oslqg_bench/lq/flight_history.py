@@ -200,15 +200,23 @@ class FlightHistory:
             self.levels,
         )
 
-    def pullback(self, r, *, payoff=1.0, altitude=None, feedback=None):
+    def pullback(
+        self, r, *, payoff=1.0, altitude=None, feedback=None, fixed_reset=False
+    ):
         """Derivative of payoff * J + sum altitude[e,i] * height[e,i].
 
         feedback[e] is the derivative of the applied P1 command wrt
         the parent state if the caller supplied a state feedback law.
+        For fixed_reset, use feasible command derivatives at opening ties.
+        The initial condition is then constant and has zero pullback.
         """
         t = self.task
         if feedback is not None and feedback.shape != (len(self.edges), 3, 24):
             raise ValueError("Invalid P1 feedback Jacobians")
+        if fixed_reset and (
+            not self.at_reset or r.states[-1].reshape(2, 12)[:, 3:].any()
+        ):
+            raise ValueError("Expected a stationary level reset")
         adj = np.zeros_like(r.states)
         idx = np.flatnonzero(r.terminal)
         x = r.states[idx][:, PUBLIC]
@@ -230,6 +238,17 @@ class FlightHistory:
                     _rows(r.states[pid]), _rows(a), _rows(adj[idx])
                 )
             ).T.reshape(-1, 2, 15)
+            if fixed_reset and (pid < 0).all() and (abs(a) == 1).any():
+                from .flight_switch import _equations
+
+                initial = _equations((), True)
+                for j, e in enumerate(idx):
+                    for v in (0, 1):
+                        cmd = a[j, 3 * v : 3 * v + 3]
+                        if np.any(abs(cmd) == 1):
+                            part = slice(12 * v, 12 * v + 12)
+                            _, D = initial(np.r_[r.states[-1, part], cmd])
+                            grad[j, v] = np.asarray(D).T @ adj[e, part]
             gu[idx] += grad[:, 0, 12:]
             gv[idx] += grad[:, 1, 12:]
             prop = grad[:, :, :12].reshape(-1, 24)
@@ -242,7 +261,7 @@ class FlightHistory:
             combined = np.zeros_like(r.v)
             np.add.at(combined, self.vid, gv)
             gv = combined
-        return Pullback(adj[-1], gu, gv)
+        return Pullback(np.zeros(24) if fixed_reset else adj[-1], gu, gv)
 
 
 @dataclass

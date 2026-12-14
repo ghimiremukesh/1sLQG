@@ -32,7 +32,9 @@ class FrozenFlight:
 
 
 @torch.no_grad()
-def freeze(folder, method, seed, step, reset, p, *, device=None):
+def freeze(
+    folder, method, seed, step, reset, p, *, device=None, guarded=False, min_batch=0
+):
     """Use the same public reset and prior as in the fixed-law training solve.
 
     Only the native method uses the optional device for dynamics Jacobians.
@@ -51,9 +53,15 @@ def freeze(folder, method, seed, step, reset, p, *, device=None):
     simultaneous = FlightHistory(ordered.task, signals.paths, simultaneous=True)
     law = NativeLaw(simultaneous, m)
     if method == "native":
-        q, guards, _ = candidate(seed, x.numpy(), m, device)
-        tangents = kernel(device).numpy if device is not None else None
-        policy = FlightFeedback(ordered, m, q, guards, tangents=tangents)
+        q, guards, _ = candidate(seed, x.numpy(), m, device, guarded=guarded)
+        tangents = (
+            kernel(device, True)
+            if guarded
+            else (kernel(device).numpy if device is not None else None)
+        )
+        policy = FlightFeedback(
+            ordered, m, q, guards, tangents=tangents, min_batch=min_batch
+        )
     elif method == "box":
         policy = BoxFeedback(ordered, m)
     else:

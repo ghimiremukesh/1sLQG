@@ -69,11 +69,21 @@ class NativeLaw:
             P[p] += (terms[:, :12] + terms[:, :12].T) / 2
             q[p] += terms[:, 12]
 
-        def policy(x, h, past):
-            ids = self.children[h]
-            return K[ids, :3] @ np.r_[x, 1.0]
+        children = self.children
 
-        return policy
+        class LinearFeedback:
+            def __call__(self, x, h, past):
+                return K[children[h], :3] @ np.r_[x, 1.0]
+
+            def linearize(self, x, h, past):
+                from .flight_history import PUBLIC
+
+                u = self(x, h, past)
+                gain = np.zeros((*u.shape, 24))
+                gain[:, :, PUBLIC] = K[children[h], :3, :12]
+                return u, gain
+
+        return LinearFeedback()
 
     def evaluate(self, engine, seed, policy, v, *, delta=1e-3):
         """Policy returns raw sibling commands in ascending label order.
