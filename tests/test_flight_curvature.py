@@ -180,3 +180,46 @@ def test_dense_batches_preserve_exact_inputs_and_outputs(mode):
         np.testing.assert_array_equal(result, np.asarray(ref))
     with pytest.raises(ValueError):
         new(*args[:-1])
+
+
+def test_root_endpoint_uses_inward_derivative_only_at_fixed_state():
+    import numpy as np
+    import pytest
+
+    from oslqg_bench.lq.flight_curvature import _pinned
+    from oslqg_bench.lq.flight_transition import tracker
+
+    x = np.zeros(12)
+    a = np.array([0.0, 0.0, -1.0])
+    row = np.zeros(12)
+    row[5] = 1.0
+
+    def check(fixed):
+        return _pinned(
+            ((0, 2),),
+            False,
+            x,
+            a,
+            np.array([-1]),
+            row,
+            np.zeros(3),
+            1.0,
+            1.0e-7,
+            np.zeros(1),
+            fixed_root=fixed,
+        )
+
+    with pytest.raises(ArithmeticError, match="ambiguous"):
+        check(False)
+    J, _, C, lam = check(True)
+    gradient = J[12:] @ row + C[:, 12:].T @ lam
+
+    def value(cmd):
+        return float(np.array(tracker()(x, cmd)).ravel() @ row)
+
+    np.testing.assert_allclose(
+        gradient[2], (value(a + [0, 0, 1.0e-6]) - value(a)) / 1.0e-6, atol=1.0e-6
+    )
+    x[5] = 1.0e-11
+    with pytest.raises(ArithmeticError, match="ambiguous"):
+        check(True)

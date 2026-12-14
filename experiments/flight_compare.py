@@ -32,6 +32,7 @@ def _score_only(exc, game):
     msg = str(exc)
     return msg in {
         "Conditional command and acceleration limits coincide",
+        "Only a fixed-state flight action is verified",
         "Nonsmooth opponent acceleration",
         "Unresolved P1 acceleration switch",
         "Ambiguous command clipping",

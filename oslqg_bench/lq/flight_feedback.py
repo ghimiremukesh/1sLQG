@@ -119,6 +119,10 @@ class FlightFeedback:
                 (2.0, True, (), 900, 3, True),
             ]
         )
+        # A previous active set may be incompatible with a changed state.
+        # Try a neutral initial command only after the original searches.
+        attempts.append((4.0, True, (), 750, 6, True))
+        fixed = None
         for index_attempt, (
             proximal,
             resolve,
@@ -127,6 +131,10 @@ class FlightFeedback:
             memory,
             repeated,
         ) in enumerate(attempts):
+            if index_attempt == len(attempts) - 1:
+                if fixed is not None:
+                    break
+                obs = sub.play(state, m, np.zeros(sub.ushape), np.zeros(sub.vshape))
             try:
                 q, active = solve_active(
                     sub,
@@ -142,13 +150,26 @@ class FlightFeedback:
                     else None,
                     resolve=resolve,
                 )
-                certificate = check_trajectory(
-                    sub, q, guards=active, separation=1.0e-9 if resolve else None
-                )
+                try:
+                    certificate = check_trajectory(
+                        sub, q, guards=active, separation=1.0e-9 if resolve else None
+                    )
+                except ArithmeticError:
+                    if resolve and fixed is None:
+                        check_trajectory(
+                            sub, q, guards=active, separation=1.0e-9, fixed_root=True
+                        )
+                        fixed = q.rollout.u[sub.levels[0]].copy()
+                    raise
+                fixed = None
                 break
             except ArithmeticError:
-                if index_attempt == len(attempts) - 1:
+                if index_attempt == len(attempts) - 1 and fixed is None:
                     raise
+        if fixed is not None:
+            if derivative:
+                raise ArithmeticError("Only a fixed-state flight action is verified")
+            return fixed, None
         roots = sub.levels[0]
         u = q.rollout.u[roots]
         if derivative:

@@ -230,6 +230,7 @@ def test_score_probes_require_a_valid_controller(game):
 
     for message in (
         "Conditional command and acceleration limits coincide",
+        "Only a fixed-state flight action is verified",
         "No free-flight derivative at contact",
     ):
         assert _score_only(ArithmeticError(message), game)

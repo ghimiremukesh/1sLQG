@@ -34,7 +34,18 @@ def _weighted_hessian(keys, initial):
 
 
 def _pinned(
-    keys, initial, state, command, signs, p, effort_gradient, player_sign, tol, supplied
+    keys,
+    initial,
+    state,
+    command,
+    signs,
+    p,
+    effort_gradient,
+    player_sign,
+    tol,
+    supplied,
+    *,
+    fixed_root=False,
 ):
     """Use physical multipliers or recover them on a regular edge."""
     arg = np.r_[state, command, signs]
@@ -56,8 +67,26 @@ def _pinned(
     coeff = np.r_[p, lam * signs]
     theta = player_sign * lam
     slope = player_sign * signs * (coeff @ D[:, 15:])
+    # At a fixed incoming state with zero velocity, a saturated tick-zero
+    # command can only move into the unsaturated region. Its constraint
+    # duplicates the box endpoint. Use the inward derivative for that
+    # coordinate, keep the box multiplier test, and expose no sensitivity
+    # to changes in the incoming velocity.
+    keep = np.ones(len(keys), dtype=bool)
+    if fixed_root:
+        for i, (tick, axis) in enumerate(keys):
+            if (
+                tick == 0
+                and command[axis] == signs[i]
+                and abs(state[3 + axis]) <= 8 * np.finfo(float).eps
+            ):
+                keep[i] = False
+        if not keep.all():
+            lam = lam.copy()
+            lam[~keep] = player_sign * slope[~keep]
+            coeff = np.r_[p, lam * signs]
     if not np.isfinite(np.r_[theta, slope]).all() or np.any(
-        np.minimum(-theta, theta - slope) <= tol
+        np.minimum(-theta, theta - slope)[keep] <= tol
     ):
         raise ArithmeticError("Invalid or ambiguous one-sided derivatives")
     H = np.asarray(_weighted_hessian(keys, initial)(arg, coeff))
@@ -84,6 +113,12 @@ def _tangent(H, C, free, tol):
     KKT = np.block([[H[np.ix_(F, F)], A.T], [A, np.zeros((len(A), len(A)))]])
     result = np.linalg.solve(KKT, -np.vstack((H[F, :24], C[:, :24])))
     return result[: len(F)], C[:, :24].T @ result[len(F) :], margin
+
+
+@dataclass
+class FixedRootCheck:
+    margin: float
+    residual: float
 
 
 @dataclass
@@ -124,7 +159,9 @@ def _split(C, free, blocks, tol):
     return np.vstack(independent) if independent else np.empty((0, 30)), propagated
 
 
-def check_trajectory(tree, candidate, *, guards, tol=1.0e-7, separation=None):
+def check_trajectory(
+    tree, candidate, *, guards, tol=1.0e-7, separation=None, fixed_root=False
+):
     """Check the fixed-root ordered trajectory using full-tree switch multipliers.
 
     The sensitivity does not specify feedback outside the feasible tangent.
@@ -141,6 +178,7 @@ def check_trajectory(tree, candidate, *, guards, tol=1.0e-7, separation=None):
         tol,
         dict(zip(guards, mu, strict=True)),
         separation,
+        fixed_root=fixed_root,
     )
 
 
@@ -184,7 +222,9 @@ def _redundant_bounds(parents, command, multipliers, guards, tol):
     return result
 
 
-def _backward(tree, r, guards, tol, mu, separation=None):
+def _backward(tree, r, guards, tol, mu, separation=None, *, fixed_root=False):
+    if fixed_root and tree.at_reset:
+        raise ValueError("Fixed-state endpoint recovery is only for conditional play")
     # A refined solve can distinguish nearby events. The curvature,
     # multiplier and stationarity tolerances remain unchanged.
     separation = tol if separation is None else separation
@@ -272,8 +312,23 @@ def _backward(tree, r, guards, tol, mu, separation=None):
                     None
                     if mu is None
                     else np.array([mu[e, v, k, d, s] for k, d, s in rows]),
+                    fixed_root=fixed_root and parents[j] < 0,
                 )
                 extra[j, ids] += C.T @ lam
+                if fixed_root and parents[j] < 0:
+                    C = C[
+                        [
+                            not (
+                                k == 0
+                                and cmd[d] == s
+                                and abs(r.states[-1, 12 * v + 3 + d])
+                                <= 8 * np.finfo(float).eps
+                            )
+                            for k, d, s in rows
+                        ]
+                    ]
+                    if not len(C):
+                        continue
                 full = np.zeros((len(C), 30))
                 full[:, ids] = C
                 constraints.setdefault(j, []).append(full)
@@ -312,7 +367,19 @@ def _backward(tree, r, guards, tol, mu, separation=None):
         # Propagate only restrictions on feasible state variations here.
         for j, e in enumerate(idx):
             if e in pending:
-                constraints.setdefault(j, []).extend(D @ JT[j].T for D in pending[e])
+                rows = []
+                # Two pinned siblings can both require the same zero
+                # velocity. Coalesce only exact duplicate restrictions.
+                # Keep both contributions to the physical Lagrangian.
+                for D in pending[e]:
+                    for row in D:
+                        if fixed_root and any(
+                            np.array_equal(row, r) or np.array_equal(row, -r)
+                            for r in rows
+                        ):
+                            continue
+                        rows.append(row)
+                constraints.setdefault(j, []).append(np.stack(rows) @ JT[j].T)
         ordinary = np.ones(n, dtype=bool)
         for j, rows in constraints.items():
             ordinary[j] = False
@@ -352,6 +419,8 @@ def _backward(tree, r, guards, tol, mu, separation=None):
     if mu is not None:
         if -1 in pending:
             raise ArithmeticError("Residual constraints at the initial state")
+        if fixed_root:
+            return FixedRootCheck(margin, residual)
         return TrajectoryCurvature(
             margin,
             residual,
