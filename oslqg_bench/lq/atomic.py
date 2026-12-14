@@ -12,6 +12,7 @@ class AtomicSplit:
     probabilities: np.ndarray
     duals: np.ndarray
     value: float
+    normal: np.ndarray
 
 
 def mix(guarantees, dual):
@@ -40,6 +41,10 @@ def mix(guarantees, dual):
         b_eq=[1.0],
         bounds=[(0, None)] * n + [(None, None)],
         method="highs-ds",
+        options={
+            "primal_feasibility_tolerance": 1e-10,
+            "dual_feasibility_tolerance": 1e-10,
+        },
     )
     if not res.success:
         raise ArithmeticError(res.message)
@@ -52,4 +57,11 @@ def mix(guarantees, dual):
     value = np.max(z - mean)
     if not np.isclose(value, res.fun, rtol=1e-9, atol=1e-9):
         raise ArithmeticError("Dual mixture mismatch")
-    return AtomicSplit(keep, w, z + b[keep] - mean, float(value))
+    normal = -res.ineqlin.marginals
+    if normal.min() < -1e-10 or abs(normal.sum() - 1) > 1e-9:
+        raise ArithmeticError("Invalid supporting normal")
+    normal = np.maximum(normal, 0.0)
+    normal /= normal.sum()
+    if abs(normal @ z - max(b @ normal) - value) > 1e-8 * (1 + abs(value)):
+        raise ArithmeticError("Inconsistent finite master dual")
+    return AtomicSplit(keep, w, z + b[keep] - mean, float(value), normal)
