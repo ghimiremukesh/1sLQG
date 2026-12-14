@@ -199,3 +199,32 @@ the uniform comparison assumptions, retaining a subset of possible trees
 can underestimate the shortfall. Even a vanishing numerical gap on
 that subset cannot certify a full-game guarantee. The value gradient
 uses the envelope at regular optima. The returned action is detached.
+
+## One-action execution on the closed binary family
+
+The first deployment target is the unrestricted uniform saddle domain.
+A sufficient condition for one announcement and a tractable formula for
+its continuation are separate requirements. The implementation in
+`dual_pure` uses the common-curvature binary recursion. It rejects a
+game that fails those matrix checks.
+
+The prior and the initial state enter the trained initialization head.
+After that, at move k the announced command comes from the exact
+remaining-horizon solve at (x,z). Only after the two commands become
+public does the controller subtract the vector of running costs from z.
+The branch heads of the earlier training experiment are disabled for
+this execution test. For the same four grids one can also initialize
+directly from the exact supporting vector.
+
+To replay a saved training run use
+
+```sh
+python -m experiments.dual_pure runs/dual --seed 0 --steps 0 500 1000 1500
+```
+
+Supply the directory written by `experiments.dual_fit`. This computes
+the loss of the learned initial target relative to the exact support,
+averaged over 64 held-out contexts, with the additional default problem
+state logged separately. It also replays the policy after independent
+informed deviations. The initialization loss bounds the policy gap when
+the exact continuation is used. It does not measure joint exploitability.
