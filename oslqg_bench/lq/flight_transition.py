@@ -78,8 +78,8 @@ def tracker(switches=(), *, monitor=False, initial=False, single_tick=False):
     def box(y, bound):
         return ca.fmin(bound, ca.fmax(-bound, y))
 
-    if single_tick and (switches or monitor or initial):
-        raise ValueError("Single ticks require the ordinary physical controller")
+    if single_tick and (monitor or initial or any(k != 0 for k, _ in switches)):
+        raise ValueError("Single ticks permit only tick-zero pins")
     x = ca.SX.sym("x", 18 if single_tick else 12)
     command = ca.SX.sym("command", 3)
     p, v, w = x[:3], x[3:6], x[-3:]

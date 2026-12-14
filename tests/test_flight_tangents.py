@@ -52,3 +52,53 @@ def test_bulk_projection_retains_pinned_and_root_derivatives():
     alt.tangents = lambda inputs: np.zeros((len(inputs), 16, 12))
     with pytest.raises(ArithmeticError, match="transition"):
         alt.project(a)
+
+
+@pytest.mark.parametrize(
+    "cuda",
+    [False] + ([True] if torch.cuda.is_available() and shutil.which("nvcc") else []),
+)
+def test_guarded(cuda):
+    from experiments.flight_guarded import GuardedTangents
+    from oslqg_bench.lq.flight_history import FlightHistory
+    from oslqg_bench.lq.flight_pattern import Pattern
+    from oslqg_bench.tasks import make_task
+
+    model = GuardedTangents(cuda)
+    with pytest.raises(ValueError, match="guard index"):
+        model.special(np.ones((1, 76)), 1)
+    with pytest.raises(ValueError, match="guarded inputs"):
+        model.special(np.zeros((2, 75)), 0)
+    t = FlightHistory(make_task("flight-bullet"), [(0,) * 30, (1,) * 30])
+    x = np.zeros(24)
+    x[[2, 14]] = 0.75
+    a = np.random.default_rng(12).uniform(-0.6, 0.6, (len(t.edges), 6))
+    a[0] = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0]
+    m = np.array([[0.1, 0.4], [0.2, 0.3]])
+    r = t.play(x, m, a[:, :3], a[:, 3:])
+    for guards in [
+        (),
+        (
+            (8, 0, 6, 2, 1),
+            (1, 0, 8, 0, -1),
+            (8, 0, 2, 1, -1),
+            (9, 1, 1, 0, 1),
+            (8, 0, 2, 2, 1),
+        ),
+    ]:
+        ref = Pattern(t, r, compiled=True, guards=guards)
+        alt = Pattern(t, r, compiled=True, guards=guards, tangents=model)
+        for scale in [1.0, 0.7]:
+            for p in (ref, alt):
+                p.switches.pinned = p.switches.sign * scale
+            y, L = ref.project(a)
+            z, K = alt.project(a)
+            np.testing.assert_allclose(y, z, atol=1e-12, rtol=0)
+            np.testing.assert_allclose(L.toarray(), K.toarray(), atol=1e-10, rtol=0)
+            np.testing.assert_allclose(
+                ref.switches.jac, alt.switches.jac, atol=1e-10, rtol=0
+            )
+            for key, D in ref.switches.cache.items():
+                np.testing.assert_allclose(
+                    alt.switches.cache[key], D, atol=1e-10, rtol=0
+                )

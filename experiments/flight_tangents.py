@@ -35,7 +35,7 @@ def _code(name, x, y):
     return f"DEV void {name}(const double** arg,double** res){{\n" + body + "\n}\n"
 
 
-def source():
+def source(*, guarded=False):
     import casadi as ca
 
     x = ca.SX.sym("x", 15)
@@ -43,11 +43,18 @@ def source():
     enter = ca.vertcat(x[:6], ca.vec(_exp(x[6:9])), x[9:])
     step = tracker(single_tick=True)(y[:18], y[18:])
     leave = ca.vertcat(y[:6], _log(ca.reshape(y[6:15], 3, 3)), y[15:18])
+    extra = ""
+    if guarded:
+        from .flight_guarded import body
+
+        pins = tracker(((0, 0), (0, 1), (0, 2)), single_tick=True)
+        override, _ = pins(y[:18], y[18:], y[18:])
+        extra = _code("override_map", y, override) + body
     return (
         r"""
 #include <math.h>
 #ifdef __CUDACC__
-#define DEV static __device__ __forceinline__
+#define DEV static __host__ __device__ __forceinline__
 #else
 #define DEV static inline
 #endif
@@ -61,6 +68,7 @@ DEV double casadi_sq(double x){return x*x;}
         + _code("enter_map", x, enter)
         + _code("tick_map", y, step)
         + _code("leave_map", y, leave)
+        + extra
         + r"""
 DEV void column(const double* x, double* result, int j) {
     double dx[15], a[21], da[21], b[18], db[18], y[12], dy[12];
@@ -104,14 +112,19 @@ int launch(const double* x,double* out,int n,void* stream){
 
 
 class Tangents:
-    def __init__(self, cuda=False):
+    def __init__(self, cuda=False, *, guarded=False):
         self.cuda = cuda
         with tempfile.TemporaryDirectory() as folder:
             src = Path(folder) / ("move.cu" if cuda else "move.c")
-            src.write_text(source())
+            src.write_text(source(guarded=guarded))
             lib = Path(folder) / "move.so"
             flags = (
-                ["nvcc", "--fmad=false", "-arch=sm_80", "-Xcompiler=-fPIC"]
+                [
+                    "nvcc",
+                    "--fmad=false",
+                    "-arch=sm_80",
+                    "-Xcompiler=-fPIC,-ffp-contract=off",
+                ]
                 if cuda
                 else [os.environ.get("CC", "cc"), "-ffp-contract=off", "-fPIC"]
             )

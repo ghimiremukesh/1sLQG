@@ -82,6 +82,9 @@ class Pattern:
 
         self.switches = Switches(self, guards)
         self.weight = np.r_[self.w, self.switches.reach]
+        self.guarded = (
+            tangents.prepare(self.switches) if hasattr(tangents, "prepare") else None
+        )
 
     def project(self, a):
         """Compute terminal positions and their sparse command Jacobian."""
@@ -98,7 +101,12 @@ class Pattern:
             else:
                 y, _ = batch(len(z), monitor=True)(z.T, commands)
             x[idx] = np.asarray(y).T.reshape(-1, 2, 12)
-            self.switches.apply(idx, x, a, jac)
+            if self.guarded is None:
+                self.switches.apply(idx, x, a, jac)
+            else:
+                self.guarded.apply(idx, x, a)
+        if self.guarded is not None:
+            self.guarded.finish(jac)
         if self.tangents is not None:
             # Root one-sided and pinned switch derivatives are supplied by
             # Switches.apply. Never replace them with interior derivatives.
@@ -111,7 +119,11 @@ class Pattern:
                 inputs = np.c_[
                     x[self.tree.parent][ordinary], a.reshape(N, 2, 3)[ordinary]
                 ]
-                out = self.tangents(inputs)
+                out = (
+                    self.tangents.numpy(inputs)
+                    if self.guarded is not None
+                    else self.tangents(inputs)
+                )
                 if (
                     out.shape != (len(inputs), 16, 12)
                     or not np.isfinite(out).all()
