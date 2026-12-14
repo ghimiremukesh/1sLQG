@@ -181,3 +181,21 @@ do
     python -m experiments.dual_replay runs/dual/columns --seed "$seed"
 done
 ```
+
+## Finite quadratic continuations
+
+The module `oslqg_bench.lq.dual_tests` starts from the original terminal
+quadratics, one test per type. For each test it eliminates the informed
+response separately. If the reduced quadratics are strictly concave in
+the announcement, the solver minimizes the largest test loss. It checks
+the gap between that maximum and the best available weighted certificate.
+The weights here select adversarial tests. P2 still issues a common
+command for this pure branch. The actor and mixture LP select P2 atoms.
+
+The final move includes all type tests. At earlier moves, `combine`
+averages the reduced quadratics before maximizing over the common
+command. This produces new test trees with differentiable weights. Under
+the uniform comparison assumptions, retaining a subset of possible trees
+can underestimate the shortfall. Even a vanishing numerical gap on
+that subset cannot certify a full-game guarantee. The value gradient
+uses the envelope at regular optima. The returned action is detached.
