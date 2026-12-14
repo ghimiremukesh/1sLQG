@@ -133,3 +133,67 @@ def test_last_retry_uses_original_law_and_checks(monkeypatch):
     assert attempts[-1] == (3.0, True, 600)
     assert len(seen) == 1 and seen[0].rollout is r
     assert info["retries"] == ["stalled"] * (len(attempts) - 1)
+
+
+@pytest.mark.parametrize("success", [0, 1, 2, 3, 8, 9, None])
+def test_parallel_attempts_preserve_serial_priority(monkeypatch, success):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    import experiments.flight_train as trainer
+
+    event = Event()
+
+    def evaluate(seed, public, m, device, guarded, search):
+        i = trainer.SEARCH.index(search)
+        if i == 1 and success == 1:
+            assert event.wait(timeout=3)
+        if i == 2:
+            event.set()
+        if success is None or i < success:
+            return None, str(i)
+        return i, {"inner_s": 0.01}
+
+    monkeypatch.setattr(trainer, "single_search", evaluate)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        args = (pool, 1, None, None, 0, True)
+        if success is None:
+            with pytest.raises(ArithmeticError, match="All searches failed"):
+                trainer.ordered_search(*args)
+        else:
+            value, row = trainer.ordered_search(*args)
+            assert success == value
+            assert row["retries"] == list(map(str, range(success)))
+
+
+def test_panel_audit_checks_identity_and_coverage(tmp_path):
+    from types import SimpleNamespace
+
+    from experiments.flight_convergence import audit
+    from experiments.flight_panel import run
+
+    initialize(tmp_path, 2)
+    panel = tmp_path / "panel"
+    run(
+        SimpleNamespace(
+            output=panel,
+            folder=tmp_path,
+            method="lq",
+            device=None,
+            steps=[0],
+            seeds=[2],
+        )
+    )
+    args = (tmp_path, [panel], "lq", [2], [0])
+    (row,) = audit(*args)
+    assert row["observations"] == 12
+    assert row["mean_seed_gradient_norm"] > 0
+    path = next(panel.glob("*.pt"))
+    case = torch.load(path, weights_only=True)
+    case["row"]["reset"] = -1
+    torch.save(case, path)
+    with pytest.raises(ValueError, match="Mismatched"):
+        list(audit(*args))
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        list(audit(*args))

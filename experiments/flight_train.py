@@ -6,6 +6,9 @@ python -m experiments.flight_train OUTPUT --devices 0 1 --workers 2
     --replayers 11 --updates 200
 Use an empty output directory or resume at each seed's last complete step.
 All 30 moves and all paths are checked before each update.
+Use --guarded for GPU derivatives at internal limits and --parallel-retries
+to overlap two subsequent search directions after a failed first solve.
+The first passing candidate in the prescribed order always wins.
 """
 
 import argparse
@@ -59,19 +62,29 @@ def engine():
 
 
 @lru_cache(None)
-def kernel(device):
+def kernel(device, guarded=False):
     torch.cuda.set_device(device)
+    if guarded:
+        from .flight_guarded import GuardedTangents
+
+        return GuardedTangents(True)
     return Tangents(True)
 
 
-def candidate(seed, public, m, device):
+def candidate(seed, public, m, device, *, guarded=False, searches=SEARCH):
     """Recover the checked ordered controls and active guards for a fixed law."""
     t = tree(seed)
-    tangents = kernel(device).numpy if device is not None else None
+    if guarded and device is None:
+        raise ValueError("Guarded GPU mode requires a device")
+    tangents = (
+        kernel(device, True)
+        if guarded
+        else (kernel(device).numpy if device is not None else None)
+    )
     start = perf_counter()
     obs = t.play(lifted(public), m, np.zeros(t.ushape), np.zeros(t.vshape))
     errors = []
-    for prox, twice, budget in SEARCH:
+    for prox, twice, budget in searches:
         try:
             q, g = solve_active(
                 t,
@@ -93,6 +106,7 @@ def candidate(seed, public, m, device):
         g,
         {
             "device": device,
+            "guarded": guarded,
             "inner_s": perf_counter() - start,
             "margin": float(c.margin),
             "residual": float(c.residual),
@@ -107,8 +121,8 @@ def candidate(seed, public, m, device):
     )
 
 
-def solve(seed, public, m, device):
-    q, _, info = candidate(seed, public, m, device)
+def solve(seed, public, m, device, guarded=False):
+    q, _, info = candidate(seed, public, m, device, guarded=guarded)
     return q.rollout, info
 
 
@@ -142,9 +156,51 @@ def draw(signals, model, k):
     return resets, x[:2].numpy(), masses
 
 
+def single_search(seed, public, m, device, guarded, search):
+    try:
+        q, _, info = candidate(
+            seed, public, m, device, guarded=guarded, searches=(search,)
+        )
+        return q.rollout, info
+    except ArithmeticError as exc:
+        return None, str(exc)
+
+
+def ordered_search(pool, seed, public, m, device, guarded):
+    """Keep the serial acceptance rule even if a later search finishes first."""
+    errors = []
+    start = perf_counter()
+    for first in [0, *range(1, len(SEARCH), 2)]:
+        wave = SEARCH[:1] if first == 0 else SEARCH[first : first + 2]
+        jobs = [
+            pool.submit(single_search, seed, public, m, device, guarded, search)
+            for search in wave
+        ]
+        try:
+            for job in jobs:
+                r, info = job.result()
+                if r is None:
+                    errors.append(info)
+                    continue
+                info.update(
+                    retries=errors,
+                    selected_search_s=info["inner_s"],
+                    inner_s=perf_counter() - start,
+                    parallel_retries=True,
+                )
+                return r, info
+        finally:
+            for job in jobs:
+                job.cancel()
+    raise ArithmeticError(f"All searches failed for seed {seed}: {errors}")
+
+
 def sample(seed, reset, public, m, worker, replayers, chunk):
-    pool, device = worker
-    r, info = pool.submit(solve, seed, public, m, device).result()
+    pool, device, guarded, parallel = worker
+    if parallel:
+        r, info = ordered_search(pool, seed, public, m, device, guarded)
+    else:
+        r, info = pool.submit(solve, seed, public, m, device, guarded).result()
     ids = np.arange(len(m))
     jobs = [
         replayers.submit(verify, seed, reset, m, r, ids[i : i + chunk])
@@ -269,6 +325,8 @@ def run(args):
         d < 0 or d >= torch.cuda.device_count() for d in args.devices
     ):
         raise ValueError("Invalid devices")
+    if args.guarded and not args.devices:
+        raise ValueError("Guarded GPU mode requires a device")
     # Initialize in order before starting any threads that use PyTorch.
     states = [initialize(args.output, i) for i in args.seeds]
     ctx = multiprocessing.get_context("spawn")
@@ -279,7 +337,10 @@ def run(args):
                 ProcessPoolExecutor(max_workers=n, mp_context=ctx)
             )
 
-        workers = [(pool(args.workers), d) for d in args.devices or [None]]
+        workers = [
+            (pool(args.workers), d, args.guarded, args.parallel_retries)
+            for d in args.devices or [None]
+        ]
         replayers = pool(args.replayers)
         threads = stack.enter_context(ThreadPoolExecutor(max_workers=len(states)))
         jobs = {
@@ -307,4 +368,6 @@ if __name__ == "__main__":
     p.add_argument("--workers", type=int, default=2, help="Solver processes per device")
     p.add_argument("--replayers", type=int, default=4)
     p.add_argument("--chunk", type=int, default=8)
+    p.add_argument("--guarded", action="store_true")
+    p.add_argument("--parallel-retries", action="store_true")
     run(p.parse_args())
