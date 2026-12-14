@@ -148,3 +148,80 @@ MuJoCo, run `python -m pytest -q tests/test_lift_sequence.py`.
 The archive stores the two players' plans, the command library,
 per-type payoffs and masks represented by missing entries in the
 payoff cache. Every response to either plan has full payoff coverage.
+
+## Sensitivity to the action library
+
+We added one complete randomized plan per player, obtained by applying
+the history-dependent perturbations found in the preceding test to
+that player's original plan. The original randomization probabilities
+inside these additional plans are frozen. A player chooses between
+the added plan and the original finite family before the path is drawn.
+The LP therefore gets one more column of ones in each incidence
+matrix. Recombining the two original plans with their best perturbations
+reproduces the two earlier gains to absolute tolerance 1e−12.
+
+The [expanded value](../results/diagnostics/lift-sequence/expanded.json)
+is 0.5312309967. [Independent replay](../results/diagnostics/lift-sequence/expanded-verify.json)
+of all 409 supported path and command combinations reproduced both
+type costs to 1.11e−16 and retained both grasps throughout.
+The maximum [signaling derivative discrepancy](../results/diagnostics/lift-sequence/expanded-grad.json)
+was 7.94e−12. Repeating the perturbation search with [fresh random
+draws](../results/diagnostics/lift-sequence/expanded-stress.json)
+found further gains of 0.00008391 for P1 and 0.00001422 for P2.
+The fresh draws differ from those used to build the library, so the
+two tests cannot by themselves measure the change in exploitability.
+
+~~~sh
+python -m experiments.lift_expand
+python -m experiments.lift_expanded_verify
+python -m experiments.lift_sequence_stress --expanded
+~~~
+
+## Does the first move favor disclosure?
+
+At the original step-zero network let b₀ and b₁ denote the two
+type-conditional probabilities of branch zero. Increase their
+absolute difference while holding the branch's marginal frequency
+fixed. For prior (p₀,p₁) the direction in probability coordinates
+is sign(b₀ − b₁) times (p₁, −p₀). Keep all later conditional signals
+unchanged. This increases the variance of the first posterior belief
+for the same prior. A negative derivative of the value means P1
+benefits locally from a more informative first signal.
+
+| Training reset | LQ derivative | Native finite derivative |
+|---|---:|---:|
+| 940001 | −0.010117 | −0.005718 |
+| 940002 | −0.013363 | −0.008157 |
+
+On the first reset, adding the two response plans gave −0.005442.
+[Direct re-solves](../results/diagnostics/lift-sequence/disclosure.json)
+at ±1e−5 matched every slope to absolute error below 2e−10.
+The LQ controls stayed inside the action bounds. The second reset
+uses the same prior and frozen control library as the first, with its
+own post-grasp state, native payoffs and network outputs. These are
+the first two training samples. The comparison checks the direction
+of a local change. It cannot identify the optimal revelation time
+in the unrestricted contact game or isolate the effect of dynamics
+from that of restricting the controls.
+
+~~~sh
+python -m experiments.lift_transfer
+python -m experiments.lift_sequence_verify --second
+python -m experiments.lift_pair_train
+python -m experiments.lift_signal_check
+~~~
+
+The [second reset replay](../results/diagnostics/lift-sequence/second/seq-verify.json)
+confirmed the equilibrium value 0.5331221553. It covered 195 supported
+combinations with maximum type cost discrepancy 1.11e−16. All
+recorded grasps were retained. The two LPs were then used in
+[one Adam update](../results/diagnostics/lift-sequence/paired/record.json)
+from the original seed-2 network and optimizer on the original first
+training pair. Both cases passed the independent backward response
+checks before and after the update. The mean training objective changed
+from 0.53220098 to 0.53214753. Re-solving after the update required
+294 and 438 additional leaf-pair costs, respectively. These are
+stored with the before and after masses and plans. They quantify
+the cost of changing the signaling law even for this finite game.
+This is a training check only. It does not compare trained policies
+on held-out starts.

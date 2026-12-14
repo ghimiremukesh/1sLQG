@@ -97,4 +97,12 @@ def support(task, t, raw, controls, x, y, value, gaps, sid):
 
 
 if __name__ == "__main__":
-    run(Path("runs/ilqr"))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--second", action="store_true")
+    second = parser.parse_args().second
+    run(
+        Path("runs/ilqr/second" if second else "runs/ilqr"),
+        940002 if second else 940001,
+    )
