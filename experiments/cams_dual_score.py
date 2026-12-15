@@ -9,7 +9,7 @@ from pathlib import Path
 
 import torch
 
-from experiments.cams_score import network, read, stage, terminal
+from experiments.cams_score import network, posterior, read, stage, terminal
 
 
 def dual_policy(w, x, z, k, scale):
@@ -111,7 +111,7 @@ def joint(g, primal, w, scale, seed, n):
         b = torch.multinomial(rho, 1, generator=rng).flatten()
         u, v = actions[ids, a], moves[ids, b]
         p = prob[ids, :, a]
-        p = p / p.sum(1, True)
+        p = posterior(p)
         r = stage(g, u, v)
         running += r
         x = x @ g["A"].T + u @ g["B1"].T + v @ g["B2"].T

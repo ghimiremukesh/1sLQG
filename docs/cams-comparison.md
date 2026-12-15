@@ -12,7 +12,7 @@ The released full path constructor stores a K-column int32 matrix before pruning
 
 The sampled arm uses 256 new independent public paths per update. At a node it draws a label with the marginal probability obtained by averaging the neural type-specific distributions under the current belief. It integrates out type at the terminal state. The gradient includes both the derivative along each realized path and the derivative of its log probability, with a leave-one-out cost baseline. It retains the full horizon and solver networks. The same numerical Bayes denominator floor as the release applies. This is an experimental extension. Compare the average of 128 batches with exact loss and gradient at the seed-zero initialization using the validation command below.
 
-The Riccati arm fits the ordered primal game. For the two ten-step games we optimize all logits using Adam at 0.03. For flight and TwoArmLift we use the paper's binary common-curvature reduction, time network and Adam at 0.02 for 300 updates. Other runs stop just after 20 seconds of optimizer time. The two methods use different training games and policies. All tests score P1 under simultaneous play.
+The Riccati arm fits the ordered primal game. For the two ten-step games we optimize all logits using Adam at 0.03. For flight and TwoArmLift we use the paper's binary common-curvature reduction, time network and Adam at 0.02 for 300 updates. All other P1 runs stop just after 20 seconds of optimizer time. The two methods use different training games and policies. All tests score P1 under simultaneous play.
 
 ### Initialization and training
 
@@ -49,11 +49,11 @@ bash experiments/cams_runs.sh
 
 The sampled and full CAMS arms use identical initial weights for a given game and seed. Riccati uses its own parameterization. Wall-time checkpoints can differ in update count across machines. New weights and response tables are written to W. The original final checkpoints for the timing comparison are included below.
 
-The reported sweep ran the neural jobs first (WITH_TREE=0), then the default driver to add the tree jobs. The default fresh run alternates order across seeds. CPU evaluations may run alongside training in the recorded sweep. Use the same hardware and inspect absolute times only within this protocol. For the long-grid evaluation the stochastic policy uses exactly normalized Bayes updates. A training denominator below 1e-8 would break the score identity. We make no unconditional unbiasedness claim. The rational reference in landing includes a P1 command of magnitude 50.41. Restricting the P2 search alone leaves this policy-class difference in place.
+The reported sweep ran the neural jobs first (WITH_TREE=0), then the default driver to add the tree jobs. The default fresh run alternates order across seeds. CPU evaluations may run alongside training in the recorded sweep. Use the same hardware and inspect absolute times only within this protocol. The deployed policy uses normalized Bayes updates on all grids. On the short grids we keep the original numerical floor during the response search and primal diagnostics, then score each feasible candidate with normalized beliefs as in joint play. A training denominator below 1e-8 would break the score identity. We make no unconditional unbiasedness claim. The rational reference in landing includes a P1 command of magnitude 50.41. Restricting the P2 search alone leaves this policy-class difference in place.
 
 ## Rebuild the comparison
 
-After the replay command, collect all 50 fresh runs with the following command.
+After the replay command, collect the 50 P1 runs with the following command.
 
 ```bash
 "$PY" -m experiments.cams_report "$W/report" --collect "$W"
@@ -118,14 +118,14 @@ The first command recomputes the independent P2 responses against 50 frozen P1 p
 
 ### Landing dual training
 
-With the JAX environment used for the one-atom experiments, run from the repository root.
+Use the JAX interpreter and work directory from the reproduction commands above.
 
 ~~~sh
 for seed in 0 1 2 3 4; do
-    folder="runs/landing-dual/$seed"
+    folder="$W/landing-dual/$seed"
     mkdir -p "$folder"
     cp results/simultaneous/one/landing.npz "$folder/"
-    python -m experiments.cams_landing "$folder" "$seed"
+    "$J" -m experiments.cams_landing "$folder" "$seed"
 done
 ~~~
 
@@ -147,6 +147,16 @@ done
 ~~~
 
 Use a fresh output directory for a new sweep. The trainer skips completed fits. The two conditional costs of the primal networks initialize the dual variable, by enumeration on the short grids and 8,192 draws per type on the long grids. Each dual head outputs a distribution on three commands, and three vectors translated so their weighted mean equals the current dual variable. Subtract the incurred stage loss from both coordinates after each move. Terminal training uses log-sum-exp of the dual coordinates minus the typewise terminal losses. The auxiliary P1 response sees the state and first dual coordinate before the draw. Both are approximations to the ordered dual recursion. Training uses the primal width and command scales, momentum 0.6, norm clipping at √10, ascent at 0.003 for the P1 opponent and descent at 0.01 for dual P2. Enumeration sums the full 59,049 terminal histories via common prefixes. The sampled version draws 256 paths with a leave-one-out baseline.
+
+### Rebuild the paired comparison from fresh runs
+
+After both sets of dual runs and the primal replay, use a separate output directory.
+
+~~~sh
+"$PY" -m experiments.cams_report "$W/paired" --collect "$W" --paired
+~~~
+
+This checks the paired steps, assembles the CAMS-MPC dual scores, solves the binary duals, evaluates the five new landing policies and generates Figures 9 and 10 and the Table 2 rows. Timings depend on hardware. The three-atom CAMS-MPC dual uses the original fixed support throughout. The adaptive solver that grows from one to at most two atoms on a binary game is a different algorithm and was not benchmarked. The reported P2 times exclude neural setup and initialization. Each binary solve includes its own initialization.
 
 ### Independent responses
 

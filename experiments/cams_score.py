@@ -55,7 +55,13 @@ def terminal(g, x):
     return 0.5 * torch.einsum("bi,tij,bj->bt", x, g["Q"], x) + x @ g["q"].T + g["c"]
 
 
-def enumerate_cost(g, w, scale, plan=None, trace=False):
+def posterior(prob):
+    """Normalize each reached branch, even if its marginal mass is below 1e-8."""
+    mass = prob.sum(-1, keepdim=True)
+    return prob / torch.where(mass > 0, mass, torch.ones_like(mass))
+
+
+def enumerate_cost(g, w, scale, plan=None, trace=False, *, training=False):
     """P2 sees the prefix only. A response table has a single row per past history."""
     x, p = g["x"][None], g["p"][None]
     mass = p
@@ -75,7 +81,12 @@ def enumerate_cost(g, w, scale, plan=None, trace=False):
             sep.append((mu[:, 0] - mu[:, 1]).norm(dim=1).min())
         mass = (mass[:, :, None] * law).transpose(1, 2).reshape(-1, 2)
         prob = (p[:, :, None] * law).transpose(1, 2).reshape(-1, 2)
-        p = prob / prob.sum(-1, keepdim=True).clamp_min(1e-8)
+        # Retain the original loss for optimization and primal diagnostics.
+        # Re-score each feasible P2 deviation using the policy used in joint play.
+        if training or plan is None:
+            p = prob / prob.sum(-1, keepdim=True).clamp_min(1e-8)
+        else:
+            p = posterior(prob)
         u = mu.flatten(0, 1)
         v = v.repeat_interleave(2, 0)
         value = value + mass.sum(1) @ stage(g, u, v)
@@ -94,7 +105,7 @@ def search(g, w, scale, iters=50):
 
     def objective(z):
         v = torch.from_numpy(z).reshape_as(plan).requires_grad_()
-        loss = -enumerate_cost(g, w, scale, v)
+        loss = -enumerate_cost(g, w, scale, v, training=True)
         return loss.item(), torch.autograd.grad(loss, v)[0].numpy().ravel()
 
     results = []

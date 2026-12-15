@@ -251,6 +251,10 @@ def dual_plot(dual, output, own):
         color = "#00796b"
         if game == "landing":
             paths = [run["rows"][1:] for run in runs]
+            # Keep the common saved prefix and each seed's final checkpoint
+            # if a slower machine hits the time cap before 2,000 updates.
+            count = min(map(len, paths))
+            paths = [path[: count - 1] + path[-1:] for path in paths]
             xs = np.median([[r["dual_s"] for r in run] for run in paths], axis=0)
             for field, style, label in [
                 ("pair_lower", "--", "Ours, lower"),
@@ -449,7 +453,14 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("output", type=Path)
     p.add_argument("--collect", type=Path)
+    p.add_argument(
+        "--paired",
+        action="store_true",
+        help="Include the fresh dual runs from --collect",
+    )
     args = p.parse_args()
+    if args.paired and not args.collect:
+        p.error("--paired requires --collect")
     output = args.output
     output.mkdir(exist_ok=True, parents=True)
     if args.collect:
@@ -461,6 +472,10 @@ if __name__ == "__main__":
             (output / f"{k}.json").write_bytes(
                 (args.collect / f"{k}.json").read_bytes()
             )
+        if args.paired:
+            from .cams_collect_pairs import collect_pairs
+
+            collect_pairs(args.collect, output, docs)
     docs = json.loads((output / "traces.json").read_text())
     summary = summaries(docs)
     (output / "summary.json").write_text(
@@ -484,7 +499,7 @@ if __name__ == "__main__":
         )
     plot(docs, output)
     dual = own = None
-    if not args.collect and (output / "dual.json").exists():
+    if (args.paired or not args.collect) and (output / "dual.json").exists():
         dual = json.loads((output / "dual.json").read_text())
         own = json.loads((output / "riccati.json").read_text())
         for tag, runs in docs.items():

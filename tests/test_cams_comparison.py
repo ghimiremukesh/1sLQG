@@ -120,8 +120,9 @@ def test_landing_screen_is_disjoint():
 
 def test_dual_martingale_and_informed_deviation(tmp_path):
     import json
-    from experiments.cams_inputs import ROOT
+
     from experiments.cams_dual_score import complete_information, deviation, dual_policy
+    from experiments.cams_inputs import ROOT
 
     export(tmp_path)
     base = ROOT / "cams-lq"
@@ -145,6 +146,7 @@ def test_dual_martingale_and_informed_deviation(tmp_path):
 def test_primal_dual_checkpoint_pairs():
     import hashlib
     import json
+
     from experiments.cams_inputs import ROOT
 
     base = ROOT / "cams-lq"
@@ -169,3 +171,40 @@ def test_primal_dual_checkpoint_pairs():
                     0, row["B_lower"] - row["L_upper"]
                 )
                 assert row["nashconv_lower"] == 2 * row["exploitability_lower"]
+
+
+def test_rare_sibling_uses_same_posterior_in_joint_play_and_deviation(
+    monkeypatch, tmp_path
+):
+    from experiments import cams_score
+
+    export(tmp_path)
+    g = read(tmp_path / "hexner.npz")
+    g["K"] = torch.tensor(2)
+    visited = []
+
+    def actor(w, x, p, k, scale, side):
+        visited.append(p.clone())
+        law = x.new_tensor([[1e-14, 1 - 1e-14], [3e-14, 1 - 3e-14]])
+        return x.new_zeros(len(x), 2, g["B1"].shape[1]), law.expand(len(x), -1, -1)
+
+    monkeypatch.setattr(cams_score, "network", actor)
+    plan = g["x"].new_zeros(3, g["B2"].shape[1])
+    cams_score.enumerate_cost(g, {}, 14.0, plan)
+    torch.testing.assert_close(visited[1][0], plan.new_tensor([0.25, 0.75]))
+    cams_score.enumerate_cost(g, {}, 14.0, plan, training=True)
+    assert visited[-1][0].sum() < 1e-4
+
+
+def test_paired_collection_rejects_missing_initialization(tmp_path):
+    import json
+
+    import pytest
+
+    from experiments.cams_collect_pairs import cams_record
+
+    trial = {"game": "hexner", "seed": 0, "scale": 14, "samples": 0}
+    (tmp_path / "dual.json").write_text(json.dumps(trial))
+    (tmp_path / "scored.json").write_text(json.dumps([{"target": 20}]))
+    with pytest.raises(ValueError, match="Missing paired checkpoint"):
+        cams_record(tmp_path, trial, tmp_path / "unused.npz")
