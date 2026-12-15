@@ -1,5 +1,6 @@
 import hashlib
 import json
+import runpy
 from pathlib import Path
 
 import numpy as np
@@ -16,18 +17,12 @@ def test_original_files_and_checkpoints_match_manifest():
 
 
 @pytest.fixture(scope='module')
-def notebook():
-    # Execute the original notebook setup and function definitions, without the trial loop.
-    path = ROOT / 'notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb'
-    cells = json.loads(path.read_text())['cells']
-    ns = {'__name__': '__notebook_test__'}
-    for i in range(1, 7):
-        exec(compile(''.join(cells[i]['source']), f'{path.name}:cell{i}', 'exec'), ns)
-    return ns
+def disturbed():
+    return runpy.run_path(str(ROOT / 'scripts/homing/disturbed.py'))
 
 
-def test_original_noise_enters_dynamics_and_future_control(notebook):
-    ns = notebook
+def test_original_noise_enters_dynamics_and_future_control(disturbed):
+    ns = disturbed
     game = ns['game']
     context = ns['scenarios'][0]
     with torch.no_grad():
@@ -47,8 +42,8 @@ def test_original_noise_enters_dynamics_and_future_control(notebook):
     assert not torch.allclose(noisy['v_traj'][1:], nominal['v_traj'][1:])
 
 
-def test_original_replanning_pairs_disturbances_and_has_nine_solves(notebook):
-    ns = notebook
+def test_original_replanning_pairs_disturbances_and_has_nine_solves(disturbed):
+    ns = disturbed
     game = ns['game']; ctx = ns['scenarios'][0]
     with torch.no_grad():
         alpha = ns['model'].single_alpha(x0=ctx['x0'], p0=ctx['prior'])
@@ -62,11 +57,11 @@ def test_original_replanning_pairs_disturbances_and_has_nine_solves(notebook):
     assert len(online['adaptation_diag']) == 9
 
 
-def test_original_adjoint_matches_autograd(notebook):
+def test_original_adjoint_matches_autograd(disturbed):
     from oslqg_bench.lq.outer_opt.amortized_alpha import primal_objective_from_alpha
     from oslqg_bench.lq.outer_opt.amortized_alpha_adjoint import primal_objective_from_alpha_adjoint
     from oslqg_bench.lq.tree.indexing import FullIaryTreeIndexer
-    ns = notebook
+    ns = disturbed
     idx = FullIaryTreeIndexer(I=2, K=3)
     z = torch.randn(3, idx.max_nodes_per_depth, 2, 2, generator=torch.Generator().manual_seed(321), requires_grad=True)
     kwargs = dict(game=ns['game'], indexer=idx, x0=ns['scenarios'][0]['x0'], p0=ns['scenarios'][0]['prior'])

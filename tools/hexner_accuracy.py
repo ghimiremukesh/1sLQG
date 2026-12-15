@@ -1,7 +1,8 @@
-"""Compare the notebook's analytical trajectories with the Hexner checkpoint."""
+"""Compare analytical trajectories with the Hexner checkpoint."""
 import hashlib
 import importlib.metadata
 import json
+import runpy
 from pathlib import Path
 
 import numpy as np
@@ -43,28 +44,16 @@ def cost(game, index, path):
 def run(root, out, threads):
     if threads is not None:
         torch.set_num_threads(threads)
-    notebook = root / 'notebooks/hexner_2d_demo-discrete-adjoint.ipynb'
-    cells = json.loads(notebook.read_text())['cells']
-    ns = {'__name__': '__notebook__'}
-    def execute(index):
-        exec(compile(''.join(cells[index]['source']), f'{notebook.name}:cell{index}', 'exec'), ns)
-
-    setup_cells = (2, 4, 6, 7, 8, 10, 11, 20)
-    for index in setup_cells:
-        execute(index)
+    source = root / 'scripts/homing/hexner.py'
+    ns = runpy.run_path(str(source))
     game = ns['game']
     grid = np.arange(game.cfg.K + 1) * game.cfg.tau
-    # Run the same discrete solution cell as the adjoint notebook (T=1, K=100).
-    ns.update(T=game.cfg.T, K=100)
-    execute(14)
     gt = ns['gt_discrete']
     analytical_time = gt.t_grid.numpy()
     analytical_dt = ns['T'] / ns['K']
     shared = np.rint(grid / analytical_dt).astype(int)
     np.testing.assert_allclose(analytical_time[shared], grid, atol=1e-7, rtol=0)
     np.testing.assert_array_equal(ns['theta_vals_discrete'].numpy(), game.theta_vals.numpy())
-    ns['theta_vals'] = ns['theta_vals_discrete']
-    execute(22)
     # P2's public feedback and the public-goal game use the checkpoint's moves.
     decision_grid_lqr, _ = ns['compute_hexner_ground_truth_discrete'](
         T=game.cfg.T, K=game.cfg.K, dtype=ns['dtype'], device=ns['device'])
@@ -90,7 +79,7 @@ def run(root, out, threads):
                                     ('v_traj', game.cfg.v_min, game.cfg.v_max)):
             if np.any((reference[field] < lower) | (reference[field] > upper)):
                 raise ValueError('The analytical solution exceeds the control bounds')
-        # Cell 27 of the notebook plots these two state arrays directly.
+        # Preserve the original archive keys for the finer reference grid.
         for j in (1, 2):
             arrays[f'type{theta}_notebook_x{j}'] = getattr(gt, f'x{j}_paths')[theta].numpy()
             arrays[f'type{theta}_notebook_u{j}'] = getattr(gt, f'u{j}_paths')[theta].numpy()
@@ -110,14 +99,14 @@ def run(root, out, threads):
             modal_path_cost=cost(game, i, learned),
             complete_information_value=cost(game, i, complete))
     checkpoint = Path(ns['CHECKPOINT_PATH'])
-    metadata = dict(case='hexner', timing='simultaneous', notebook=notebook.name,
-                    notebook_sha256=hashlib.sha256(notebook.read_bytes()).hexdigest(),
+    metadata = dict(case='hexner', timing='simultaneous', source=str(source.relative_to(root)),
+                    source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                     checkpoint=str(checkpoint.relative_to(root)), checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                     horizon=game.cfg.T, decisions=game.cfg.K, analytical_steps=game.cfg.K,
                     notebook_reference_steps=ns['K'], notebook_reference_timing='same-step response',
                     complete_information_decisions=game.cfg.K, prior=prior.tolist(),
                     branch_selection='most probable branch given the true type',
-                    completed_cells=[*setup_cells, 14, 22], threads=torch.get_num_threads(),
+                    threads=torch.get_num_threads(),
                     versions={s: importlib.metadata.version(s) for s in ('torch', 'numpy', 'matplotlib')},
                     finished=True)
     np.savez_compressed(out / 'raw_arrays.npz', **arrays)

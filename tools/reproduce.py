@@ -1,4 +1,4 @@
-"""Reproduce the homing experiments from the released notebooks and checkpoints."""
+"""Reproduce the homing experiments from the released Python scripts and checkpoints."""
 import argparse
 import hashlib
 import importlib.metadata
@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import runpy
 import sys
 import time
 
@@ -45,7 +46,7 @@ def plain(value):
 def save_evidence(ns, case, out, timing):
     import numpy as np
     import pandas as pd
-    summary = {'case': case, 'timing': timing, 'evidence': 'fresh_notebook_execution'}
+    summary = {'case': case, 'timing': timing, 'evidence': 'fresh_notebook_execution' if timing == 'original_checkout' else 'fresh_python_execution'}
     for key, val in ns.items():
         if isinstance(val, pd.DataFrame):
             val.to_csv(out / (key + '.csv'), index=False)
@@ -128,7 +129,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if (out / 'run.json').exists():
         raise FileExistsError('Use a fresh output directory to preserve earlier evidence')
-    os.chdir(out)  # Notebook savefig calls write here, not into the original checkout.
+    os.chdir(out)  # Figure files write here, not into the original checkout.
     if args.case == 'hexner' and args.original is None:
         from hexner_accuracy import run
         from plot_hexner import plot
@@ -146,6 +147,28 @@ def main():
         torch.set_num_threads(args.threads)
     torch.manual_seed(123)
     np.random.seed(123)
+    if args.original is None:
+        if args.trials is not None and args.trials < 1:
+            parser.error('--trials must be positive')
+        script = 'disturbed.py' if args.case == 'noise' else 'nominal.py'
+        path = ROOT / 'scripts/homing' / script
+        run = dict(case=args.case, timing='simultaneous', source=str(path.relative_to(ROOT)),
+                   source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                   trials_override=args.trials, threads=torch.get_num_threads(),
+                   python=sys.version, platform=platform.platform(),
+                   versions={x: importlib.metadata.version(x) for x in
+                             ('torch', 'numpy', 'pandas', 'scipy', 'matplotlib')})
+        (out / 'run.json').write_text(json.dumps(run, indent=2) + '\n')
+        start = time.perf_counter()
+        ns = runpy.run_path(str(path), run_name='__main__',
+                            init_globals={'trial_count': args.trials or 200})
+        summary = save_evidence(ns, args.case, out, run['timing'])
+        run.update(finished=True, elapsed_seconds=time.perf_counter() - start)
+        (out / 'run.json').write_text(json.dumps(run, indent=2) + '\n')
+        print(json.dumps(summary, indent=2))
+        return
+
+    # Optional comparison with a separately supplied original checkout.
     notebook, selected = CASES[args.case]
     if args.case == 'noise' and args.trials is not None:
         # Later presentation cells select specific trial indices unavailable in smoke runs.

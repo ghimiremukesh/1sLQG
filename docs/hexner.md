@@ -4,11 +4,11 @@ Two planar vehicles move toward one of two equally likely targets. Both choose t
 
 ![Learned, analytical, and complete-information trajectories for both targets. P2’s probability of the upper target rises to one for the upper goal and falls to zero for the lower goal.](assets/hexner_discrete.png)
 
-| Experiment | Notebook | Measured output |
+| Experiment | Python source | Measured output |
 | --- | --- | --- |
-| Hexner accuracy | `hexner_2d_demo-discrete-adjoint.ipynb` | [Numerical summary](../results/simultaneous/hexner/summary.json) |
-| Type-dependent homing with full state feedback | `rollout_cases_hexner_mod_amortized.ipynb` | [Trajectories and beliefs](../results/simultaneous/nominal/raw_arrays.npz) |
-| Re-solving with velocity disturbances | `noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb` | Paired policy costs and solve times |
+| Hexner accuracy | [hexner.py](../scripts/homing/hexner.py) | [Numerical summary](../results/simultaneous/hexner/summary.json) |
+| Type-dependent homing with full state feedback | [nominal.py](../scripts/homing/nominal.py) | [Trajectories and beliefs](../results/simultaneous/nominal/raw_arrays.npz) |
+| Re-solving with velocity disturbances | [disturbed.py](../scripts/homing/disturbed.py) | Paired policy costs and solve times |
 
 ## Disturbed homing
 
@@ -29,9 +29,10 @@ uv sync --locked
 uv run python tools/reproduce.py hexner --threads 1 --output runs/hexner
 uv run python tools/reproduce.py nominal --threads 1 --output runs/nominal
 uv run python tools/reproduce.py noise --threads 1 --output runs/noise
+uv run python tools/summarize_homing.py runs/noise/raw_arrays.npz
 ```
 
-The full disturbance comparison uses 200 paired draws for each of four starting conditions and both private goals. For a short execution check, pass `--trials 2`. [Game, timing, and cost conventions](hexner-reference.md)
+The last command computes the reported confidence interval by keeping shared draws together. The full disturbance comparison uses 200 paired draws for each of four starting conditions and both private goals. For a short execution check, pass `--trials 2`. [Game, timing, and cost conventions](hexner-reference.md)
 
 ## Train the policies
 

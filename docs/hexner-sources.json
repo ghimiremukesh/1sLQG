@@ -310,31 +310,24 @@
       "original_sha256": "87da613e5751d35da45bde92a2fd33574e9b04b738ed1cb93f23d613c45f38b3"
     },
     {
-      "source": "notebooks/hexner_2d_demo-discrete.ipynb",
-      "destination": "notebooks/hexner_2d_demo-discrete.ipynb",
-      "sha256": "021d2efab073adbad52ad5cc427786387c4ca5bc93360b5b2540ee7f6ece688c",
-      "bytes": 667654,
-      "original_sha256": "44628e5d88f0d9e6e40e609520291cc33d5667b13bc46645217aa6e4af875da1"
-    },
-    {
       "source": "notebooks/hexner_2d_demo-discrete-adjoint.ipynb",
-      "destination": "notebooks/hexner_2d_demo-discrete-adjoint.ipynb",
-      "sha256": "4182677f5eb842f76a5144570444d4c3ea3557abd8a8c19af9d14f85f39e1221",
-      "bytes": 420289,
+      "destination": "scripts/homing/hexner.py",
+      "sha256": "f267416e9ac635a46e4d095be6f91d76152a901423307af3c08b788cc00f9a2e",
+      "bytes": 16096,
       "original_sha256": "2c9f357749bf86b2464dfa60750a60d218b621f9b312cc664be9fc7b5b26e231"
     },
     {
       "source": "notebooks/rollout_cases_hexner_mod_amortized.ipynb",
-      "destination": "notebooks/rollout_cases_hexner_mod_amortized.ipynb",
-      "sha256": "bff3d227f4b0bcdb4343579903606271741d1c9890c1a10ab8de52626cffa6cd",
-      "bytes": 277144,
+      "destination": "scripts/homing/nominal.py",
+      "sha256": "4e8fcdf992ad10e91b8d464ba8048b40e8bf0689af00dfcdaff83ed97e0c0344",
+      "bytes": 19863,
       "original_sha256": "afec5ff00544449fef1369bbc2def137f8362844586f7e0aa9b061dd1afc6a86"
     },
     {
       "source": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
-      "destination": "notebooks/noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb",
-      "sha256": "5f9a313632d4fcddba16c54366e22ed6df6931c5e4e1016e31831135356a247c",
-      "bytes": 699294,
+      "destination": "scripts/homing/disturbed.py",
+      "sha256": "961080ec77ddce590a0560300a86872f997ff8583b92641b3ce54963c4c93c4a",
+      "bytes": 57146,
       "original_sha256": "47f0657a032cf829144f7e8f2a8adab3a990e1f52ab24208709fcddda2a014c7"
     }
   ],
@@ -344,5 +337,5 @@
     "oslqg_bench/lq/viz/__init__.py",
     "oslqg_bench/lq/tests/__init__.py"
   ],
-  "note": "original_sha256 records the archived release. sha256 records the installed namespace migration. Checkpoints are identical."
+  "note": "original_sha256 identifies the original source. sha256 identifies the released Python files and checkpoints. The homing scripts retain the calculations used by the reproduction commands."
 }
