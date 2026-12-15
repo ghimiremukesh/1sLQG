@@ -13,3 +13,8 @@ results/*
 !results/simultaneous/
 
 .ruff_cache/
+
+# Reassembled offline from docs/parts by tools/restore_assets.py
+/oslqg_bench/lq/runs/hexner_mod_amortized_long/latest.pt
+/docs/results/navigation-episodes.zip
+/docs/results/navigation-policies.zip

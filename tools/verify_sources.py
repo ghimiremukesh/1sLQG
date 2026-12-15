@@ -5,11 +5,18 @@ import json
 from pathlib import Path
 
 
+if __package__:
+    from .restore_assets import restore
+else:
+    from restore_assets import restore
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--original', type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
+    restore("homing")
     manifest = json.loads((root / 'docs/hexner-sources.json').read_text())
     for item in manifest['files']:
         paths = [(root / item['destination'], item['sha256'])]

@@ -1,5 +1,6 @@
 """Draw the paper figure from the discrete Hexner trajectory archive."""
 import argparse
+import json
 from pathlib import Path
 
 import matplotlib
@@ -7,9 +8,14 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-from hexner_reference import simultaneous_path
 from matplotlib.lines import Line2D
-from paper_style import BLUE, INK, RED, STYLE, panel
+
+if __package__:
+    from .hexner_reference import simultaneous_path
+    from .paper_style import BLUE, INK, RED, STYLE, panel
+else:
+    from hexner_reference import simultaneous_path
+    from paper_style import BLUE, INK, RED, STYLE, panel
 
 COLORS = (BLUE, RED)
 STYLES = {
@@ -20,11 +26,15 @@ STYLES = {
 }
 
 
-def plot(archive, output):
+def plot(archive, output, *, gap=None):
     style = {**plt.rcParamsDefault, **STYLE}
     with np.load(archive) as data, plt.rc_context(style):
-        fig, axes = plt.subplots(1, 3, figsize=(7.05, 2.02), gridspec_kw={'width_ratios': [1.15, 1.15, 1]})
-        fig.subplots_adjust(left=.073, right=.98, top=.85, bottom=.34, wspace=.50)
+        with_gap = gap is not None
+        ratios = [1.15, 1.15, 1, 1.1] if with_gap else [1.15, 1.15, 1]
+        fig, axes = plt.subplots(1, len(ratios), figsize=(7.05, 1.77 if with_gap else 2.02),
+                                gridspec_kw={'width_ratios': ratios})
+        fig.subplots_adjust(left=.073, right=.977 if with_gap else .98, top=.85, bottom=.36 if with_gap else .34, wspace=.67 if with_gap else .50)
+        starts = [.005, .265, .519, .754] if with_gap else [.005, .345, .682]
         t = data['time']
         # The dynamics are exact between decisions under held acceleration.
         fine_dt = (t[1] - t[0]) * np.arange(10)[None, :, None] / 10
@@ -49,7 +59,7 @@ def plot(archive, output):
             for x, name, ink in [(-.93, 'P1', BLUE), (.93, 'P2', RED)]:
                 ax.text(x, .26 * theta, name, fontsize=7, color=ink, weight='bold', ha='center', va='center')
             ax.set(xlim=(-1.08, 1.08), xticks=[-1, 0, 1], xlabel='Horizontal position')
-            panel(fig, .005 if ax is axes[0] else .345, .93, 'a' if ax is axes[0] else 'b', f'Target (0, {theta:+.0f})'.replace('-', '−'))
+            panel(fig, starts[0] if ax is axes[0] else starts[1], .93, 'a' if ax is axes[0] else 'b', f'Target (0, {theta:+.0f})'.replace('-', '−'))
             ax.set(ylim=(-1.12, .12) if theta < 0 else (-.12, 1.12), yticks=[0, theta / 2, theta])
             ax.set_aspect('equal')
             belief = data[prefix + 'belief_traj'][:, 1]
@@ -61,7 +71,12 @@ def plot(archive, output):
         axes[0].set_ylabel('Vertical position')
         axes[2].set(xlim=(-.02, 1.02), ylim=(-.07, 1.07), xticks=[0, .6, 1], yticks=[0, .5, 1],
                     xlabel='Time (s)', ylabel=r'$P(\theta=+1)$', )
-        panel(fig, .682, .93, "c", "P2’s belief")
+        panel(fig, starts[2], .93, "c", "P2’s belief")
+        if with_gap:
+            from tools.plot_p1_gaps import plot_gap
+            plot_gap(axes[3], 'hexner', gap)
+            axes[3].set_xlabel("Training iteration")
+            panel(fig, starts[3], .93, "d", "P1 exploitability")
         for ax in axes:
             ax.spines[['right', 'top']].set_visible(False)
             ax.tick_params(length=2.5, labelsize=7)
@@ -74,7 +89,7 @@ def plot(archive, output):
         fig.legend(handles=handles, loc='lower center', bbox_to_anchor=(.5, .01), ncol=len(handles),
                    frameon=False, fontsize=7, handlelength=1.6, columnspacing=1.15, handletextpad=.4,
                    numpoints=2)
-        metadata = {}
+        metadata = {'Creator': '1sLQG'}
         if Path(output).suffix.lower() == '.pdf':
             metadata.update(CreationDate=None, ModDate=None)
         fig.savefig(output, dpi=230, metadata=metadata)
@@ -85,5 +100,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--traces', type=Path, help='Include the five-run P1 gap as panel d')
     args = parser.parse_args()
-    plot(args.archive, args.output)
+    gap = json.loads(args.traces.read_text())['hexner'] if args.traces else None
+    plot(args.archive, args.output, gap=gap)

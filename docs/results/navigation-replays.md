@@ -34,7 +34,7 @@ An additional equal-prior test replay shows P1 approaching from below while P2 t
 
 ## Reproduction
 
-The [trace bundle](navigation-replays.json) contains all 25 decisions of each episode, the checkpoint hash, and the case index. Scenario IDs 2000001 and 2000171 identify the two additional rollouts. The other scenarios occur in the [published episode archive](navigation-episodes.zip). To render the GIFs, run `python tools/render_navigation_replays.py`. To reproduce an episode with the seed-0 checkpoint, pass its scenario ID as `--start`.
+The [trace bundle](navigation-replays.json) contains all 25 decisions of each episode, the checkpoint hash, and the case index. Scenario IDs 2000001 and 2000171 identify the two additional rollouts. The other scenarios occur in the [published episode archive](../parts/navigation-episodes.zip). To render the GIFs, run `python tools/render_navigation_replays.py`. To reproduce an episode with the seed-0 checkpoint, pass its scenario ID as `--start`.
 
 ```bash
 python -m oslqg_bench evaluate \

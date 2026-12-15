@@ -258,8 +258,8 @@ def draw(output, root=ROOT):
     cart.set(
         yscale="log",
         xticks=[0, 1],
-        xticklabels=["1×", "3×"],
-        xlabel="Initial state scale",
+        xticklabels=["Original", "Tripled"],
+        xlabel="Initial displacement",
         xlim=(-0.42, 1.42),
         ylim=(1e-5, 0.24),
         yticks=[1e-5, 1e-4, 1e-3, 1e-2, 1e-1],

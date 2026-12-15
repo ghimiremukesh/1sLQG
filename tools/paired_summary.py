@@ -28,17 +28,20 @@ def summarize(name, path, seeds):
         group = values.setdefault(step, {})
         if seed in group:
             raise ValueError(f"{name} step {step}: duplicate seed {seed}")
-        group[seed] = half
+        group[seed] = (half, p1, p2, total)
     if any(set(group) != set(range(seeds)) for group in values.values()):
         raise ValueError(f"{name}: incomplete seed set")
     end = max(values)
     label = "lower bound" if bounded else "exact"
-    print(f"{name:16} {end:5} {mean(values[0].values()):12.6g} "
-          f"{mean(values[end].values()):12.6g}  {label}")
+    initial = mean(row[0] for row in values[0].values())
+    half, p1, p2, total = map(mean, zip(*values[end].values(), strict=True))
+    print(f"{name:16} {end:5} {initial:12.6g} {half:12.6g}  {label:12} "
+          f"{p1:12.6g} {p2:12.6g} {total:12.6g}")
 
 
 if __name__ == "__main__":
-    print("Game             Steps      Initial        Final  Exploitability")
+    print("Game             Steps      Initial        Final  Exploitability"
+          "      P1 gap       P2 gap     NashConv")
     summarize("hexner", "hexner/paired-initialization.json", 1)
     # Match the panel order in the paired figure and README.
     for group, game in (

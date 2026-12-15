@@ -275,13 +275,6 @@
       "original_sha256": "c90cbc03dd85dffbb222f022f01a80e56bb1c4c301b643913c0baef6e5ff333f"
     },
     {
-      "source": "LICENSE",
-      "destination": "LICENSE",
-      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
-      "bytes": 11357,
-      "original_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-    },
-    {
       "source": "scripts/train_hexner_primal.py",
       "destination": "scripts/train_hexner_primal.py",
       "sha256": "1cc203ebc42276e884fbd873c70cc245f37d395af913cd11ff8c69c3b715cff4",

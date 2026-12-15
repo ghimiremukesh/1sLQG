@@ -7,7 +7,14 @@ import numpy as np
 import pytest
 import torch
 
+from tools.restore_assets import restore
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def restore_homing_assets():
+    restore("homing")
 
 
 def test_original_files_and_checkpoints_match_manifest():

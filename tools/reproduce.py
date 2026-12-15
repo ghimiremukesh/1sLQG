@@ -18,7 +18,14 @@ CASES = {
 }
 
 
+if __package__:
+    from .restore_assets import restore
+else:
+    from restore_assets import restore
+
+
 def verify_sources():
+    restore("homing")
     manifest = json.loads((ROOT / 'docs/hexner-sources.json').read_text())
     for entry in manifest['files']:
         path = ROOT / entry['destination']

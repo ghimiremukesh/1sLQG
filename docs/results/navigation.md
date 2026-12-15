@@ -76,11 +76,12 @@ A planner update collects four native exploration episodes. Each alternating PPO
 
 ## Data and reproduction
 
-[Episode archive and file checksums](navigation-episodes.zip) · [35 trained policies and two frozen opponents](navigation-policies.zip) · [Seed-level results and policy probes](navigation.json) · [Replay gallery](navigation-replays.md)
+[Episode archive and file checksums](../parts/navigation-episodes.zip) · [35 trained policies and two frozen opponents](../parts/navigation-policies.zip) · [Seed-level results and policy probes](navigation.json) · [Replay gallery](navigation-replays.md)
 
 Use the [experiment runner](../../EXPERIMENTS.md) with `--profile paper --task navigation` and seeds 0–4. The saved planner trees optimize the primal objective. The PPO baselines and frozen opponents train in simultaneous self-play.
 
 ```bash
+python tools/restore_assets.py navigation
 unzip -q docs/results/navigation-episodes.zip -d runs/published-navigation
 python -m oslqg_bench summarize runs/published-navigation/seed-*/test/*.json \
     --budget-ms 50 --cost-tolerance 0.01 --output runs/navigation-scores.json

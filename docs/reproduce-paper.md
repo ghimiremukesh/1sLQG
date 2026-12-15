@@ -1,0 +1,80 @@
+# Reproducing the paper
+
+Use Python 3.12 from the repository root. The first block checks the archive and the paired results without retraining. All large assets are stored in parts smaller than 8 MB. The restore command works offline, verifies the original SHA-256 digests and leaves existing checked files alone. The homing commands also restore the required checkpoint automatically.
+
+~~~bash
+uv sync --locked --extra control
+source .venv/bin/activate
+python tools/restore_assets.py
+python tools/verify_sources.py
+python tools/paired_summary.py
+python -m experiments.causal_comparison
+python -m pytest -q
+~~~
+
+The first and last exploitability columns in the summary average the two deviation gaps at initialization and the final update. The last three columns report the final individual gaps and NashConv. Each row is checked before averaging across seeds. The three neural rows give lower bounds on NashConv and exploitability. Sampling affects the individual gaps in the three fixed-P2 games and private-weight flight.
+
+## Figures and tables
+
+| Paper result | Input and reproduction path |
+| --- | --- |
+| Figure 1 | Ten-step [Hexner](hexner.md) trajectories and five-seed training traces. The paired run is separate. |
+| Figure 2 | Simulator illustrations and the four one-sided P1 bounds. Use the two matching commands below. |
+| Figures 3, 7 and 8, Table 1 | [Paired policies](paired-results.md), including initialization, both deviations and half NashConv. Use the summary above and the three paired plotters below. |
+| Figure 4 | [Control comparisons](paired-results.md#planner-comparisons) using saved, matched navigation and CartPole scores. |
+| Figure 5 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
+| Figure 6 | Separate reference pairs from the four [simulator traces](../results/simultaneous/simulators). |
+| Figure 9 and Table 2 | [CAMS-MPC comparison](cams-comparison.md). The time curves use archived evaluations. The last command below independently rescores the 50 final checkpoints and evaluates pair bounds. |
+| Table 3 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the tables from saved scores or rerun the screening and confirmation fits. |
+
+~~~bash
+mkdir -p runs/figures
+D=results/simultaneous
+F=runs/figures
+python -m tools.plot_hexner "$D/hexner/raw_arrays.npz" "$F/hexner_results.pdf" --traces "$D/p1/traces.json"
+python tools/plot_simulators.py "$F/simulator_benchmarks.pdf"
+python -m tools.plot_p1_gaps "$D/p1/traces.json" "$F" --main-rows --cartpole "$D/p1/private-native.json" "$D/security/cartpole.json"
+python -m experiments.joint_figure "$F/p2_joint.pdf" main
+python -m experiments.simulator_comparison "$F/p1_simulators.pdf"
+python -m experiments.landing_report "$D/landing-match" "$F/landing_match.pdf"
+python -m tools.plot_simulator_curves "$F" --benchmark-row
+python -m experiments.hexner_pair_figure "$D/hexner/paired-initialization.json" "$F/hexner_pair.pdf"
+python -m experiments.joint_figure "$F/p2_landing.pdf" appendix
+mkdir -p "$F/cams" "$F/landing"
+cp "$D/cams-lq/"*.json "$F/cams/"
+cp -R "$D/landing-sensitivity/." "$F/landing/"
+python -m experiments.cams_report "$F/cams"
+python -m experiments.landing_sensitivity "$F/landing"
+python -m experiments.cams_pairs runs/endpoints --rescore
+~~~
+
+For training from scratch see [paired refitting](paired-results.md#retraining-and-optional-simulators) and [CAMS-MPC training](cams-comparison.md#reproduction). The latter needs the external ICLR solver and a separate JAX environment. The saved endpoint audit above runs in PyTorch. Wall-clock checkpoints depend on the processor.
+
+## CartPole generalization
+
+The single-start curve and this separate experiment answer different questions. Train on batches of states and priors, then compare with immediate disclosure on 128 fresh contexts shared across seeds. The independent simultaneous improvements in the [saved records](../results/simultaneous/p1/cartpole-network) are negative for all five seeds.
+
+~~~bash
+for seed in 0 1 2 3 4; do
+  python -m experiments.cartpole_ordered "$seed" runs/contexts --quadratic --updates 5000
+  python -m experiments.cartpole_response runs/contexts "$seed" runs/contexts
+done
+~~~
+
+## TwoArmLift signaling derivative
+
+Run `python -m experiments.lift_sequence_grad` to solve the finite one-switch game using the [cached native payoffs](../results/simultaneous/lift-sequence). The cache records the reset, path indices, type masses, command library and evaluated costs. The check compares 64 derivatives with central differences obtained by solving the game again. It checks both restricted response gaps after each perturbation. This measures sensitivity to the signaling distribution with the commands held fixed. It makes no claim about differentiability of the contact dynamics.
+
+## PyBullet comparison
+
+Run `python tools/flight_summary.py` to verify the interval from all 30 matched cases. For fresh native evaluation install the flight dependencies and CasADi. Training writes two sets of 200 updates for five seeds. Test both planners at each of two resets and three priors. The comparison retains the best feasible disturbance found in twelve trials and uses five paired seed means for its interval.
+
+~~~bash
+bash scripts/install_simulator.sh flight-bullet
+uv sync --locked --extra control --inexact
+python -m experiments.flight_linear runs/flight/fit --updates 200
+for method in lq box; do
+  python -m experiments.flight_compare "runs/flight/fit/$method" "$method" runs/flight/panel
+done
+python -m experiments.flight_bounds_summary runs/flight/panel runs/flight/fit > runs/flight/report.json
+~~~

@@ -1,0 +1,20 @@
+[
+  {
+    "group": "homing",
+    "path": "oslqg_bench/lq/runs/hexner_mod_amortized_long/latest.pt",
+    "count": 5,
+    "sha256": "c90cbc03dd85dffbb222f022f01a80e56bb1c4c301b643913c0baef6e5ff333f"
+  },
+  {
+    "group": "navigation",
+    "path": "docs/results/navigation-episodes.zip",
+    "count": 2,
+    "sha256": "6fa8fa42ef4b348d8b4ecd308c4df2408950ed5553a776b2568380ada8fbc2ae"
+  },
+  {
+    "group": "navigation",
+    "path": "docs/results/navigation-policies.zip",
+    "count": 2,
+    "sha256": "eaabda4907b568f693e6af114385b4c0cd2a128139fc7cc0f63eaeaa1fa8e9ad"
+  }
+]
