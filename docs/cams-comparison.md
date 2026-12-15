@@ -6,7 +6,7 @@ This experiment uses the public CAMS-MPC implementation from [Ghimire et al., So
 
 Use the same discrete dynamics, costs, nominal starts and uniform priors as the paper. Hexner and nominal landing use ten steps, coupled flight 30 and TwoArmLift 32. The simulator tasks use the unrestricted LQ models throughout. We compare implementations on CPU in double precision. Each seed runs in a fresh process. Time begins after initialization and a warm-up with no retained update. The JAX timer includes synchronized gradient and optimizer steps. The Torch timer includes forward, backward and Adam. Setup includes model construction and warm-up including JAX compilation, excluding imports. Checkpoint serialization and evaluation are outside both timers. Process high-water RSS includes the runtime. CPU backend, compilation, network size and parameterization affect these numbers.
 
-The full CAMS arm uses the released players, path construction, loss, gradients, clipped momentum optimizers and simultaneous timing. We supply an LQ environment, batch the optimizer calls under JIT and disable pruning and per-step logging. The tests compare one update against the upstream step. The neural networks have two 32-unit hidden layers per step after the root, tanh command heads scaled by 14 on the homing games and 3 on the long grids, and a fixed revealing final label law. The scales restrict the neural policy class. The games and evaluation allow unrestricted deviations. The solver defaults are 0.003 and 0.01 learning rates, momentum 0.6 and gradient norm clip √10. These are configurations of the released solver, not a replication of a specific published runtime or hyperparameter sweep.
+The full primal CAMS arm uses the released players, path construction, loss, gradients, clipped momentum optimizers and simultaneous timing. We supply an LQ environment, batch the optimizer calls under JIT and disable pruning and per-step logging. The tests compare one update against the upstream step. The neural networks have two 32-unit hidden layers per step after the root, tanh command heads scaled by 14 on the homing games and 3 on the long grids, and a fixed revealing final label law. The scales restrict the neural policy class. The games and evaluation allow unrestricted deviations. The solver defaults are 0.003 and 0.01 learning rates, momentum 0.6 and gradient norm clip √10. These are configurations of the released solver, not a replication of a specific published runtime or hyperparameter sweep.
 
 The released full path constructor stores a K-column int32 matrix before pruning. For flight and TwoArmLift the index storage alone is 120 and 512 GiB respectively. The latter also exceeds signed int32 indexing. These are calculated storage requirements. No full-grid timing is reported there.
 
@@ -22,7 +22,7 @@ In flight and TwoArmLift the scalar Riccati policy already uses exact conditiona
 
 Each saved Riccati P1 uses the paper's encoder with separation 0.001. Quadratic elimination gives the simultaneous worst-response cost. In landing we subtract the certified reference endpoints to obtain an interval. On the other grids we use analytical or numerically matching security values.
 
-For neural P1 on short grids, keep one P2 vector per completed history. Optimize these vectors by L-BFGS-B from zero and the rollout of the trained P2. Evaluate all 1,024 paths after each deviation, recomputing actions and probabilities. Retain only witnesses with distinct sibling actions on the response tree. Any such response is executable from observed controls, even if the other P2 policies tried during optimization have collisions. The deviation gives a lower bound on P1 exploitability. The landing sensitivity check separately restricts all P2 components to ±14 and repeats the search at the last checkpoint. Independent JAX replay recomputes the final costs using the upstream loss.
+For neural P1 on short grids, keep one P2 vector per completed history. Optimize these vectors by L-BFGS-B from zero and the rollout of the primal response network. Evaluate all 1,024 paths after each deviation, recomputing actions and probabilities. Retain only witnesses with distinct sibling actions on the response tree. Any such response is executable from observed controls, even if the other P2 policies tried during optimization have collisions. The deviation gives a lower bound on P1 exploitability. The landing sensitivity check separately restricts all P2 components to ±14 and repeats the search at the last checkpoint. Independent JAX replay recomputes the final costs using the upstream loss.
 
 On the long grids, evaluate a previously fitted feasible causal affine P2 on 8,192 fresh paths. The estimate has sampling error. We also enumerate all prefixes of length 14, minimize the remaining quadratic cost by type against this same P2 and average over prefixes. This relaxes P1's remaining decisions and yields a deterministic lower bound. For a second bound subtract the typewise minimum from the realized cost and average over the terminal posterior. These nonnegative residuals are truncated at each of 0.002, 0.01, 0.02, 0.05, 0.2 and 1. For cap c, subtract c times sqrt(log(540/0.05)/(2 × 8192)) from the sample mean. Add back the prior-weighted minima and subtract the reference upper endpoint. Hoeffding's inequality with a union bound over two games, five seeds, nine checkpoints and six caps gives simultaneous 95% coverage under independent evaluation draws. Take the larger of this bound and the prefix bound. Evaluation draws are shared across checkpoints, which does not require independence between checkpoints.
 
@@ -65,7 +65,7 @@ The [archived results](../results/simultaneous/cams-lq/README.md) include the di
 
 Use the two Python environments, exported game and external solver above. Start with an empty directory S. The screen uses 512 updates per fit with seeds 10 and 11. The grid in experiments/landing_sweep.py varies both players' command scale and width together, and the two learning rates jointly or separately. The feedback selection minimizes the mean final gap lower bound from the stronger of two feasible deviations per seed. One search is unrestricted. The other caps each P2 coordinate at 14, even for networks scaled by 3 or 64. This cap never changes the reference game. A weak optimizer can make the feedback score optimistic.
 
-The additional deployment precomputes P1 actions and type-conditioned probabilities at every prefix with the original P2 network. At execution it indexes that table by completed P1 branches, regardless of P2's actual play. Sibling commands must be distinct. This preserves the original pair's cost and changes play against deviations. The best response to this P1 table is computed by quadratic elimination and checked by independent rollout and differentiation in all 1,023 P2 decisions. Select the smallest mean table gap upper endpoint separately. Confirmation rotates the order of solvers across five new seeds and uses 20 optimizer seconds per fit. Evaluation, tabulation and screen time are excluded. A table requires exponential storage, including for the sampled solver.
+The additional deployment precomputes P1 actions and type-conditioned probabilities at every prefix with the primal response network. At execution it indexes that table by completed P1 branches, regardless of P2's actual play. Sibling commands must be distinct. This preserves the original pair's cost and changes play against deviations. The best response to this P1 table is computed by quadratic elimination and checked by independent rollout and differentiation in all 1,023 P2 decisions. Select the smallest mean table gap upper endpoint separately. Confirmation rotates the order of solvers across five new seeds and uses 20 optimizer seconds per fit. Evaluation, tabulation and screen time are excluded. A table requires exponential storage, including for the sampled solver.
 
 The command clipping diagnostic is post hoc. For landing, P1's Riccati commands are independent of the other drone's state. Tabulate them once, clip each coordinate and shift the second sibling's first coordinate inward by 0.001 if clipping creates a tie. Keep the learned branch probabilities. Replay the original tree before scoring these variants. The range-3 lower bound uses exact rational arithmetic for the tracking problems and the published upper endpoint of the value interval. Positive pivots and box optimality conditions certify the minima.
 
@@ -89,15 +89,47 @@ The recorded confirmation used the test scorer with `--follow` alongside trainin
 
 ## Pair exploitability at the final checkpoint
 
-Table 2 evaluates the two frozen CAMS-MPC networks from each run. The P2 network is the response trained together with P1 in the ICLR implementation. The one-atom neural feedback in the seven-game comparison comes from a different training procedure. The Riccati rows in the timing experiment use reference P2 strategies. Their construction time is excluded.
+For Figure 10 and the last column of Table 2, CAMS-MPC uses the informed policy from the primal solve and the three-atom uninformed policy from a separate dual solve. The primal training opponent approximates a best response. We use it to initialize the dual variables and for the landing sensitivity study. The Riccati rows pair P1 with a reference P2, whose construction time is excluded. The seven-game evaluation separately reports the P2 policies used in Table 1.
 
-For each type, P1 can follow a prefix of prescribed actions, predict the final P2 move from the public history and optimize the last control by quadratic minimization. This needs no belief after a move outside the prescribed support. The script checks separation before the last move, enumerates all 512 ten-step prefixes or samples 8,192 long-grid prefixes, and retains a feasible cost for each type. Their prior average bounds P1's minimum from above. Subtract the smaller of that cost and the security upper endpoint from the lower bound on P2's maximum, then divide by two. This gives a lower bound for the trained pair. On long grids the simultaneous confidence qualification of the P2 response still applies. In contrast, the reference P2 gives a lower endpoint on security for the Riccati rows and hence an upper bound on pair exploitability.
+![Pair exploitability during dual training](../results/simultaneous/cams-lq/cams_dual.png)
 
-| Grid | Riccati with reference P2 | Full CAMS-MPC pair | Sampled CAMS-MPC pair |
+| Grid | Riccati with reference P2 | Full primal and dual | Sampled primal and dual |
 | --- | ---: | ---: | ---: |
-| Hexner | ≤ 5.14e−5 | ≥ 0.00419 | ≥ 0.00457 |
-| Landing | ≤ 0.118 | ≥ 1010 | ≥ 1027 |
-| Coupled flight | ≤ 7.10e−5 | — | ≥ 0.0112 |
-| TwoArmLift | ≤ 1.11e−8 | — | ≥ 9.19 |
+| Hexner | ≤ 5.14e−5 | ≥ 0.554 | ≥ 0.517 |
+| Landing | ≤ 0.118 | ≥ 1020 | ≥ 1040 |
+| Coupled flight | ≤ 7.10e−5 | — | ≥ 0.110 |
+| TwoArmLift | ≤ 1.11e−8 | — | ≥ 9.18 |
 
-Run `python -m experiments.cams_pairs runs/endpoints --rescore` for five seeds per row and method. It verifies SHA-256 digests, rescores the 50 original [final checkpoints](../results/simultaneous/cams-lq/endpoints), and writes the [per-seed inputs and bounds](../results/simultaneous/cams-lq/pairs.json) to `runs/endpoints/pairs.json`. The middle output column is the P1 bound divided by two. The last column strengthens the CAMS lower bound using the actual trained P2. Intermediate time points and the additional sensitivity fits are archived as scores. Rerun training to generate their weights.
+These are medians of bounds over five seeds at the nominal start. The CAMS policies receive 20 optimizer seconds each, first primal and then dual. Plot time starts after the primal solve. Dual jobs ran concurrently on CPU, so these results do not measure end-to-end solver speed. The [per-seed records](../results/simultaneous/cams-lq/dual.json) include the untrained pair, the final P1 with the initial dual network, and eight further dual checkpoints. We recompute the starting dual coordinates for the untrained pair using the initial primal policies.
+
+### Replay from saved weights
+
+~~~sh
+python -m experiments.cams_pairs runs/endpoints --rescore
+python -m experiments.cams_dual_score runs/dual-replay --check
+~~~
+
+The first command recomputes the independent P2 responses against 50 frozen P1 policies. Its separate [primal opponent diagnostic](../results/simultaneous/cams-lq/pairs.json) concerns the best-response networks used during primal training. It does not enter Table 2. The second command checks all 30 [dual policies](../results/simultaneous/cams-lq/dual) against their [primal checkpoints](../results/simultaneous/cams-lq/endpoints), recomputes the starting dual variables, the deviation by P1 and cross-play, and checks the resulting bounds against the archive. Copy the JSON files including dual.json into a writable directory and run experiments.cams_report there to regenerate both plots and Table 2. Intermediate weights and the additional landing sensitivity fits are represented by scores in the release.
+
+### Dual training
+
+Follow the primal training instructions above first. The public ICLR branch supplies the primal solver. This repository includes a portable implementation of the dual model used for these LQ runs. Its first checkpoint matched the original dual solver adapter within 6e−17 in the seed-zero checks for the full short and sampled long grids. We also compared one compressed full-tree update against direct expansion of the original dual solver on Hexner and landing.
+
+~~~sh
+"$PY" -m experiments.cams_dual_start "$W" "$W/dual"
+for game in hexner landing flight-bullet manipulation; do
+    "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$W/dual" --sample
+done
+for game in hexner landing; do
+    "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$W/dual"
+done
+"$PY" -m experiments.cams_dual_score "$W" "$W"/dual/*
+~~~
+
+Use a fresh output directory for a new sweep. The trainer skips completed fits. The two conditional costs of the primal networks initialize the dual variable, by enumeration on the short grids and 8,192 draws per type on the long grids. Each dual head outputs a distribution on three commands, and three vectors translated so their weighted mean equals the current dual variable. Subtract the incurred stage loss from both coordinates after each move. Terminal training uses log-sum-exp of the dual coordinates minus the typewise terminal losses. The auxiliary P1 response sees the state and first dual coordinate before the draw. Both are approximations to the ordered dual recursion. Training uses the primal width and command scales, momentum 0.6, norm clipping at √10, ascent at 0.003 for the P1 opponent and descent at 0.01 for dual P2. Enumeration sums the full 59,049 terminal histories via common prefixes. The sampled version draws 256 paths with a leave-one-out baseline.
+
+### Independent responses
+
+The deployed policies make simultaneous draws. To test P2, let each type use its complete-information saddle feedback. The resulting cost is the complete-information value less a sum of nonnegative quadratic residuals in P2's actions. For ten steps the script sums the cost over all dual paths and checks the square identity. For longer games the first eight moves give a deterministic upper bound on the attainable cost. We tighten it with 8,192 independent pairs of trajectories using capped residuals. The confidence calculation covers 540 original tests for the P2 response and 900 additional tests for the P1 response, giving simultaneous 95% coverage for the pair analysis. We use the value interval to tighten both endpoints. Half their nonnegative difference bounds exploitability from below.
+
+The archive also records empirical differences in cost under each deviation using the simulated joint cost J. These differences can be negative when a feasible deviation is worse than the trained policy. They are not exact best-response gains. The reported pair bounds do not depend on the Monte Carlo estimate of J.
