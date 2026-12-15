@@ -89,29 +89,49 @@ The recorded confirmation used the test scorer with `--follow` alongside trainin
 
 ## Pair exploitability at the final checkpoint
 
-For Figure 10 and the last column of Table 2, CAMS-MPC uses the informed policy from the primal solve and the three-atom uninformed policy from a separate dual solve. The primal training opponent approximates a best response. We use it to initialize the dual variables and for the landing sensitivity study. The Riccati rows pair P1 with a reference P2, whose construction time is excluded. The seven-game evaluation separately reports the P2 policies used in Table 1.
+For Figure 10 and the last column of Table 2, CAMS-MPC uses the informed policy from the primal solve and the three-atom uninformed policy from a separate dual solve. The primal training opponent approximates a best response. We use it to initialize the dual variables and for the landing sensitivity study. For the Riccati rows we compute P2 from the game matrices and prior using our binary dual recursion in Hexner, coupled flight and TwoArmLift. In the separate paired Hexner experiment in Table 1 we learn the initial dual vector. In landing, we fit a one-atom neural dual policy independently for each of the five seeds. We use the timed P1 checkpoints throughout. The value references are used for evaluation only.
 
 ![Pair exploitability during dual training](../results/simultaneous/cams-lq/cams_dual.png)
 
-| Grid | Riccati with reference P2 | Full primal and dual | Sampled primal and dual |
+| Grid | Riccati and our dual solver | Full primal and dual | Sampled primal and dual |
 | --- | ---: | ---: | ---: |
 | Hexner | ≤ 5.14e−5 | ≥ 0.554 | ≥ 0.517 |
-| Landing | ≤ 0.118 | ≥ 1020 | ≥ 1040 |
+| Landing | [0.214, 23.4] | ≥ 1020 | ≥ 1040 |
 | Coupled flight | ≤ 7.10e−5 | — | ≥ 0.110 |
 | TwoArmLift | ≤ 1.11e−8 | — | ≥ 9.18 |
 
 These are medians of bounds over five seeds at the nominal start. The CAMS policies receive 20 optimizer seconds each, first primal and then dual. Plot time starts after the primal solve. Dual jobs ran concurrently on CPU, so these results do not measure end-to-end solver speed. The [per-seed records](../results/simultaneous/cams-lq/dual.json) include the untrained pair, the final P1 with the initial dual network, and eight further dual checkpoints. We recompute the starting dual coordinates for the untrained pair using the initial primal policies.
+
+The [Riccati pair records](../results/simultaneous/cams-lq/riccati.json) include both initial and final P1 and each saved P2. In Hexner, flight and TwoArmLift we time the backward recursion and dual initialization from the game arrays. The medians were 1.3, 3.6 and 3.5 ms. These are single solves, shown as diamonds. We verify that a feasible P1 control sequence attains the dual floor for each type. Both response values are exact up to floating point. The simulated joint cost in the two long games affects the individual gaps only.
+
+For landing, we train up to 2,000 updates or 20 optimizer seconds, whichever comes first. All five fits reached 2,000 updates in 12.6–13.6 seconds (median 13.08). Neural timings exclude input preparation, setup, compilation, evaluation and checkpoint writes on both sides. The independent multistart search produces a feasible P1 response, hence a lower bound on exploitability. For an upper bound, put the readout bias in the affine feedback. Bound each remaining neural residual by the sum of absolute scaled output weights since each hidden activation is in [−1,1]. Allow P1 to choose these residuals freely in that box and eliminate P1 controls by a positive definite quadratic solve for each type. Bound the remaining linear and quadratic terms below by their negative entrywise absolute sums weighted by the box radii. This gives a floor for L and an upper bound on (B − L)/2, including at off-equilibrium histories. The box can widen as the weights grow. The final interval separates the two methods on this benchmark but does not establish near-equilibrium play.
 
 ### Replay from saved weights
 
 ~~~sh
 python -m experiments.cams_pairs runs/endpoints --rescore
 python -m experiments.cams_dual_score runs/dual-replay --check
+python -m experiments.cams_riccati runs/riccati.json --check
 ~~~
 
-The first command recomputes the independent P2 responses against 50 frozen P1 policies. Its separate [primal opponent diagnostic](../results/simultaneous/cams-lq/pairs.json) concerns the best-response networks used during primal training. It does not enter Table 2. The second command checks all 30 [dual policies](../results/simultaneous/cams-lq/dual) against their [primal checkpoints](../results/simultaneous/cams-lq/endpoints), recomputes the starting dual variables, the deviation by P1 and cross-play, and checks the resulting bounds against the archive. Copy the JSON files including dual.json into a writable directory and run experiments.cams_report there to regenerate both plots and Table 2. Intermediate weights and the additional landing sensitivity fits are represented by scores in the release.
+The first command recomputes the independent P2 responses against 50 frozen P1 policies. Its separate [primal opponent diagnostic](../results/simultaneous/cams-lq/pairs.json) concerns the best-response networks used during primal training. It does not enter Table 2. The second command checks all 30 [dual policies](../results/simultaneous/cams-lq/dual) against their [primal checkpoints](../results/simultaneous/cams-lq/endpoints), recomputes the starting dual variables, the deviation by P1 and cross-play, and checks the resulting bounds against the archive. The third command rebuilds the binary policies, replays the neural deviations on the original dynamics and checks the 20 Riccati pairs. Copy the JSON files including dual.json and riccati.json into a writable directory and run experiments.cams_report there to regenerate both plots and Table 2. Intermediate weights and the additional landing sensitivity fits are represented by scores in the release.
 
-### Dual training
+### Landing dual training
+
+With the JAX environment used for the one-atom experiments, run from the repository root.
+
+~~~sh
+for seed in 0 1 2 3 4; do
+    folder="runs/landing-dual/$seed"
+    mkdir -p "$folder"
+    cp results/simultaneous/one/landing.npz "$folder/"
+    python -m experiments.cams_landing "$folder" "$seed"
+done
+~~~
+
+The [released checkpoints](../results/simultaneous/cams-lq/riccati) include every 100th update. Each seed changes the initial hidden weights. As in the original training procedure, the inner solver uses a common schedule of starting points. The held-out response search runs after training.
+
+### CAMS-MPC dual training
 
 Follow the primal training instructions above first. The public ICLR branch supplies the primal solver. This repository includes a portable implementation of the dual model used for these LQ runs. Its first checkpoint matched the original dual solver adapter within 6e−17 in the seed-zero checks for the full short and sampled long grids. We also compared one compressed full-tree update against direct expansion of the original dual solver on Hexner and landing.
 

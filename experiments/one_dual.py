@@ -4,6 +4,7 @@ Use the companion JAX environment. No action bounds or terminal smoothing.
 
 import sys
 from pathlib import Path
+from time import perf_counter
 
 import jax
 import jax.numpy as j
@@ -125,13 +126,15 @@ class Neural:
         r[:, 2:] *= np.geomspace(0.05, 5, count - 2)[None, :, None]
         return r
 
-    def fit(self, steps):
+    def fit(self, steps, *, seed=0, seconds=None, trace=None):
         n = int(steps[-1])
         r = self.starts(8, 21)
-        w = self.init()
+        w = self.init(seed)
         seen = [w]
         m = q = 0.0
+        elapsed = 0.0
         for step in range(1, n + 1):
+            start = perf_counter()
             costs, y = self.attack(w, r, 24)
             order = np.argsort(costs, axis=1)
             r[:, :4] = np.take_along_axis(y, order[:, :4, None], axis=1)
@@ -144,8 +147,14 @@ class Neural:
             w = w - lr * m / (1 - 0.9**step) / (
                 np.sqrt(q / (1 - 0.999**step)) + 1.0e-12
             )
-            if step in steps:
+            elapsed += perf_counter() - start
+            done = seconds is not None and elapsed >= seconds
+            if step in steps or done:
                 seen.append(w)
+                if trace is not None:
+                    trace.append({"step": step, "time": elapsed})
+            if done:
+                break
             if step % 50 == 0:
                 print(step, float(-v), flush=True)
         return np.array(seen)
