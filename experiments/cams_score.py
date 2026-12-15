@@ -8,12 +8,12 @@ import numpy as np
 import torch
 
 from oslqg_bench.full_horizon import FullHorizonPlanner
-from oslqg_bench.lq.amortized_security import CommonPolicy
 from oslqg_bench.lq.primal_response import best_response, common_response
+from oslqg_bench.lq.security import HistoryPolicy
 from oslqg_bench.tasks import make_task
 
+from .cams_inputs import ROOT
 from .fit_security import problem
-from .p1_common import ROOT
 from .p1_homing import probabilities
 
 
@@ -232,9 +232,8 @@ def score(folder, games):
     k = int(g["K"])
     if k > 10:
         game = FullHorizonPlanner(make_task(name), k, 64, "cpu").game
-        policy = CommonPolicy.load(ROOT / "amortized" / f"{name}.npz")(
-            g["x"].numpy(), g["p"].numpy()
-        ).p2
+        with np.load(ROOT / "cams-lq" / f"{name}.npz") as data:
+            policy = HistoryPolicy(data["offset"], data["gain"])
     else:
         game = problem(name)[0]
     for key in ("A", "B1", "B2", "Q", "q", "R", "S", "c"):

@@ -5,9 +5,12 @@ from pathlib import Path
 
 import numpy as np
 
+from oslqg_bench.lq.security import HistoryPolicy, SequenceGame
+
 from .fit_security import problem
 from .landing_match import LOWER, UPPER
-from .p1_common import ROOT, reference
+
+ROOT = Path(__file__).resolve().parents[1] / "results/simultaneous"
 
 GAMES = ("hexner", "landing", "flight-bullet", "manipulation")
 
@@ -17,10 +20,23 @@ def export(folder):
     for name in GAMES:
         g, x, p = problem(name)
         if name in GAMES[2:]:
-            record = json.loads((ROOT / "simulators" / f"{name}.json").read_text())
-            x, p = map(np.asarray, (record["initial"], record["prior"]))
-            lo = reference(name, x, p)
-            hi = record["rows"][-1]["br_p2"]
+            with np.load(ROOT / "cams-lq" / f"{name}.npz") as data:
+                x, p, D = data["x"], data["p"], data["D"]
+                first = int(data["first"])
+                policy = HistoryPolicy(data["offset"], data["gain"])
+            seq = SequenceGame.condense(g, x)
+            lo = p @ seq.best_response(policy)[0]
+            # The reference P1 plans use strictly causal coordinates U = Z + D V.
+            n, m = seq.steps * seq.du, seq.steps * seq.dv
+            if np.any(D[np.arange(n)[:, None] // seq.du <= np.arange(m) // seq.dv]):
+                raise ValueError("Reference uses a current or future action")
+            T = np.eye(n + m + 1)
+            T[:n, n:-1] = D
+            H = T.T @ seq.matrix @ T
+            transformed = SequenceGame(
+                (H + H.transpose(0, 2, 1)) / 2, seq.steps, seq.du, seq.dv
+            )
+            hi = transformed.worst_cost(p, transformed.shared_prefix(p, first))
             np.testing.assert_allclose(lo, hi, atol=1e-10, rtol=0)
             lo, hi = min(lo, hi), max(lo, hi)
         elif name == "landing":

@@ -1,0 +1,76 @@
+{
+  "hexner": {
+    "hexner-full-0": {
+      "response-2785": 0.0
+    },
+    "hexner-full-1": {
+      "response-2805": 5.551115123125783e-17
+    },
+    "hexner-full-2": {
+      "response-2777": 5.551115123125783e-17
+    },
+    "hexner-full-3": {
+      "response-2856": 5.551115123125783e-17
+    },
+    "hexner-full-4": {
+      "response-2829": 1.7763568394002505e-15
+    },
+    "hexner-sample-0": {
+      "response-6991": 5.551115123125783e-17
+    },
+    "hexner-sample-1": {
+      "response-6577": 0.0
+    },
+    "hexner-sample-2": {
+      "response-6970": 0.0
+    },
+    "hexner-sample-3": {
+      "response-7007": 5.551115123125783e-17
+    },
+    "hexner-sample-4": {
+      "response-6696": 6.661338147750939e-16
+    }
+  },
+  "landing": {
+    "landing-full-0": {
+      "response-2402": 4.547473508864641e-13,
+      "bounded": 5.684341886080802e-14
+    },
+    "landing-full-1": {
+      "response-2394": 9.094947017729282e-13,
+      "bounded": 5.684341886080802e-14
+    },
+    "landing-full-2": {
+      "response-2303": 0.0,
+      "bounded": 0.0
+    },
+    "landing-full-3": {
+      "response-2471": 9.094947017729282e-13,
+      "bounded": 0.0
+    },
+    "landing-full-4": {
+      "response-2398": 2.2737367544323206e-13,
+      "bounded": 0.0
+    },
+    "landing-sample-0": {
+      "response-6019": 4.547473508864641e-13,
+      "bounded": 1.1368683772161603e-13
+    },
+    "landing-sample-1": {
+      "response-5949": 4.547473508864641e-13,
+      "bounded": 0.0
+    },
+    "landing-sample-2": {
+      "response-6029": 9.094947017729282e-13,
+      "bounded": 2.842170943040401e-14
+    },
+    "landing-sample-3": {
+      "response-5978": 6.821210263296962e-13,
+      "bounded": 4.263256414560601e-14
+    },
+    "landing-sample-4": {
+      "response-5905": 4.547473508864641e-13,
+      "bounded": 2.842170943040401e-14
+    }
+  }
+}

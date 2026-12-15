@@ -1,0 +1,42 @@
+{
+  "hexner": {
+    "cost": {
+      "norm": 2.6904088865879814,
+      "relative_error": 0.007125835683694433,
+      "error_over_rms_se": 1.705880513035144,
+      "single_batch_relative_rms": 0.04725983274968198
+    },
+    "P1": {
+      "norm": 10.567142673259035,
+      "relative_error": 0.01027923039141349,
+      "error_over_rms_se": 1.0051284598979144,
+      "single_batch_relative_rms": 0.1157028388731216
+    },
+    "P2": {
+      "norm": 15.158092133676387,
+      "relative_error": 0.008297244663409373,
+      "error_over_rms_se": 1.4311207240695145,
+      "single_batch_relative_rms": 0.06559377269000463
+    }
+  },
+  "landing": {
+    "cost": {
+      "norm": 27.304982008846395,
+      "relative_error": 0.0108152186179975,
+      "error_over_rms_se": 0.6384659262447437,
+      "single_batch_relative_rms": 0.19164723717755938
+    },
+    "P1": {
+      "norm": 918.9489229709799,
+      "relative_error": 0.008910911922961923,
+      "error_over_rms_se": 0.8859472205681677,
+      "single_batch_relative_rms": 0.1137939796141184
+    },
+    "P2": {
+      "norm": 1611.1624322173934,
+      "relative_error": 0.004956876662684279,
+      "error_over_rms_se": 1.092560851695314,
+      "single_batch_relative_rms": 0.05132955069734619
+    }
+  }
+}
