@@ -19,7 +19,7 @@ def bounded(g, w, scale, plan, *, cap=None):
 
     def cost(flat):
         v = torch.from_numpy(flat).reshape_as(plan).requires_grad_()
-        obj = -enumerate_cost(g, w, scale, limits * v)
+        obj = -enumerate_cost(g, w, scale, limits * v, training=True)
         return obj.item(), torch.autograd.grad(obj, v)[0].numpy().ravel()
 
     _pair, nominal, _ = enumerate_cost(g, w, scale, trace=True)

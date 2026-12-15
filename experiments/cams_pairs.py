@@ -50,7 +50,7 @@ def response(g, weights, scale, seed, samples=8192):
         prob = p[:, :, None] * law
         if exact:
             mass = (mass[:, :, None] * law).transpose(1, 2).reshape(-1, 2)
-            # Use the same numerical floor as the deployed ten-step evaluator.
+            # Mirror the primal training loss for this separate diagnostic.
             z = prob.transpose(1, 2).reshape(-1, 2)
             p = z / z.sum(1, keepdim=True).clamp_min(1e-8)
             a = u.flatten(0, 1)

@@ -120,12 +120,12 @@ def network(folder):
         return a, f["w"], doc, sha256(net.read_bytes()).hexdigest()
 
 
-def load_p1(name, d, j):
+def load_p1(name, d, j, base):
     seed = d["seed"]
     path = (
-        BASE / "endpoints" / f"{name}-tree-{seed}.npz"
+        base / "endpoints" / f"{name}-tree-{seed}.npz"
         if j
-        else BASE / "riccati" / f"{name}-{seed}.npz"
+        else base / "riccati" / f"{name}-{seed}.npz"
     )
     if sha256(path.read_bytes()).hexdigest() != d["rows"][j]["checkpoint_sha256"]:
         raise ValueError(f"P1 mismatch at {path}")
@@ -134,7 +134,7 @@ def load_p1(name, d, j):
 
 
 @torch.no_grad()
-def evaluate(name, trials):
+def evaluate(name, trials, *, base=BASE):
     short = name in GAMES[:2]
     if short:
         g, x, p = problem(name)
@@ -143,12 +143,15 @@ def evaluate(name, trials):
         g = FullHorizonPlanner(task, task.steps, 64, "cpu").game
         d = dict(np.load(ROOT / f"joint/{name}-p1.npz"))
         x, p = d["x"], d["p"]
-        for key in ("br", "steps", *(f"s{i}" for i in range(5))):
-            d[key] = np.take(d[key], [0, -1], axis=int(key == "br"))
+        # Starts and priors define the benchmark. Use this sweep's trained policies.
+        d = {
+            "x": x,
+            "p": p,
+            "steps": np.array([0, 300]),
+            "br": np.array([[t["rows"][j]["B"] for j in (0, -1)] for t in trials]),
+        }
         for seed, trial in enumerate(trials):
-            for j in (0, -1):
-                np.testing.assert_array_equal(load_p1(name, trial, j), d[f"s{seed}"][j])
-        # Same arrays as the full-horizon experiment. Recompute both responses and J.
+            d[f"s{seed}"] = np.stack([load_p1(name, trial, j, base) for j in (0, -1)])
         long = common(name, d, np.load(ROOT / f"joint/{name}-p2.npz"))["rows"]
     X, P = map(torch.from_numpy, (x, p))
     results = []
@@ -161,7 +164,7 @@ def evaluate(name, trials):
             "step": trial["rows"][-1]["step"],
         }
         if name == "landing":
-            a, ws, doc, digest = network(BASE / "riccati" / str(seed))
+            a, ws, doc, digest = network(base / "riccati" / str(seed))
             if doc["seed"] != seed:
                 raise ValueError("Wrong dual seed")
             np.testing.assert_array_equal(x, a.x)
@@ -178,7 +181,7 @@ def evaluate(name, trials):
         for j in (0, -1):
             rec = trial["rows"][j]
             if short:
-                logits = load_p1(name, trial, j)
+                logits = load_p1(name, trial, j, base)
                 alpha = probabilities(torch.from_numpy(logits), g.cfg.K)
                 br = best_response(g, alpha, X, P)
                 B = float(br.value)
