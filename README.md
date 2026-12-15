@@ -1,10 +1,6 @@
 # Differentiable Tree Riccati Methods for Games with One-Sided Information
 
-Mukesh Ghimire, Zhe Xu, and Yi Ren
-
-In Hexner’s homing game, each player wants to finish closer to the target than its opponent while minimizing control effort. Only P1 knows which target it is. Steering straight toward it also tells P2 where to go. Waiting too long leaves P1 little time to get there.
-
-P1 can control how much it reveals by choosing the probabilities with which it plays different actions for each target. Once we fix these probabilities, we know P2’s beliefs at every branch of the game tree. In the primal training game P2 sees the current branch. For linear-quadratic (LQ) games satisfying strict saddle conditions, a backward Riccati recursion solves for both players’ controls on this tree. **P1 learns only the signaling probabilities** by differentiating through this recursion.
+This repository contains the code for the paper by Mukesh Ghimire, Zhe Xu, and Yi Ren.
 
 [Signaling](#signaling-in-the-lq-games) · [P2 feedback](#one-atomic-feedback-for-p2) · [Exploitability](#paired-exploitability) · [Physical limits](#control-limits-and-nonlinear-dynamics) · [CPU example](#cpu-quick-start)
 
