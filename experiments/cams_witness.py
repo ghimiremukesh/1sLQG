@@ -11,9 +11,10 @@ from scipy.optimize import minimize
 from .cams_score import enumerate_cost, read
 
 
-def bounded(g, w, scale, plan):
+def bounded(g, w, scale, plan, *, cap=None):
+    cap = scale if cap is None else cap
     limits = torch.cat(
-        [plan.new_full((2**k, 1), scale / np.sqrt(2**k)) for k in range(int(g["K"]))]
+        [plan.new_full((2**k, 1), cap / np.sqrt(2**k)) for k in range(int(g["K"]))]
     )
 
     def cost(flat):
@@ -24,7 +25,7 @@ def bounded(g, w, scale, plan):
     _pair, nominal, _ = enumerate_cost(g, w, scale, trace=True)
     candidates = []
     for start in [
-        nominal / limits,
+        (nominal / limits).clamp(-1, 1),
         torch.zeros_like(plan),
         (plan / limits).clamp(-1, 1),
     ]:

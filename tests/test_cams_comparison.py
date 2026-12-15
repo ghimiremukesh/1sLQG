@@ -88,3 +88,31 @@ def test_prefix_decision_gradient_and_public_information(tmp_path):
             - enumerate_cost(g, w, 14.0, plan.detach() - delta)
         ) / 2.0e-5
         torch.testing.assert_close(grad[t, 0], fd, atol=1.0e-8, rtol=1.0e-5)
+
+
+def test_landing_nominal_and_command_limits(tmp_path):
+    from experiments.landing_clip import clip
+    from experiments.landing_nominal import nominal
+    from experiments.landing_range import floor
+
+    export(tmp_path)
+    g = read(tmp_path / "landing.npz")
+    w = weights(g)
+    tab = nominal(g, w, 3.0)
+    assert tab["valid"] and tab["gradient_inf"] < 1.0e-9
+    assert tab["upper"] >= tab["lower"] >= float(floor()) - 1e-8
+    assert tab["upper"] - tab["lower"] < 1.0e-8
+    w["a/root_mu"].zero_()
+    assert not nominal(g, w, 3.0)["valid"]
+    u = torch.tensor([[[20.0, 16.0], [25.0, 19.0]], [[-20.0, 16.0], [-25.0, 19.0]]])
+    (y,) = clip([u], 14)
+    assert y.abs().max() <= 14 and (y[:, 0] != y[:, 1]).any(1).all()
+    assert u.abs().max() == 25
+
+
+def test_landing_screen_is_disjoint():
+    from experiments.landing_sweep import GRID, SCREEN, TEST
+
+    assert len(set(GRID)) == len(GRID) == 18
+    assert not set(SCREEN).intersection(TEST)
+    assert (14, 32, 1, 1) in GRID
