@@ -78,7 +78,7 @@ export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false"
 "$PY" -m experiments.landing_sweep "$G" "$S" confirm
 "$PY" -m experiments.landing_sweep_score "$S" "$W/games" test
 "$J" -m experiments.landing_sweep_replay "$S" "$G" test
-"$PY" -m experiments.landing_sensitivity "$O" --collect "$S" --game "$G"
+"$PY" -m experiments.landing_sensitivity "$O" --collect "$S" --game "$G" --official "$W/official"
 ```
 
 The recorded confirmation used the test scorer with `--follow` alongside training. For a report without retraining, copy the archived landing-sensitivity directory to a writable location and run `python -m experiments.landing_sensitivity` with that directory as the only argument.

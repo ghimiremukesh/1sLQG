@@ -83,6 +83,39 @@ def collect(root, out, game):
         )
 
 
+def defaults(official, out, game):
+    import numpy as np
+    import torch
+
+    from .landing_nominal import nominal, read
+
+    torch.set_num_threads(1)
+    g = read(game)
+    data = {}
+    out.mkdir(exist_ok=True, parents=True)
+    for arm in ARMS:
+        for seed in range(5):
+            f = official / f"landing-{arm}-{seed}"
+            d = load(f / "score.json")
+            row = d["rows"][-1]
+            assert d["scale"] == 14 and d["width"] == 32 and d["seed"] == seed
+            w = read(f"{f}/{row['step']}.npz")
+            table = nominal(g, w, d["scale"])
+            assert table["valid"]
+            np.testing.assert_allclose(
+                table["pair"], row["pair"], atol=1e-9, rtol=1e-10
+            )
+            data[f.name] = {
+                "table": table,
+                "feedback_lower": row["lower"],
+                "box_lower": load(f / "bounded.json")["lower"],
+                "step": row["step"],
+            }
+    (out / "defaults.json").write_text(
+        json.dumps(data, indent=2, allow_nan=False) + "\n"
+    )
+
+
 def report(out):
     screen = load(out / "screen.json")
     test = load(out / "test.json")
@@ -158,12 +191,29 @@ def report(out):
         lines.append(
             f"| {cap} | {min(vals):.6g} | {median(vals):.6g} | {max(vals):.6g} |"
         )
+    if (out / "defaults.json").exists():
+        original = load(out / "defaults.json")
+        lines += [
+            "",
+            "## Original landing fits",
+            "",
+            "These are the original seeds 0–4, each evaluated twice at the same final weights. Only the P1 deployment changes. See [paired records](defaults.json).",
+            "",
+            "| Solver | Median feedback lower bound | Median table gap | Table below feedback bound |",
+            "|---|---:|---:|---:|",
+        ]
+        for arm in ARMS:
+            group = [original[f"landing-{arm}-{s}"] for s in range(5)]
+            feedback = median(x["feedback_lower"] for x in group)
+            tab = median(x["table"]["upper"] for x in group)
+            wins = sum(x["table"]["upper"] < x["feedback_lower"] for x in group)
+            lines.append(f"| {arm} | {feedback:.6g} | {tab:.6g} | {wins}/5 |")
     checks = [
         d["replay"] for docs in [screen, test] for d in docs.values() if "replay" in d
     ]
     lines += [
         "",
-        f"Replayed {sum(r['count'] for r in checks)} response costs with the upstream loss. Maximum absolute discrepancy was {max(r['max_error'] for r in checks):.3g}.",
+        f"For screening and confirmation we replayed {sum(r['count'] for r in checks)} response costs with the upstream loss. Maximum absolute discrepancy was {max(r['max_error'] for r in checks):.3g}.",
         "",
         "[Protocol and commands](../../../docs/cams-comparison.md) · [Screen records](screen.json) · [Confirmation records](test.json)",
         "",
@@ -176,9 +226,14 @@ if __name__ == "__main__":
     p.add_argument("out", type=Path)
     p.add_argument("--collect", type=Path)
     p.add_argument("--game", type=Path)
+    p.add_argument("--official", type=Path)
     args = p.parse_args()
     if args.collect:
         if not args.game:
             p.error("--collect requires --game")
         collect(args.collect, args.out, args.game)
+    if args.official:
+        if not args.game:
+            p.error("--official requires --game")
+        defaults(args.official, args.out, args.game)
     report(args.out)
