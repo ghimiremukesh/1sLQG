@@ -150,7 +150,8 @@ def run(args):
         horizon = g.K
         if args.samples:
             g.K = 1
-        solver = solver_jax.DSGDASolver(g, a, pa, b, pb, {}, log_root=tmp)
+        spec_lr = {"lr_p1": args.lr1, "lr_p2": args.lr2}
+        solver = solver_jax.DSGDASolver(g, a, pa, b, pb, spec_lr, log_root=tmp)
         g.K = horizon
         vg = sampled_loss(g, a, b, args.samples) if args.samples else solver._vg
 
@@ -188,8 +189,8 @@ def run(args):
             rows.append({"step": t, "time": elapsed})
 
         snapshot()
-        for target in args.times:
-            while elapsed < target:
+        for target in [args.steps] if args.steps else args.times:
+            while (t if args.steps else elapsed) < target:
                 ti = clock()
                 key, r = jax.random.split(key)
                 state, val = jax.block_until_ready(update(state, r))
@@ -206,6 +207,7 @@ def run(args):
             "scale": args.scale,
             "width": args.width,
             "samples": args.samples,
+            **spec_lr,
             "peak": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             * (1 if sys.platform == "darwin" else 1024),
             "game": args.game.stem,
@@ -226,6 +228,11 @@ if __name__ == "__main__":
     p.add_argument("--samples", type=int, default=0)
     p.add_argument(
         "--times", nargs="+", type=float, default=[0.1, 0.5, 1, 2, 5, 10, 20, 40]
+    )
+    p.add_argument("--lr1", type=float, default=0.003)
+    p.add_argument("--lr2", type=float, default=0.01)
+    p.add_argument(
+        "--steps", type=int, help="Stop by update count instead of elapsed time."
     )
     p.add_argument("--check", action="store_true")
     run(p.parse_args())

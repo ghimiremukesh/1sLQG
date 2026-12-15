@@ -56,3 +56,29 @@ After the replay command, collect all 50 fresh runs with the following command.
 ```
 
 The [archived results](../results/simultaneous/cams-lq/README.md) include the direction of each bound, individual seeds, first recorded times and the input policies for the long-grid evaluation. The two portable reference files store the starts, priors, P2 affine policies, number of shared opening moves and the causal coordinate correction D. Export recomputes both security endpoints directly. To recreate the figure without training, copy the archived results to a writable directory and run `python -m experiments.cams_report` with that directory as its only argument.
+
+## Landing sensitivity
+
+Use the two Python environments, exported game and external solver above. Start with an empty directory S. The screen uses 512 updates per fit with seeds 10 and 11. The grid in experiments/landing_sweep.py varies both players' command scale and width together, and the two learning rates jointly or separately. The feedback selection minimizes the mean final gap lower bound from the stronger of two feasible deviations per seed. One search is unrestricted. The other caps each P2 coordinate at 14, even for networks scaled by 3 or 64. This cap never changes the reference game. A weak optimizer can make the feedback score optimistic.
+
+The additional deployment precomputes P1 actions and type-conditioned probabilities at every prefix with the original P2 network. At execution it indexes that table by completed P1 branches, regardless of P2's actual play. Sibling commands must be distinct. This preserves the original pair's cost and changes play against deviations. The best response to this P1 table is computed by quadratic elimination and checked by independent rollout and differentiation in all 1,023 P2 decisions. Select the smallest mean table gap upper endpoint separately. Confirmation rotates the order of solvers across five new seeds and uses 20 optimizer seconds per fit. Evaluation, tabulation and screen time are excluded. A table requires exponential storage, including for the sampled solver.
+
+The command clipping diagnostic is post hoc. For landing, P1's Riccati commands are independent of the other drone's state. Tabulate them once, clip each coordinate and shift the second sibling's first coordinate inward by 0.001 if clipping creates a tie. Keep the learned branch probabilities. Replay the original tree before scoring these variants. The range-3 lower bound uses exact rational arithmetic for the tracking problems and the published upper endpoint of the value interval. Positive pivots and box optimality conditions certify the minima.
+
+```bash
+export S="$W/landing-sensitivity"
+export O="$W/landing-report"
+export G="$W/games/landing.npz"
+export OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1
+export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false"
+"$PY" -m experiments.landing_range
+"$PY" -m experiments.landing_sweep "$G" "$S" screen
+"$PY" -m experiments.landing_sweep_score "$S" "$W/games" screen
+"$J" -m experiments.landing_sweep_replay "$S" "$G" screen
+"$PY" -m experiments.landing_sweep "$G" "$S" confirm
+"$PY" -m experiments.landing_sweep_score "$S" "$W/games" test
+"$J" -m experiments.landing_sweep_replay "$S" "$G" test
+"$PY" -m experiments.landing_sensitivity "$O" --collect "$S" --game "$G"
+```
+
+The recorded confirmation used the test scorer with `--follow` alongside training. For a report without retraining, copy the archived landing-sensitivity directory to a writable location and run `python -m experiments.landing_sensitivity` with that directory as the only argument.
