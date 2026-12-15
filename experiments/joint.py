@@ -19,7 +19,7 @@ from .hexner_pair import informed_infimum, rollout
 from .p1_homing import probabilities
 
 COMMON = ("navigation", "flight-bullet", "manipulation")
-ROOT = Path("results/simultaneous/joint")
+ROOT = Path(__file__).resolve().parents[1] / "results/simultaneous/joint"
 N = 8192
 
 

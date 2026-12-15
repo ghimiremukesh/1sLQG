@@ -14,6 +14,10 @@ The sampled arm uses 256 new independent public paths per update. At a node it d
 
 The Riccati arm fits the ordered primal game. For the two ten-step games we optimize all logits using Adam at 0.03. For flight and TwoArmLift we use the paper's binary common-curvature reduction, time network and Adam at 0.02 for 300 updates. Other runs stop just after 20 seconds of optimizer time. The two methods use different training games and policies. All tests score P1 under simultaneous play.
 
+### Initialization and training
+
+In flight and TwoArmLift the scalar Riccati policy already uses exact conditional controls at initialization. Its initial median upper bounds on the P1 gap (0.0127 and 0.000316, rounded up) are below the final sampled CAMS-MPC median lower bounds (0.0219 and 2.00, rounded down). The saved runs show further improvement from optimizing signals within the Riccati method. They cannot isolate the relative speed of learning signals. The two ten-step games instead compare the complete trees at a common optimizer budget. The [table](../results/simultaneous/cams-lq/README.md) includes both endpoints.
+
 ## Response evaluation
 
 Each saved Riccati P1 uses the paper's encoder with separation 0.001. Quadratic elimination gives the simultaneous worst-response cost. In landing we subtract the certified reference endpoints to obtain an interval. On the other grids we use analytical or numerically matching security values.

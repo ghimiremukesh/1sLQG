@@ -97,6 +97,22 @@ def measure(p1, p2):
             raise ValueError("Mismatched P1 updates")
         trees = dict(zip(steps, ck["logits"], strict=True))
     recorded = {r["update"]: r["br_p2"] for r in trace["rows"]}
+
+    def load_actor(step):
+        ck = torch.load(
+            p2 / f"hexner-{seed}-{step}.pt", map_location="cpu", weights_only=True
+        )
+        record = ck["record"]
+        if (record["name"], record["seed"], record["step"]) != ("hexner", seed, step):
+            raise ValueError("Mismatched P2 checkpoint")
+        return ck["model"]
+
+    return score_pairs(g, x, p, seed, trees, recorded, load_actor)
+
+
+@torch.no_grad()
+def score_pairs(g, x, p, seed, trees, recorded, load_actor):
+    """Score the same checkpoints for trained and portable policy formats."""
     value = -2880 / 6413
     np.testing.assert_allclose(
         informed_infimum(g, PurePolicy(g), x, p), value, atol=1e-11, rtol=0
@@ -104,16 +120,10 @@ def measure(p1, p2):
     actor = DualActor(g.dx, g.I, g.cfg.K).double()
     rows = []
     for step in range(0, 1501, 100):
-        ck = torch.load(
-            p2 / f"hexner-{seed}-{step}.pt", map_location="cpu", weights_only=True
-        )
-        record = ck["record"]
-        if (record["name"], record["seed"], record["step"]) != ("hexner", seed, step):
-            raise ValueError("Mismatched P2 checkpoint")
-        actor.load_state_dict(ck["model"])
+        actor.load_state_dict(load_actor(step))
         policy = PurePolicy(g, actor)
         alpha = probabilities(torch.from_numpy(trees[step]), g.cfg.K)
-        br = best_response(g, alpha, x, p, trace["separation"])
+        br = best_response(g, alpha, x, p, 1e-3)
         B = rollout(g, alpha, br, x, p).item()
         np.testing.assert_allclose([br.value, recorded[step]], B, atol=1e-11, rtol=0)
         J = rollout(g, alpha, br, x, p, policy).item()

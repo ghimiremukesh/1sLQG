@@ -218,7 +218,7 @@ def plot(docs, output):
     plt.close(fig)
 
 
-def tables(summary, output):
+def tables(summary, output, pairs=None):
     def fmt(val, upper):
         # Preserve the direction of the printed inequality at three significant figures.
         if val > 0:
@@ -239,7 +239,9 @@ def tables(summary, output):
         "",
         "Medians over five independent training seeds. Upper and lower refer to bounds on P1 one-sided exploitability. Setup includes JIT or warm-up. Process peak includes the framework. The long-grid lower bounds include evaluation uncertainty as described in the [protocol](../../../docs/cams-comparison.md).",
         "",
-        "| Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Final bound |",
+        "The ten-step games use the full signaling tree. Flight and TwoArmLift use the scalar reduction. On both long grids the initial Riccati bound already beats the final sampled CAMS-MPC bound. This comparison includes the contribution of solving for the controls analytically.",
+        "",
+        "| Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Initial P1 | Final P1 |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for game, title in zip(GAMES, TITLES, strict=True):
@@ -247,7 +249,8 @@ def tables(summary, output):
             s = summary[game + "-" + arm]
             fields = [
                 title if arm == "tree" else "",
-                LABEL[arm],
+                ("Tree Riccati" if game in GAMES[:2] else "Scalar Riccati")
+                if arm == "tree" else LABEL[arm],
                 f"{s['setup_s']:.2f}",
                 f"{s['seconds']:.2f}",
                 str(s["updates"]),
@@ -255,19 +258,21 @@ def tables(summary, output):
                 f"{s['rss_mib']:.0f}",
             ]
             sign = r"\leq" if arm == "tree" else r"\geq"
-            table.append(
-                " & ".join(
-                    fields + ["$" + sign + " " + fmt(s["median"], arm == "tree") + "$"]
-                )
-                + r" \\"
-            )
-            md.append(
-                "| "
-                + " | ".join(
-                    [title] + fields[1:] + [f"{s['direction']} {s['median']:.4g}"]
-                )
-                + " |"
-            )
+            upper = arm == "tree"
+            bounds = [s["init"], s["median"]]
+            if pairs is not None:
+                rows = pairs[game + "-" + arm]
+                field = "common_p2" if upper else "pair_lower"
+                bounds.append(np.median([row[field] for row in rows]))
+            tex = ["$" + sign + " " + fmt(value, upper) + "$" for value in bounds]
+            if pairs is not None and not upper and bounds[-1] >= 1000:
+                tex[-1] = f"${sign} {int(bounds[-1])}$"
+            table.append(" & ".join(fields + tex) + r" \\")
+            numbers = [fmt(value, upper).replace(r"\times10^{", "e").rstrip("}")
+                       for value in bounds[:2]]
+            md.append("| " + " | ".join(
+                [title, *fields[1:]] + [f"{s['direction']} {v}" for v in numbers]
+            ) + " |")
         if game != GAMES[-1]:
             table.append(r"\midrule")
     md += [
@@ -356,4 +361,14 @@ if __name__ == "__main__":
             ),
         )
     plot(docs, output)
-    tables(summary, output)
+    pairs = None
+    if not args.collect and (output / "pairs.json").exists():
+        pairs = json.loads((output / "pairs.json").read_text())
+        for tag, runs in docs.items():
+            for run, row in zip(runs, pairs[tag], strict=True):
+                last = run["rows"][-1]
+                if (run["seed"], last["step"]) != (row["seed"], row["step"]):
+                    raise ValueError(f"Unmatched final pair for {tag}")
+                field = "upper" if tag.endswith("-tree") else "lower"
+                np.testing.assert_allclose(row["common_p2"], last[field] / 2, rtol=0, atol=1e-12)
+    tables(summary, output, pairs)

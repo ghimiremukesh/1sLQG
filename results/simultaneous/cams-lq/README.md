@@ -4,18 +4,20 @@
 
 Medians over five independent training seeds. Upper and lower refer to bounds on P1 one-sided exploitability. Setup includes JIT or warm-up. Process peak includes the framework. The long-grid lower bounds include evaluation uncertainty as described in the [protocol](../../../docs/cams-comparison.md).
 
-| Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Final bound |
+The ten-step games use the full signaling tree. Flight and TwoArmLift use the scalar reduction. On both long grids the initial Riccati bound already beats the final sampled CAMS-MPC bound. This comparison includes the contribution of solving for the controls analytically.
+
+| Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Initial P1 | Final P1 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Hexner | Riccati | 0.52 | 20.02 | 720 | 27.80 | 294 | upper 0.0001027 |
-| Hexner | CAMS-MPC | 3.48 | 20.00 | 2805 | 7.13 | 508 | lower 0.001563 |
-| Hexner | Sampled CAMS-MPC | 3.35 | 20.00 | 6970 | 2.87 | 500 | lower 0.001121 |
-| Drone landing | Riccati | 0.71 | 20.03 | 363 | 55.20 | 312 | upper 0.234 |
-| Drone landing | CAMS-MPC | 3.97 | 20.00 | 2398 | 8.34 | 545 | lower 2021 |
-| Drone landing | Sampled CAMS-MPC | 3.98 | 20.00 | 5978 | 3.35 | 529 | lower 2055 |
-| Coupled flight | Riccati | 0.69 | 0.25 | 300 | 0.83 | 277 | upper 0.000142 |
-| Coupled flight | Sampled CAMS-MPC | 7.67 | 20.01 | 1880 | 10.64 | 748 | lower 0.02192 |
-| TwoArmLift | Riccati | 0.50 | 0.25 | 300 | 0.83 | 278 | upper 2.207e-08 |
-| TwoArmLift | Sampled CAMS-MPC | 7.50 | 20.01 | 1808 | 11.07 | 800 | lower 2.001 |
+| Hexner | Tree Riccati | 0.52 | 20.02 | 720 | 27.80 | 294 | upper 0.436 | upper 1.03e-4 |
+| Hexner | CAMS-MPC | 3.48 | 20.00 | 2805 | 7.13 | 508 | lower 4.45 | lower 0.00156 |
+| Hexner | Sampled CAMS-MPC | 3.35 | 20.00 | 6970 | 2.87 | 500 | lower 4.45 | lower 0.00112 |
+| Drone landing | Tree Riccati | 0.71 | 20.03 | 363 | 55.20 | 312 | upper 1.11 | upper 0.235 |
+| Drone landing | CAMS-MPC | 3.97 | 20.00 | 2398 | 8.34 | 545 | lower 3620 | lower 2020 |
+| Drone landing | Sampled CAMS-MPC | 3.98 | 20.00 | 5978 | 3.35 | 529 | lower 3620 | lower 2050 |
+| Coupled flight | Scalar Riccati | 0.69 | 0.25 | 300 | 0.83 | 277 | upper 0.0127 | upper 1.42e-4 |
+| Coupled flight | Sampled CAMS-MPC | 7.67 | 20.01 | 1880 | 10.64 | 748 | lower 0.971 | lower 0.0219 |
+| TwoArmLift | Scalar Riccati | 0.50 | 0.25 | 300 | 0.83 | 278 | upper 3.16e-4 | upper 2.21e-8 |
+| TwoArmLift | Sampled CAMS-MPC | 7.50 | 20.01 | 1808 | 11.07 | 800 | lower 0.975 | lower 2 |
 
 ## First recorded upper bound at or below each tolerance
 
