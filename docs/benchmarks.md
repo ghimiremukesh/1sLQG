@@ -40,7 +40,7 @@ The installer uses Python 3.12 and the locked PyTorch stack. Two upstream resear
 The Isaac installation uses a separate Python 3.11 environment on Ubuntu.
 
 ```bash
-# Run from the 1sLQG checkout. Keep IsaacLab in a sibling directory.
+# Run from the repository root. Keep IsaacLab in a sibling directory.
 conda create -n oslqg-isaac python=3.11 -y
 conda activate oslqg-isaac
 python -m pip install --upgrade pip

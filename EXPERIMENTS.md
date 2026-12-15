@@ -35,8 +35,7 @@ The runner defaults to CPU policy computation on every task. Run latency evaluat
 ## 1. Installation and short checks
 
 ```bash
-git clone --branch main https://github.com/ghimiremukesh/1sLQG.git
-cd 1sLQG
+# Run from the root of the downloaded repository.
 bash scripts/install_simulator.sh cpu
 source .venv/bin/activate
 python -m pytest -q

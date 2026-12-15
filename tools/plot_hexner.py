@@ -74,7 +74,7 @@ def plot(archive, output):
         fig.legend(handles=handles, loc='lower center', bbox_to_anchor=(.5, .01), ncol=len(handles),
                    frameon=False, fontsize=7, handlelength=1.6, columnspacing=1.15, handletextpad=.4,
                    numpoints=2)
-        metadata = {'Creator': '1sLQG'}
+        metadata = {}
         if Path(output).suffix.lower() == '.pdf':
             metadata.update(CreationDate=None, ModDate=None)
         fig.savefig(output, dpi=230, metadata=metadata)

@@ -143,6 +143,8 @@ def main():
     import numpy as np
     import torch
     package = importlib.import_module("MPC_2p0s1" if args.original else "oslqg_bench.lq")
+    if args.original and Path(package.__file__).resolve().parent != source:
+        raise RuntimeError("Imported MPC_2p0s1 does not match the supplied checkout.")
     if args.threads is not None:
         torch.set_num_threads(args.threads)
     torch.manual_seed(123)
@@ -178,7 +180,7 @@ def main():
     timing = 'original_checkout' if args.original else 'simultaneous'
     run = {'case': args.case, 'timing': timing, 'notebook': notebook, 'cells': selected,
            'notebook_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
-           'package_path': package.__file__, 'original_checkout': bool(args.original),
+           'package_path': str(Path(package.__name__) / Path(package.__file__).name), 'original_checkout': bool(args.original),
            'python': sys.version, 'platform': platform.platform(), 'threads': torch.get_num_threads(),
            'versions': {x: importlib.metadata.version(x) for x in ('torch','numpy','pandas','scipy','matplotlib')},
            'trials_override': args.trials, 'completed_cells': []}

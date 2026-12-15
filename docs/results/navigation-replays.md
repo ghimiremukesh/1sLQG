@@ -2,8 +2,6 @@
 
 Choose a public prior and compare the two possible true goals. Each of the three starting geometries has six examples. The blue circle is informed P1, the red diamond is P2, and the gold square identifies the goal for the viewer. The bars show P2’s public posterior after each simultaneous move. All clips use the seed-0 tree Riccati policy and the same two-step model-based opponent.
 
-[Browse the animated pairs](https://ghimiremukesh.github.io/1sLQG/replays.html)
-
 Sixteen examples come from the 100-scenario test split. Two further seeded rollouts illustrate a right true goal with a 75% prior on the left, one for each player having a head start to both goals. The aggregate results use the 100 test scenarios.
 
 ## P2 closer to both landmarks

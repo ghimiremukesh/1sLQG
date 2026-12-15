@@ -16,3 +16,9 @@ python -m pytest -q tests/test_causal_comparison.py tests/test_saddle_certificat
 ```
 
 The script also constructs the full payoff matrices independently in double precision, compares both sides of the identity and reports the largest eigenvalue per type. The integer margin is the rational lower bound on the stage margin multiplied by one million and rounded down. It is not the eigenvalue of the stacked matrix. The numerical check with $D=0$ fails for CartPole and manipulation. The common correction succeeds on all seven grids. The four-move test exhibits disjoint requirements for a common correction, even though each type separately has one. Failure of this sufficient condition alone says nothing conclusive about the need for mixing. No analogous claim is made for control boxes or nonlinear simulators.
+
+## The four-move security gap
+
+The four-move example in the paper uses a different argument to establish the need for mixing. P2 can guarantee −1/2 by randomizing at move 1. Every deterministic P2 policy has security at most −211/400, a loss of at least 11/400. The proof checks both orders of optimization and both information patterns. It requires each policy to produce square-integrable controls against every fixed open-loop opponent sequence. For adaptive opponents the proof uses responses with finitely many possible actions to ensure compatibility.
+
+The [exact arithmetic regression](../tests/test_causal_comparison.py) checks the payoff cancellation, the two rounding bounds at selected points and the deterministic separation. The proof in the paper handles the full continuous action spaces.

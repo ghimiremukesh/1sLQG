@@ -1,8 +1,8 @@
 Executing noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb cell 1
-Repo root: /Users/mghimire/Research/1sLQG/results/reproduction/noise
+Repo root: results/reproduction/noise
 Executing noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb cell 2
 Executing noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb cell 3
-Checkpoint: /Users/mghimire/Research/1sLQG/MPC_2p0s1/runs/hexner_mod_amortized_long/latest.pt
+Checkpoint: MPC_2p0s1/runs/hexner_mod_amortized_long/latest.pt
 Executing noisy_obs_hexner_mod_amortized-backup_trace_term.ipynb cell 4
 Loaded checkpoint: step=4999, train_loss=0.09126466512680054, eval_loss=0.06202588975429535
 Game: I=2, K=10, T=1.0, dtype=torch.float32
