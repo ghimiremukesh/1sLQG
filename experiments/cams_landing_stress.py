@@ -197,19 +197,25 @@ def evaluate(g, path, seed):
         x, z = g["x"][None], w["phat"][None]
         mass = x.new_ones(1)
         running = x.new_zeros(1)
-        if type_id is None:
-            br = {
-                "b/" + k[3:]: (v if index is None else v[index])
-                for k, v in w.items()
-                if k.startswith("br/")
-            }
+        br = {
+            "b/" + k[3:]: (v if w["post"].ndim == 0 else v[index or 0])
+            for k, v in w.items()
+            if k.startswith("br/")
+        }
+        if type_id is not None:
+            # Realize a fixed approach in the original single response network.
+            # A single bias per step must reproduce the control on every path.
+            br = {key: torch.zeros_like(value) for key, value in br.items()}
         for k in range(10):
             rho, table, children = dual_policy(w, x, z, k, None)
-            if type_id is None:
-                u = network(br, x, z, k, None, "b")
-            else:
+            if type_id is not None:
                 U = steps[type_id][k][0]
-                u = x @ U[:, :-1].T + U[:, -1]
+                tracking = x @ U[:, :-1].T + U[:, -1]
+                bias = "b/root_mu" if k == 0 else f"b/step{k}/Dense_2/bias"
+                br[bias] = tracking[0]
+            u = network(br, x, z, k, None, "b")
+            if type_id is not None:
+                torch.testing.assert_close(u, tracking, atol=1e-11, rtol=0)
             u = u.repeat_interleave(2, 0)
             v = table.flatten(0, 1)
             mass = (mass[:, None] * rho).flatten()
@@ -228,6 +234,8 @@ def evaluate(g, path, seed):
         )
         return dict(
             loss=float(mass @ values.logsumexp(1)),
+            # Maximize over types separately at each leaf before averaging.
+            terminal_max=float(mass @ values.amax(1)),
             type_weights=(mass @ values.softmax(1)).tolist(),
             coords=coords.tolist(),
             terminal_position=(mass @ x[:, :3]).tolist(),
@@ -278,6 +286,22 @@ def evaluate(g, path, seed):
     )
 
 
+def paired_changes(rows):
+    """Exact changes in P2's deviation gap for the 20-second landing pairs.
+
+    For each seed both fits play the same archived P1. The unknown best
+    response value B cancels in (B - J_two) - (B - J_one).
+    """
+    changes = []
+    for seed in sorted({row["seed"] for row in rows}):
+        pair = [r for r in rows if r["seed"] == seed and int(r["seconds"]) == 20]
+        if len(pair) != 2 or {r["opponents"] for r in pair} != {1, 2}:
+            raise ValueError(f"Expected one matched 20-second pair for seed {seed}")
+        one, two = sorted(pair, key=lambda r: r["opponents"])
+        changes.append(one["joint_exact"] - two["joint_exact"])
+    return np.array(changes)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("games", type=Path)
@@ -312,10 +336,12 @@ def main():
         print(json.dumps(evaluate(g, args.score, args.seed), indent=2))
         return
     rows = json.loads((DATA / "results.json").read_text())
+    checked = []
     for row in rows:
         if args.seed is not None and row["seed"] != args.seed:
             continue
         actual = evaluate(g, DATA / row["file"], row["seed"])
+        checked.append(actual)
         for key in actual:
             if key in ("trained", "fixed"):
                 for x, y in zip(actual[key], row[key], strict=True):
@@ -334,6 +360,15 @@ def main():
             actual["enumerated_lower"],
             flush=True,
         )
+    changes = paired_changes(checked)
+    print(
+        f"20 s, P2 gap change (two minus one): {changes.mean():.6f} "
+        f"({(changes < 0).sum()} of {len(changes)} decreased)"
+    )
+    single = [r for r in checked if r["opponents"] == 1 and int(r["seconds"]) == 20]
+    for source, idx in [("trained", 0), ("fixed", 1)]:
+        mean = np.mean([r[source][idx]["terminal_max"] for r in single])
+        print(f"20 s, original P2, mean terminal maximum ({source}): {mean:.6f}")
 
 
 if __name__ == "__main__":

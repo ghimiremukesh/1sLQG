@@ -4,7 +4,7 @@
 
 Medians over five independent training seeds. Upper and lower refer to bounds on P1 one-sided exploitability. Setup includes JIT or warm-up. Process peak includes the framework. The long-grid lower bounds include evaluation uncertainty as described in the [protocol](../../../docs/cams-comparison.md).
 
-The ten-step games use the full signaling tree. Flight and TwoArmLift use the scalar reduction. On both long grids the initial Riccati bound already beats the final sampled CAMS-MPC bound. This comparison includes the contribution of solving for the controls analytically.
+Flight and TwoArmLift use the scalar reduction. In flight the initial Riccati upper bound is below the final sampled CAMS-MPC lower bound. In TwoArmLift an unrestricted yaw deviation gives infinite cost against every bounded P1. This is a property of the policy class. The finite search scores in the JSON files are feasible deviations only.
 
 | Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Initial P1 | Final P1 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -17,7 +17,7 @@ The ten-step games use the full signaling tree. Flight and TwoArmLift use the sc
 | Coupled flight | Scalar Riccati | 0.69 | 0.25 | 300 | 0.83 | 277 | upper 0.0127 | upper 1.42e-4 |
 | Coupled flight | Sampled CAMS-MPC | 7.67 | 20.01 | 1880 | 10.64 | 748 | lower 0.971 | lower 0.0219 |
 | TwoArmLift | Scalar Riccati | 0.50 | 0.25 | 300 | 0.83 | 278 | upper 3.16e-4 | upper 2.21e-8 |
-| TwoArmLift | Sampled CAMS-MPC | 7.50 | 20.01 | 1808 | 11.07 | 800 | lower 0.975 | lower 2 |
+| TwoArmLift | Sampled CAMS-MPC | 7.50 | 20.01 | 1808 | 11.07 | 800 | +∞ | +∞ |
 
 ## First recorded upper bound at or below each tolerance
 

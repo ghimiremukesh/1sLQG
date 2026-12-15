@@ -340,3 +340,46 @@ def test_landing_full_tree_stress(tmp_path):
                     "delta2_lower",
                 ):
                     assert result[key] == pytest.approx(r[key], rel=1e-9, abs=1e-9)
+
+
+def test_unbounded_yaw_response_and_summary():
+    import csv
+    from experiments.cams_inputs import ROOT, bounded_p1_response_unbounded
+
+    assert [g for g in GAMES if bounded_p1_response_unbounded(g)] == ["manipulation"]
+    game, x, _ = problem("manipulation")
+    # Independent rollout of the t^2 coefficient, without condensing the game.
+    v = np.array([0.0, 0.0, 0.0, 1.0])
+    direction = np.zeros_like(x)
+    for _ in range(game.cfg.K):
+        direction = game.A @ direction + game.B2 @ v
+    coefficient = (
+        direction @ game.Q @ direction - game.cfg.K * game.cfg.tau * (v @ game.S @ v)
+    ) / 2
+    np.testing.assert_allclose(coefficient, [2.56, 2.56], atol=1e-12, rtol=0)
+    with (ROOT / "cams-lq/deviations.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 740
+    for row in rows:
+        infinite = row["game"] == "manipulation" and bool(row["cams_atoms"])
+        assert np.isfinite(float(row["delta1"]))
+        for key in ("delta2", "nashconv", "exploitability"):
+            assert np.isposinf(float(row[key])) == infinite
+
+
+def test_landing_terminal_max_and_paired_difference():
+    import json
+    from experiments.cams_landing_stress import DATA, paired_changes
+
+    rows = json.loads((DATA / "results.json").read_text())
+    changes = paired_changes(rows[::-1])
+    assert changes.mean() == pytest.approx(-26.61223814, abs=1e-7)
+    assert (changes < 0).sum() == 4
+    with pytest.raises(ValueError, match="matched"):
+        paired_changes(rows[1:])
+    for row in rows:
+        for response in row["fixed"] + row["trained"]:
+            diff = response["loss"] - response["terminal_max"]
+            assert -1e-10 <= diff <= np.log(2) + 1e-10
+        if row["opponents"] == 1:
+            assert row["fixed"][1]["terminal_max"] > row["trained"][0]["loss"] + 71

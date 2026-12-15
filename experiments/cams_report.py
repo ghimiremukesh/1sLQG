@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .cams_inputs import GAMES
+from .cams_inputs import GAMES, bounded_p1_response_unbounded
 
 TITLES = ("Hexner", "Drone landing", "Coupled flight", "TwoArmLift")
 LABEL = {"tree": "Riccati", "full": "CAMS-MPC", "sample": "Sampled CAMS-MPC"}
@@ -117,6 +117,11 @@ def summaries(docs):
                     "first_upper_seconds": reached,
                     "excluded_at_all_saved_points": excluded,
                 }
+            # Finite search values remain available as witnesses in the raw
+            # scores, including when the true unrestricted response diverges.
+            s["unbounded_response"] = (
+                method != "tree" and bounded_p1_response_unbounded(game)
+            )
             rows[key] = s
     return rows
 
@@ -151,6 +156,17 @@ def plot(docs, output):
     for ax, game, title in zip(axes.flat, GAMES, TITLES, strict=True):
         for method in arms(game):
             color, marker, ls = styles[method]
+            if method != "tree" and bounded_p1_response_unbounded(game):
+                ax.text(
+                    0.96,
+                    0.85,
+                    "Sampled CAMS-MPC: $+\\infty$",
+                    transform=ax.transAxes,
+                    ha="right",
+                    color=color,
+                    fontsize=8,
+                )
+                continue
             ds = docs[f"{game}-{method}"]
             field = "upper" if method == "tree" else "lower"
             if method == "tree" and game in GAMES[2:]:
@@ -231,6 +247,17 @@ def dual_plot(dual, output, own):
         ]:
             if arm not in arms(game):
                 continue
+            if bounded_p1_response_unbounded(game):
+                ax.text(
+                    0.96,
+                    0.84,
+                    "Sampled CAMS-MPC: $+\\infty$",
+                    transform=ax.transAxes,
+                    ha="right",
+                    color=color,
+                    fontsize=8,
+                )
+                continue
             docs = dual[f"{game}-{arm}"]
             rows = [d["rows"][1:] for d in docs]
             xs = np.median([[r["dual_s"] for r in run] for run in rows], axis=0)
@@ -285,7 +312,7 @@ def dual_plot(dual, output, own):
             "hexner": [1e-4, 1e-2, 1],
             "landing": [0.1, 1, 10, 100, 1000],
             "flight-bullet": [1e-4, 1e-2, 1],
-            "manipulation": [1e-8, 1e-5, 1e-2, 10],
+            "manipulation": [1e-9, 1e-8, 1e-7],
         }[game]
         ax.set_yticks(ticks)
         ax.minorticks_off()
@@ -335,7 +362,7 @@ def tables(summary, output, dual=None, own=None):
         "",
         "Medians over five independent training seeds. Upper and lower refer to bounds on P1 one-sided exploitability. Setup includes JIT or warm-up. Process peak includes the framework. The long-grid lower bounds include evaluation uncertainty as described in the [protocol](../../../docs/cams-comparison.md).",
         "",
-        "The ten-step games use the full signaling tree. Flight and TwoArmLift use the scalar reduction. On both long grids the initial Riccati bound already beats the final sampled CAMS-MPC bound. This comparison includes the contribution of solving for the controls analytically.",
+        "Flight and TwoArmLift use the scalar reduction. In flight the initial Riccati upper bound is below the final sampled CAMS-MPC lower bound. In TwoArmLift an unrestricted yaw deviation gives infinite cost against every bounded P1. This is a property of the policy class. The finite search scores in the JSON files are feasible deviations only.",
         "",
         "| Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Initial P1 | Final P1 |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
@@ -376,18 +403,17 @@ def tables(summary, output, dual=None, own=None):
                 else:
                     low = np.median([r["exploitability_lower"] for r in last])
                     tex.append(r"$\geq " + fmt(low, False) + "$")
+            if s["unbounded_response"]:
+                tex = [r"$+\infty$"] * len(tex)
             table.append(" & ".join(fields + tex) + r" \\")
             numbers = [
                 fmt(value, upper).replace(r"\times10^{", "e").rstrip("}")
                 for value in bounds[:2]
             ]
-            md.append(
-                "| "
-                + " | ".join(
-                    [title, *fields[1:7]] + [f"{s['direction']} {v}" for v in numbers]
-                )
-                + " |"
-            )
+            labels = [f"{s['direction']} {v}" for v in numbers]
+            if s["unbounded_response"]:
+                labels = ["+∞", "+∞"]
+            md.append("| " + " | ".join([title, *fields[1:7], *labels]) + " |")
         if game != GAMES[-1]:
             table.append(r"\midrule")
     md += [
@@ -486,6 +512,9 @@ if __name__ == "__main__":
         json.dumps(summary, indent=2, allow_nan=False) + "\n"
     )
     for k, d in summary.items():
+        if d["unbounded_response"]:
+            print(k, "unrestricted P1 gap +inf (finite search scores in JSON)")
+            continue
         print(
             k,
             " ".join(

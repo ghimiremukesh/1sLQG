@@ -7,6 +7,7 @@ import numpy as np
 import torch
 from torch.nn.functional import pad
 
+from .causal import _scaling
 from .security import HistoryPolicy, SequenceGame, _fit_stage
 
 
@@ -108,25 +109,6 @@ class FeedbackTree:
             offset[t] = row[:, 0]
             gain[t, :, :t] = row[:, 1:].reshape(len(row), t, self.du)
         return HistoryPolicy(offset, gain)
-
-
-def _scaling(H, n):
-    """Preserve completed histories under lower-triangular whitening."""
-    m = len(H) - n - 1
-
-    def factor(block):
-        return np.linalg.cholesky(block[::-1, ::-1])[::-1, ::-1].T
-
-    right = np.eye(n + 1)
-    try:
-        U = factor(H[:n, :n])
-        V = np.tril(np.linalg.inv(factor(-H[n:-1, n:-1])))
-        center = np.linalg.solve(H[:-1, :-1], -H[:-1, -1])
-    except np.linalg.LinAlgError:
-        return np.eye(m), right, np.zeros(m)
-    right[1:, 1:] = U
-    right[1:, 0] = -U @ center[:n]
-    return V, right, center[n:]
 
 
 class DualTree:
