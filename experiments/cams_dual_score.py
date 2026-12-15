@@ -13,6 +13,7 @@ from experiments.cams_score import network, posterior, read, stage, terminal
 
 
 def dual_policy(w, x, z, k, scale):
+    atoms = w["dual/root_mu"].shape[0]
     if k == 0:
         raw = w["dual/root_p_hats"].expand(len(x), -1, -1)
         mu = w["dual/root_mu"].expand(len(x), -1, -1)
@@ -25,9 +26,9 @@ def dual_policy(w, x, z, k, scale):
             return h @ w[name + "/kernel"] + w[name + "/bias"]
 
         h = layer(layer(torch.cat((x, z), 1), 0).relu(), 1).relu()
-        mu = layer(h, 2).reshape(len(x), 3, -1)
-        raw = layer(h, 3).reshape(len(x), 3, 2)
-        logits = layer(h, 4) if prefix + "4/bias" in w else x.new_ones((len(x), 3))
+        mu = layer(h, 2).reshape(len(x), atoms, -1)
+        raw = layer(h, 3).reshape(len(x), atoms, 2)
+        logits = layer(h, 4) if prefix + "4/bias" in w else x.new_ones((len(x), atoms))
     rho = logits.softmax(1)
     children = raw + (z - (rho[:, :, None] * raw).sum(1))[:, None, :]
     return rho, scale * mu.tanh(), children
@@ -76,7 +77,7 @@ def deviation(g, w, scale, i, steps, depth):
         torch.testing.assert_close(
             (rho[:, :, None] * children).sum(1), z, atol=1e-9, rtol=1e-10
         )
-        u = (x @ U[:, :-1].T + U[:, -1]).repeat_interleave(3, 0)
+        u = (x @ U[:, :-1].T + U[:, -1]).repeat_interleave(rho.shape[1], 0)
         dv = table - (x @ V[:, :-1].T + V[:, -1])[:, None, :]
         mass = (mass[:, None] * rho).flatten()
         v = table.flatten(0, 1)
@@ -85,7 +86,11 @@ def deviation(g, w, scale, i, steps, depth):
         r = stage(g, u, v)
         total += mass @ r
         z = children.flatten(0, 1) - r[:, None]
-        x = (x @ g["A"].T).repeat_interleave(3, 0) + u @ g["B1"].T + v @ g["B2"].T
+        x = (
+            (x @ g["A"].T).repeat_interleave(rho.shape[1], 0)
+            + u @ g["B1"].T
+            + v @ g["B2"].T
+        )
     if depth == len(steps):
         total += mass @ terminal(g, x)[:, i]
     else:
@@ -96,8 +101,32 @@ def deviation(g, w, scale, i, steps, depth):
     return total.item()
 
 
+def last_move(g, x, p, actions, law, rho, moves):
+    """Feasible deviations without observing either current draw.
+
+    P1 knows its type. P2 conditions only on its own pre-draw information.
+    Replacing the final random action by its conditional mean removes
+    variance. With zero cross curvature P1 can also minimize exactly.
+    """
+    A, U, V = g["A"], g["B1"], g["B2"]
+    Q = g["Q"]
+    H = U.T @ Q @ U + g["tau"] * g["R"]
+    D = g["tau"] * g["S"] - V.T @ Q @ V
+    torch.linalg.cholesky(H)
+    torch.linalg.cholesky(D)
+    mean_u = law @ actions
+    if not torch.count_nonzero(U.T @ Q @ V):
+        coef = torch.einsum("bn,tnm->btm", x @ A.T, Q) + g["q"]
+        mean_u = -torch.linalg.solve(H[None], (coef @ U).unsqueeze(-1)).squeeze(-1)
+    du = actions[:, None, :, :] - mean_u[:, :, None, :]
+    dv = moves - (rho[:, :, None] * moves).sum(1, keepdim=True)
+    d1 = torch.einsum("bt,btj,btji,tik,btjk->b", p, law, du, H, du) / 2
+    d2 = torch.einsum("bt,bj,bji,tik,bjk->b", p, rho, dv, D, dv) / 2
+    return d1.mean().item(), d2.mean().item()
+
+
 @torch.no_grad()
-def joint(g, primal, w, scale, seed, n):
+def joint(g, primal, w, scale, seed, n, *, deviations=False):
     """Sample both draws independently at the parent. Integrate over type."""
     rng = torch.Generator().manual_seed(seed)
     x, p, z = [v.expand(n, -1) for v in (g["x"], g["p"], w["phat"])]
@@ -106,6 +135,8 @@ def joint(g, primal, w, scale, seed, n):
     for k in range(int(g["K"])):
         actions, law = network(primal, x, p, k, scale, "a")
         rho, moves, children = dual_policy(w, x, z, k, scale)
+        if deviations and k == int(g["K"]) - 1:
+            fallback = last_move(g, x, p, actions, law, rho, moves)
         prob = p[:, :, None] * law
         a = torch.multinomial(prob.sum(1), 1, generator=rng).flatten()
         b = torch.multinomial(rho, 1, generator=rng).flatten()
@@ -117,7 +148,8 @@ def joint(g, primal, w, scale, seed, n):
         x = x @ g["A"].T + u @ g["B1"].T + v @ g["B2"].T
         z = children[ids, b] - r[:, None]
     costs = running + (terminal(g, x) * p).sum(1)
-    return costs.mean().item(), costs.std().item() / n**0.5
+    result = costs.mean().item(), costs.std().item() / n**0.5
+    return (*result, *fallback) if deviations else result
 
 
 @torch.no_grad()
@@ -149,7 +181,7 @@ def long_response(g, w, scale, steps, seed, n=8192):
     sample = g["p"] @ residual.view(2, n)
     caps = x.new_tensor([0.002, 0.01, 0.02, 0.05, 0.2, 1.0, 5.0, 25.0, 125.0])
     means = torch.minimum(sample[:, None], caps).mean(0)
-    penalty = math.sqrt(math.log(1440 / 0.05) / (2 * n))
+    penalty = math.sqrt(math.log(2340 / 0.05) / (2 * n))
     return dict(
         sample_upper=float(ceiling - (means - caps * penalty).max()),
         L_empirical=float(ceiling - sample.mean()),
@@ -160,7 +192,7 @@ def long_response(g, w, scale, steps, seed, n=8192):
 
 
 def adjusted(prow):
-    # Retain all 540 original P2 tests, adding 2 games x 5 seeds x 10
+    # Retain all 540 original P2 tests, adding 2 support sizes x 2 games x 5 seeds x 10
     # dual checkpoints x 9 caps. Recompute the joint 95% family.
     import math
 
@@ -172,7 +204,7 @@ def adjusted(prow):
             (values - caps * math.sqrt(math.log(m / 0.05) / (2 * prow["draws"]))).max()
         )
 
-    return max(prow["prefix_lower"], prow["confidence_lower"] - best(540) + best(1440))
+    return max(prow["prefix_lower"], prow["confidence_lower"] - best(540) + best(2340))
 
 
 def audit(g, primal, dual, scale, seed, prow, steps, draws):
@@ -186,7 +218,9 @@ def audit(g, primal, dual, scale, seed, prow, steps, draws):
         L = min(L, tail["sample_upper"])
         gap = adjusted(prow)
     B = float(gap + g["hi"])
-    J, se = joint(g, primal, dual, scale, seed, draws)
+    J, se, last1, last2 = joint(g, primal, dual, scale, seed, draws, deviations=True)
+    delta1 = max(0.0, last1, J - tail.get("L_empirical", L))
+    delta2 = max(0.0, last2, prow["B"] - J)
     # Clamp the endpoints with the independently certified value interval.
     nc = max(B, float(g["lo"])) - min(L, float(g["hi"]))
     return dict(
@@ -197,6 +231,12 @@ def audit(g, primal, dual, scale, seed, prow, steps, draws):
         J_estimate=J,
         J_se=se,
         draws=draws,
+        p1_last_move=last1,
+        p2_last_move=last2,
+        delta1_estimate=delta1,
+        delta2_estimate=delta2,
+        nashconv_estimate=delta1 + delta2,
+        exploitability_estimate=(delta1 + delta2) / 2,
         p1_deviation_estimate=J - tail.get("L_empirical", L),
         p2_deviation_estimate=prow["B"] - J,
         p1_gap_lower=max(0.0, float(gap)),
@@ -243,8 +283,8 @@ def score(src, folder):
         )
 
 
-def check_endpoints(work):
-    """Rescore all 30 dual endpoints and compare both unilateral responses."""
+def check_endpoints(work, atoms=2):
+    """Rescore the 30 endpoints for a specified dual support size."""
     import hashlib
 
     import numpy as np
@@ -255,7 +295,8 @@ def check_endpoints(work):
     export(work)
     root = ROOT / "cams-lq"
     saved = json.loads((root / "traces.json").read_text())
-    dual = json.loads((root / "dual.json").read_text())
+    group_name = "dual" if atoms == 2 else "dual-three"
+    dual = json.loads((root / (group_name + ".json")).read_text())
     if set(dual) != {t for t in saved if not t.endswith("-tree")}:
         raise ValueError("Missing dual group")
     for tag, runs in dual.items():
@@ -264,7 +305,7 @@ def check_endpoints(work):
         for run, pr in zip(runs, saved[tag], strict=True):
             name = f"{tag}-{run['seed']}.npz"
             path = root / "endpoints" / name
-            dp = root / "dual" / name
+            dp = root / group_name / name
             for f, field in [(path, "primal_sha256"), (dp, "dual_sha256")]:
                 if hashlib.sha256(f.read_bytes()).hexdigest() != run[field]:
                     raise ValueError(f"Unexpected weights in {f}")
@@ -276,6 +317,8 @@ def check_endpoints(work):
             ):
                 raise ValueError(name)
             w, a = read(dp), read(path)
+            if w["dual/root_mu"].shape[0] != atoms:
+                raise ValueError("Unexpected support")
             g = read(work / (pr["game"] + ".npz"))
             z = initial(g, a, pr["scale"], pr["seed"])
             torch.testing.assert_close(w["phat"], z, atol=1e-8, rtol=1e-8)
@@ -309,7 +352,8 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if args.check:
-        check_endpoints(args.src)
+        for atoms in (2, 3):
+            check_endpoints(args.src, atoms)
         raise SystemExit(0)
     if not args.folder:
         parser.error("provide run folders or --check")

@@ -10,7 +10,7 @@ import torch
 from .cams_riccati import ROOT, evaluate
 
 
-def cams_record(folder, trial, endpoint):
+def cams_record(folder, trial, endpoint, atoms=2):
     run = json.loads((folder / "dual.json").read_text())
     for key in ("game", "seed", "scale", "samples"):
         if run[key] != trial[key]:
@@ -29,8 +29,14 @@ def cams_record(folder, trial, endpoint):
             raise ValueError(f"Unmatched checkpoint for {folder.name}")
         if abs(row["p2_deviation_estimate"] + row["J_estimate"] - pr["B"]) > 1e-10:
             raise ValueError(f"Stale response score for {folder.name}")
+    if run.get("atoms", 3) != atoms:
+        raise ValueError("Incorrect CAMS-MPC dual width")
+    with np.load(folder / "dual-20.npz") as weights:
+        if weights["dual/root_mu"].shape[0] != atoms:
+            raise ValueError("Checkpoint width mismatch")
     shutil.copyfile(folder / "dual-20.npz", endpoint)
     return {
+        "atoms": atoms,
         "seed": trial["seed"],
         "step": pr["step"],
         "dual_step": dr["step"],
@@ -45,8 +51,8 @@ def cams_record(folder, trial, endpoint):
 
 def collect_pairs(root, output, traces):
     torch.set_num_threads(1)
-    cams, ours = {}, {}
-    for name in ("endpoints", "dual", "riccati"):
+    cams, original, ours = {}, {}, {}
+    for name in ("endpoints", "dual", "dual-three", "riccati"):
         (output / name).mkdir(exist_ok=True)
     for tag, trials in traces.items():
         for trial in trials:
@@ -60,6 +66,17 @@ def collect_pairs(root, output, traces):
                     root / "dual" / name, trial, output / "dual" / endpoint.name
                 )
                 cams.setdefault(tag, []).append(rec)
+                old = cams_record(
+                    root / "dual-three" / name,
+                    trial,
+                    output / "dual-three" / endpoint.name,
+                    3,
+                )
+                if rec["initial_coordinates"] != old["initial_coordinates"]:
+                    raise ValueError(
+                        "The support comparison must use the same initial coordinates"
+                    )
+                original.setdefault(tag, []).append(old)
                 continue
             shutil.copyfile(folder / "0.npz", output / "riccati" / f"{game}-{seed}.npz")
             if game == "landing":
@@ -78,5 +95,9 @@ def collect_pairs(root, output, traces):
                     shutil.copyfile(src / file, dest / file)
         if tag.endswith("-tree"):
             ours[tag] = evaluate(game, trials, base=output)
-    for file, data in (("riccati.json", ours), ("dual.json", cams)):
+    for file, data in (
+        ("riccati.json", ours),
+        ("dual.json", cams),
+        ("dual-three.json", original),
+    ):
         (output / file).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")

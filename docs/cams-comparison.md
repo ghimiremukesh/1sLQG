@@ -89,22 +89,36 @@ The recorded confirmation used the test scorer with `--follow` alongside trainin
 
 ## Pair exploitability at the final checkpoint
 
-For Figure 10 and the last column of Table 2, CAMS-MPC uses the informed policy from the primal solve and the three-atom uninformed policy from a separate dual solve. The primal training opponent approximates a best response. We use it to initialize the dual variables and for the landing sensitivity study. For the Riccati rows we compute P2 from the game matrices and prior using our binary dual recursion in Hexner, coupled flight and TwoArmLift. In the separate paired Hexner experiment in Table 1 we learn the initial dual vector. In landing, we fit a one-atom neural dual policy independently for each of the five seeds. We use the timed P1 checkpoints throughout. The value references are used for evaluation only.
+For Figure 10 and the last column of Table 2, CAMS-MPC uses the informed policy from the primal solve and a two-atom uninformed policy from a separate dual solve. The primal training opponent approximates a best response. We use it to initialize the dual variables and for the landing sensitivity study. For the Riccati rows we compute P2 from the game matrices and prior using our binary dual recursion in Hexner, coupled flight and TwoArmLift. In the separate paired Hexner experiment in Table 1 we learn the initial dual vector. In landing, we fit a one-atom neural dual policy independently for each of the five seeds. We use the timed P1 checkpoints throughout. The value references are used for evaluation only.
 
 ![Pair exploitability during dual training](../results/simultaneous/cams-lq/cams_dual.png)
 
 | Grid | Riccati and our dual solver | Full primal and dual | Sampled primal and dual |
 | --- | ---: | ---: | ---: |
-| Hexner | ≤ 5.14e−5 | ≥ 0.554 | ≥ 0.517 |
-| Landing | [0.214, 23.4] | ≥ 1020 | ≥ 1040 |
-| Coupled flight | ≤ 7.10e−5 | — | ≥ 0.110 |
-| TwoArmLift | ≤ 1.11e−8 | — | ≥ 9.18 |
+| Hexner | ≤ 5.14e−5 | ≥ 0.604 | ≥ 0.578 |
+| Landing | [0.214, 23.4] | ≥ 1010 | ≥ 1090 |
+| Coupled flight | ≤ 7.10e−5 | — | ≥ 0.112 |
+| TwoArmLift | ≤ 1.11e−8 | — | ≥ 9.46 |
+
+The main comparison uses two dual atoms for two types. This is a fixed-width variant of CAMS-MPC motivated by the support bound for the ordered game. We retain the [original three-atom runs](../results/simultaneous/cams-lq/dual-three.json) with the same P1 checkpoints, initial dual coordinates and dual budget. With full enumeration their median lower bounds were 0.554 and 1,020 in Hexner and landing. With sampling the four lower bounds in table order were 0.517, 1,040, 0.109 and 9.18. The full dual tree shrinks from 59,049 leaves to 1,024. Median updates increased from 793 to 7,308 in Hexner and from 660 to 5,494 in landing. Lower bounds cannot determine which width produced less exploitable play.
 
 These are medians of bounds over five seeds at the nominal start. The CAMS policies receive 20 optimizer seconds each, first primal and then dual. Plot time starts after the primal solve. Dual jobs ran concurrently on CPU, so these results do not measure end-to-end solver speed. The [per-seed records](../results/simultaneous/cams-lq/dual.json) include the untrained pair, the final P1 with the initial dual network, and eight further dual checkpoints. We recompute the starting dual coordinates for the untrained pair using the initial primal policies.
 
 The [Riccati pair records](../results/simultaneous/cams-lq/riccati.json) include both initial and final P1 and each saved P2. In Hexner, flight and TwoArmLift we time the backward recursion and dual initialization from the game arrays. The medians were 1.3, 3.6 and 3.5 ms. These are single solves, shown as diamonds. We verify that a feasible P1 control sequence attains the dual floor for each type. Both response values are exact up to floating point. The simulated joint cost in the two long games affects the individual gaps only.
 
 For landing, we train up to 2,000 updates or 20 optimizer seconds, whichever comes first. All five fits reached 2,000 updates in 12.6–13.6 seconds (median 13.08). Neural timings exclude input preparation, setup, compilation, evaluation and checkpoint writes on both sides. The independent multistart search produces a feasible P1 response, hence a lower bound on exploitability. For an upper bound, put the readout bias in the affine feedback. Bound each remaining neural residual by the sum of absolute scaled output weights since each hidden activation is in [−1,1]. Allow P1 to choose these residuals freely in that box and eliminate P1 controls by a positive definite quadratic solve for each type. Bound the remaining linear and quadratic terms below by their negative entrywise absolute sums weighted by the box radii. This gives a floor for L and an upper bound on (B − L)/2, including at off-equilibrium histories. The box can widen as the weights grow. The final interval separates the two methods on this benchmark but does not establish near-equilibrium play.
+
+### Unilateral deviations
+
+![Both unilateral gaps and their average](../results/simultaneous/cams-lq/cams_gaps.png)
+
+For each seed, freeze both policies and estimate their joint cost J in simultaneous play. P1 minimizes, so its deviation gap is J − L. P2 maximizes, so its gap is B − J. NashConv is their sum and exploitability is half that sum. The [per-checkpoint data](../results/simultaneous/cams-lq/deviations.csv) include the initial pair, the dual phase with final P1 fixed and the final pair. The binary recursion is solved once for each run. Its initial pair uses the initial P1 and solved P2. The table of means uses the same five pairs for all columns. Averages use unrounded values.
+
+Against the binary Riccati policies both best-response values are exact up to roundoff. Sampling the joint cost affects the division into two gaps on the long grids. For neural landing P2, the numerical P1 response makes the reported P1 gap and the resulting exploitability lower bounds. The independent upper bound uses the neural residual box.
+
+For CAMS-MPC we compare the independent response described below, keeping the original strategy, and a final-move deviation. Only at the last move, each player can replace its random action by its conditional mean. P1 conditions on its own type and P2 uses its own dual state. The payoff change for a quadratic equals half the conditional variance weighted by the corresponding signed curvature. When the terminal control cross term is zero P1 instead takes the exact minimizing last action. We integrate these final changes over the action laws given the sampled histories. This never requires observing the opponent’s current action. We retain the largest estimated improvement for each player.
+
+These sample estimates can have selection error and the restricted responses may miss profitable deviations. The raw changes, including negative values, remain in the JSON. Table 3 and the gap curves report means of the estimates. Table 2 and the separate bound curves use medians of the independently established bounds, which do not use the estimated joint cost.
 
 ### Replay from saved weights
 
@@ -114,7 +128,7 @@ python -m experiments.cams_dual_score runs/dual-replay --check
 python -m experiments.cams_riccati runs/riccati.json --check
 ~~~
 
-The first command recomputes the independent P2 responses against 50 frozen P1 policies. Its separate [primal opponent diagnostic](../results/simultaneous/cams-lq/pairs.json) concerns the best-response networks used during primal training. It does not enter Table 2. The second command checks all 30 [dual policies](../results/simultaneous/cams-lq/dual) against their [primal checkpoints](../results/simultaneous/cams-lq/endpoints), recomputes the starting dual variables, the deviation by P1 and cross-play, and checks the resulting bounds against the archive. The third command rebuilds the binary policies, replays the neural deviations on the original dynamics and checks the 20 Riccati pairs. Copy the JSON files including dual.json and riccati.json into a writable directory and run experiments.cams_report there to regenerate both plots and Table 2. Intermediate weights and the additional landing sensitivity fits are represented by scores in the release.
+The first command recomputes the independent P2 responses against 50 frozen P1 policies. Its separate [primal opponent diagnostic](../results/simultaneous/cams-lq/pairs.json) concerns the best-response networks used during primal training. It does not enter Table 2. The second command checks all 60 dual policies ([two atoms](../results/simultaneous/cams-lq/dual) and [three atoms](../results/simultaneous/cams-lq/dual-three)) against their [primal checkpoints](../results/simultaneous/cams-lq/endpoints), recomputes the starting dual variables, the deviation by P1 and cross-play, and checks the resulting bounds against the archive. The third command rebuilds the binary policies, replays the neural deviations on the original dynamics and checks the 20 Riccati pairs. Copy the JSON files including dual.json, dual-three.json and riccati.json into a writable directory and run experiments.cams_report there to regenerate both plots and Table 2. Intermediate weights and the additional landing sensitivity fits are represented by scores in the release.
 
 ### Landing dual training
 
@@ -136,17 +150,21 @@ The [released checkpoints](../results/simultaneous/cams-lq/riccati) include ever
 Follow the primal training instructions above first. The public ICLR branch supplies the primal solver. This repository includes a portable implementation of the dual model used for these LQ runs. Its first checkpoint matched the original dual solver adapter within 6e−17 in the seed-zero checks for the full short and sampled long grids. We also compared one compressed full-tree update against direct expansion of the original dual solver on Hexner and landing.
 
 ~~~sh
-"$PY" -m experiments.cams_dual_start "$W" "$W/dual"
-for game in hexner landing flight-bullet manipulation; do
-    "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$W/dual" --sample
+for atoms in 2 3; do
+    dir="$W/dual"
+    if [ "$atoms" = 3 ]; then dir="$W/dual-three"; fi
+    "$PY" -m experiments.cams_dual_start "$W" "$dir"
+    for game in hexner landing flight-bullet manipulation; do
+        "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$dir" --atoms "$atoms" --sample
+    done
+    for game in hexner landing; do
+        "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$dir" --atoms "$atoms"
+    done
+    "$PY" -m experiments.cams_dual_score "$W" "$dir"/*
 done
-for game in hexner landing; do
-    "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$W/dual"
-done
-"$PY" -m experiments.cams_dual_score "$W" "$W"/dual/*
 ~~~
 
-Use a fresh output directory for a new sweep. The trainer skips completed fits. The two conditional costs of the primal networks initialize the dual variable, by enumeration on the short grids and 8,192 draws per type on the long grids. Each dual head outputs a distribution on three commands, and three vectors translated so their weighted mean equals the current dual variable. Subtract the incurred stage loss from both coordinates after each move. Terminal training uses log-sum-exp of the dual coordinates minus the typewise terminal losses. The auxiliary P1 response sees the state and first dual coordinate before the draw. Both are approximations to the ordered dual recursion. Training uses the primal width and command scales, momentum 0.6, norm clipping at √10, ascent at 0.003 for the P1 opponent and descent at 0.01 for dual P2. Enumeration sums the full 59,049 terminal histories via common prefixes. The sampled version draws 256 paths with a leave-one-out baseline.
+Use a fresh output directory for a new sweep. The trainer skips completed fits. The two conditional costs of the primal networks initialize the dual variable, by enumeration on the short grids and 8,192 draws per type on the long grids. Each dual head outputs a distribution on M commands and M vectors translated so their weighted mean equals the current dual variable. Subtract the incurred stage loss from both coordinates after each move. Terminal training uses log-sum-exp of the dual coordinates minus the typewise terminal losses. The auxiliary P1 response sees the state and first dual coordinate before the draw. Both are approximations to the ordered dual recursion. Training uses the primal width and command scales, momentum 0.6, norm clipping at √10, ascent at 0.003 for the P1 opponent and descent at 0.01 for dual P2. Enumeration sums all M^10 terminal histories via common prefixes. The sampled version draws 256 paths with a leave-one-out baseline.
 
 ### Rebuild the paired comparison from fresh runs
 
@@ -156,10 +174,10 @@ After both sets of dual runs and the primal replay, use a separate output direct
 "$PY" -m experiments.cams_report "$W/paired" --collect "$W" --paired
 ~~~
 
-This checks the paired steps, assembles the CAMS-MPC dual scores, solves the binary duals, evaluates the five new landing policies and generates Figures 9 and 10 and the Table 2 rows. Timings depend on hardware. The three-atom CAMS-MPC dual uses the original fixed support throughout. The adaptive solver that grows from one to at most two atoms on a binary game is a different algorithm and was not benchmarked. The reported P2 times exclude neural setup and initialization. Each binary solve includes its own initialization.
+This checks the paired steps, assembles the CAMS-MPC dual scores, solves the binary duals, evaluates the five new landing policies and generates Figures 9–11 and the rows for Tables 2 and 3. Timings depend on hardware. Both CAMS-MPC variants keep their support size fixed throughout. The adaptive solver that grows from one to at most two atoms on a binary game is a different algorithm and was not benchmarked. The reported P2 times exclude neural setup and initialization. Each binary solve includes its own initialization.
 
 ### Independent responses
 
-The deployed policies make simultaneous draws. To test P2, let each type use its complete-information saddle feedback. The resulting cost is the complete-information value less a sum of nonnegative quadratic residuals in P2's actions. For ten steps the script sums the cost over all dual paths and checks the square identity. For longer games the first eight moves give a deterministic upper bound on the attainable cost. We tighten it with 8,192 independent pairs of trajectories using capped residuals. The confidence calculation covers 540 original tests for the P2 response and 900 additional tests for the P1 response, giving simultaneous 95% coverage for the pair analysis. We use the value interval to tighten both endpoints. Half their nonnegative difference bounds exploitability from below.
+The deployed policies make simultaneous draws. To test P2, let each type use its complete-information saddle feedback. The resulting cost is the complete-information value less a sum of nonnegative quadratic residuals in P2's actions. For ten steps the script sums the cost over all dual paths and checks the square identity. For longer games the first eight moves give a deterministic upper bound on the attainable cost. We tighten it with 8,192 independent pairs of trajectories using capped residuals. The confidence calculation covers 540 original tests for the P2 response and 1,800 additional tests for the P1 response over the two support sizes, giving simultaneous 95% coverage for the pair analysis. We use the value interval to tighten both endpoints. Half their nonnegative difference bounds exploitability from below.
 
-The archive also records empirical differences in cost under each deviation using the simulated joint cost J. These differences can be negative when a feasible deviation is worse than the trained policy. They are not exact best-response gains. The reported pair bounds do not depend on the Monte Carlo estimate of J.
+The controlled comparison uses the same primal checkpoints at both dual widths. Neither the initialization nor any training update uses a best response from the pair evaluation.

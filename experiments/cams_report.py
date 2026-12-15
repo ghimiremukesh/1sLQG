@@ -442,6 +442,10 @@ def tables(summary, output, dual=None, own=None):
                 "",
                 "![Pair exploitability for both solvers](cams_dual.png)",
                 "",
+                "![Unilateral gaps and their average](cams_gaps.png)",
+                "",
+                "[Per-seed deviations, NashConv and exploitability](deviations.csv) · [Interpretation of the estimates](../../../docs/cams-comparison.md#unilateral-deviations)",
+                "",
                 "Each method computes its own P2. See the [protocol and paired bounds](../../../docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) for the timing conventions and the landing interval.",
             ]
         )
@@ -519,4 +523,7 @@ if __name__ == "__main__":
                 if row["pair_lower"] != row["rows"][-1]["exploitability_lower"]:
                     raise ValueError("Inconsistent pair bound")
         dual_plot(dual, output, own)
+        from .cams_deltas import build
+
+        build(output, own, dual, json.loads((output / "dual-three.json").read_text()))
     tables(summary, output, dual, own)

@@ -47,4 +47,8 @@ Number of CAMS runs whose P1 gap lower bound exceeded each tolerance at every sa
 
 ![Pair exploitability for both solvers](cams_dual.png)
 
+![Unilateral gaps and their average](cams_gaps.png)
+
+[Per-seed deviations, NashConv and exploitability](deviations.csv) · [Interpretation of the estimates](../../../docs/cams-comparison.md#unilateral-deviations)
+
 Each method computes its own P2. See the [protocol and paired bounds](../../../docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) for the timing conventions and the landing interval.
