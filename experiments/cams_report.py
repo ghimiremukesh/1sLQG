@@ -1,0 +1,359 @@
+"""Compile the complete LQ comparison and render the paper's four panels."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from .cams_inputs import GAMES
+
+TITLES = ("Hexner", "Drone landing", "Coupled flight", "TwoArmLift")
+LABEL = {"tree": "Riccati", "full": "CAMS-MPC", "sample": "Sampled CAMS-MPC"}
+TARGETS = (0.25, 0.1, 0.01, 1.0e-4, 1.0e-6)
+
+
+def arms(game):
+    return ("tree", "full", "sample") if game in GAMES[:2] else ("tree", "sample")
+
+
+def collect(root):
+    replay = json.loads((root / "replay.json").read_text())
+    docs = {}
+    for game in GAMES:
+        for method in arms(game):
+            tag = f"{game}-{method}"
+            trials = []
+            for seed in range(5):
+                folder = root / "official" / f"{tag}-{seed}"
+                d = json.loads((folder / "score.json").read_text())
+                assert d["seed"] == seed and d["game"] == game
+                assert d["rows"][0]["step"] == 0 and d["rows"][0]["time"] == 0
+                assert all(
+                    a["step"] < b["step"] and a["time"] < b["time"]
+                    for a, b in zip(d["rows"], d["rows"][1:])
+                )
+                if game in GAMES[2:] and method == "tree":
+                    assert d["rows"][-1]["step"] == 300
+                else:
+                    assert 20 <= d["rows"][-1]["time"] < 21
+                if method != "tree":
+                    assert d["samples"] == (0 if method == "full" else 256)
+                    assert len(d["rows"]) == 9
+                    if game in GAMES[:2]:
+                        e = replay[game][folder.name]
+                        assert "response-" + str(d["rows"][-1]["step"]) in e
+                        assert max(e.values()) < 1e-6
+                        assert all(r["sep"] > 0 for r in d["rows"])
+                        if game == "landing":
+                            assert "bounded" in e
+                            d["box_check"] = json.loads(
+                                (folder / "bounded.json").read_text()
+                            )["lower"]
+                    else:
+                        assert all(r["draws"] == 8192 for r in d["rows"])
+                else:
+                    assert all(r["upper"] >= r["lower"] - 1e-12 for r in d["rows"])
+                for row in d["rows"]:
+                    file = folder / f"{row['step']}.npz"
+                    row["checkpoint_sha256"] = hashlib.sha256(
+                        file.read_bytes()
+                    ).hexdigest()
+                trials.append(d)
+            docs[tag] = trials
+        if game in GAMES[:2]:
+            for a, b in zip(docs[game + "-full"], docs[game + "-sample"], strict=True):
+                with (
+                    np.load(
+                        root / "official" / f"{game}-full-{a['seed']}" / "0.npz"
+                    ) as p,
+                    np.load(
+                        root / "official" / f"{game}-sample-{b['seed']}" / "0.npz"
+                    ) as q,
+                ):
+                    for k in p.files:
+                        np.testing.assert_array_equal(p[k], q[k])
+    return docs
+
+
+def first(d, threshold):
+    for r in d["rows"]:
+        if r["upper"] is not None and r["upper"] <= threshold:
+            return r["time"]
+    return None
+
+
+def summaries(docs):
+    rows = {}
+    for game in GAMES:
+        for method in arms(game):
+            key = f"{game}-{method}"
+            ds = docs[key]
+            bound = "upper" if method == "tree" else "lower"
+            vals = [d["rows"][-1][bound] for d in ds]
+            last = [d["rows"][-1] for d in ds]
+            s = {
+                "gap": vals,
+                "mean": np.mean(vals),
+                "median": np.median(vals),
+                "direction": bound,
+                "rss_mib": np.median([d["peak"] / 2**20 for d in ds]),
+                "setup_s": np.median([d["setup"] for d in ds]),
+                "ms_per_update": np.median(
+                    [1000 * r["time"] / r["step"] for r in last]
+                ),
+                "seconds": np.median([r["time"] for r in last]),
+                "updates": int(np.median([r["step"] for r in last])),
+                "init": np.median([d["rows"][0][bound] for d in ds]),
+                "targets": {},
+            }
+            if "box_check" in ds[0]:
+                s["bounded_landing"] = [d["box_check"] for d in ds]
+            for threshold in TARGETS:
+                reached = [first(d, threshold) for d in ds]
+                excluded = [all(r["lower"] > threshold for r in d["rows"]) for d in ds]
+                s["targets"][str(threshold)] = {
+                    "first_upper_seconds": reached,
+                    "excluded_at_all_saved_points": excluded,
+                }
+            rows[key] = s
+    return rows
+
+
+def plot(docs, output):
+    import matplotlib as mpl
+
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    plt.rcParams.update(
+        {
+            "font.size": 9,
+            "pdf.fonttype": 42,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.labelcolor": "#183446",
+            "xtick.color": "#425963",
+            "ytick.color": "#425963",
+        }
+    )
+    fig, axes = plt.subplots(2, 2, figsize=(7.05, 4.65))
+    fig.subplots_adjust(
+        left=0.098, right=0.97, bottom=0.115, top=0.835, hspace=0.55, wspace=0.28
+    )
+    styles = {
+        "tree": ("#007467", "v", "-"),
+        "full": ("#aa432c", "^", "--"),
+        "sample": ("#454d9b", "^", ":"),
+    }
+    for ax, game, title in zip(axes.flat, GAMES, TITLES, strict=True):
+        for method in arms(game):
+            color, marker, ls = styles[method]
+            ds = docs[f"{game}-{method}"]
+            field = "upper" if method == "tree" else "lower"
+            if method == "tree" and game in GAMES[2:]:
+                # Early stopping makes checkpoint counts vary. Use shared
+                # deadlines, and show the endpoint at the actual stop.
+                groups = [[d["rows"][0] for d in ds]]
+                for t in (0.01, 0.025, 0.05, 0.1, 0.2):
+                    if all(d["rows"][-1]["time"] > t for d in ds):
+                        groups.append(
+                            [next(r for r in d["rows"] if r["time"] >= t) for d in ds]
+                        )
+                groups.append([d["rows"][-1] for d in ds])
+            elif method == "tree":
+                groups = [[d["rows"][0] for d in ds]]
+                for t in (0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 20.0):
+                    groups.append(
+                        [next(r for r in d["rows"] if r["time"] >= t) for d in ds]
+                    )
+            else:
+                groups = list(zip(*(d["rows"] for d in ds), strict=True))
+            times = np.median([[r["time"] for r in group] for group in groups], axis=1)
+            y = np.array([[r[field] for r in group] for group in groups])
+            assert np.min(y) > 0
+            ax.fill_between(
+                times, y.min(1), y.max(1), color=color, alpha=0.095, linewidth=0
+            )
+            ax.plot(
+                times,
+                np.median(y, axis=1),
+                color=color,
+                ls=ls,
+                marker=marker,
+                markersize=4,
+                lw=1.6,
+            )
+        ax.set_yscale("log")
+        ax.set_xscale("symlog", linthresh=0.025)
+        ax.set_xticks([0, 0.025, 0.1, 1, 5, 20], ["0", ".025", ".1", "1", "5", "20"])
+        ax.set_xlim(-0.002, 27)
+        ax.set_title(title, loc="left", weight="bold", fontsize=10, color="#183446")
+        ax.grid(axis="y", color="#dde5e7", lw=0.65)
+        ax.tick_params(labelsize=8)
+        ax.spines[["bottom", "left"]].set_color("#93a4ac")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("P1 gap bound")
+    for ax in axes[1]:
+        ax.set_xlabel("Optimizer time (s)")
+    handles = [
+        Line2D(
+            [],
+            [],
+            color=c,
+            marker=m,
+            ls=ls,
+            label=LABEL[k] + (" (upper)" if k == "tree" else " (lower)"),
+        )
+        for k, (c, m, ls) in styles.items()
+    ]
+    fig.legend(handles=handles, loc="upper center", frameon=False, ncol=3, fontsize=8.5)
+    fig.savefig(
+        output / "cams_cost.pdf",
+        metadata={"CreationDate": None, "Creator": "Matplotlib"},
+    )
+    fig.savefig(output / "cams_cost.png", dpi=180)
+    plt.close(fig)
+
+
+def tables(summary, output):
+    def fmt(val, upper):
+        # Preserve the direction of the printed inequality at three significant figures.
+        if val > 0:
+            unit = 10.0 ** (np.floor(np.log10(val)) - 2)
+            val = (np.ceil(val / unit) if upper else np.floor(val / unit)) * unit
+        if val == 0:
+            return "0"
+        if val >= 0.001:
+            return f"{val:.3g}" if val < 1000 else f"{val:.0f}"
+        m, e = f"{val:.2e}".split("e")
+        return m + r"\times10^{" + str(int(e)) + "}"
+
+    table = []
+    md = [
+        "# Time and accuracy on four LQ games",
+        "",
+        "![P1 gap bounds over time](cams_cost.png)",
+        "",
+        "Medians over five independent training seeds. Upper and lower refer to bounds on P1 one-sided exploitability. Setup includes JIT or warm-up. Process peak includes the framework. The long-grid lower bounds include evaluation uncertainty as described in the [protocol](../../../docs/cams-comparison.md).",
+        "",
+        "| Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Final bound |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for game, title in zip(GAMES, TITLES, strict=True):
+        for arm in arms(game):
+            s = summary[game + "-" + arm]
+            fields = [
+                title if arm == "tree" else "",
+                LABEL[arm],
+                f"{s['setup_s']:.2f}",
+                f"{s['seconds']:.2f}",
+                str(s["updates"]),
+                f"{s['ms_per_update']:.2f}",
+                f"{s['rss_mib']:.0f}",
+            ]
+            sign = r"\leq" if arm == "tree" else r"\geq"
+            table.append(
+                " & ".join(
+                    fields + ["$" + sign + " " + fmt(s["median"], arm == "tree") + "$"]
+                )
+                + r" \\"
+            )
+            md.append(
+                "| "
+                + " | ".join(
+                    [title] + fields[1:] + [f"{s['direction']} {s['median']:.4g}"]
+                )
+                + " |"
+            )
+        if game != GAMES[-1]:
+            table.append(r"\midrule")
+    md += [
+        "",
+        "## First recorded upper bound at or below each tolerance",
+        "",
+        "Tree Riccati only. Each entry gives the count out of five and median optimizer seconds among hits. Zero means the initial checkpoint already met the target. The two tightest tolerances were added after checking the TwoArmLift initialization.",
+        "",
+        "| Game | " + " | ".join(map(str, TARGETS)) + " |",
+        "|---|---|---|---|---|---|",
+    ]
+    for game, title in zip(GAMES, TITLES, strict=True):
+        vals = []
+        for t in TARGETS:
+            hits = [
+                v
+                for v in summary[game + "-tree"]["targets"][str(t)][
+                    "first_upper_seconds"
+                ]
+                if v is not None
+            ]
+            vals.append(f"{len(hits)}/5 in {np.median(hits):.3g} s" if hits else "0/5")
+        md.append("| " + " | ".join([title] + vals) + " |")
+    md += [
+        "",
+        "## Runs ruled out at every measured checkpoint",
+        "",
+        "Number of CAMS runs whose P1 gap lower bound exceeded each tolerance at every saved checkpoint. The remaining runs are unresolved. A small lower bound cannot certify that a policy reached the tolerance. No claim is made about iterates between checkpoints.",
+        "",
+        "| Game | Method | " + " | ".join(map(str, TARGETS)) + " |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for game, title in zip(GAMES, TITLES, strict=True):
+        for arm in arms(game)[1:]:
+            vals = [
+                str(
+                    sum(
+                        summary[game + "-" + arm]["targets"][str(t)][
+                            "excluded_at_all_saved_points"
+                        ]
+                    )
+                )
+                + "/5"
+                for t in TARGETS
+            ]
+            md.append("| " + " | ".join([title, LABEL[arm]] + vals) + " |")
+    (output / "README.md").write_text("\n".join(md) + "\n")
+    (output / "rows.tex").write_text("\n".join(table) + "\n")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("output", type=Path)
+    p.add_argument("--collect", type=Path)
+    args = p.parse_args()
+    output = args.output
+    output.mkdir(exist_ok=True, parents=True)
+    if args.collect:
+        docs = collect(args.collect)
+        (output / "traces.json").write_text(
+            json.dumps(docs, indent=2, allow_nan=False) + "\n"
+        )
+        for k in ["replay", "validation"]:
+            (output / f"{k}.json").write_bytes(
+                (args.collect / f"{k}.json").read_bytes()
+            )
+    docs = json.loads((output / "traces.json").read_text())
+    summary = summaries(docs)
+    (output / "summary.json").write_text(
+        json.dumps(summary, indent=2, allow_nan=False) + "\n"
+    )
+    for k, d in summary.items():
+        print(
+            k,
+            " ".join(
+                f"{d[x]:.4g}"
+                for x in (
+                    "init",
+                    "median",
+                    "mean",
+                    "setup_s",
+                    "seconds",
+                    "ms_per_update",
+                    "rss_mib",
+                )
+            ),
+        )
+    plot(docs, output)
+    tables(summary, output)

@@ -1,0 +1,1016 @@
+{
+  "hexner-tree": {
+    "gap": [
+      8.552345774759385e-05,
+      0.00010273145944861284,
+      0.0001282732476202142,
+      0.00010622770828411232,
+      9.89607926824565e-05
+    ],
+    "mean": 0.00010434333315659794,
+    "median": 0.00010273145944861284,
+    "direction": "upper",
+    "rss_mib": 294.3125,
+    "setup_s": 0.5212991666048765,
+    "ms_per_update": 27.79987696558237,
+    "seconds": 20.015327849891037,
+    "updates": 720,
+    "init": 0.43543618679132906,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          0.5118525843136013,
+          0.32006754260510206,
+          0.3251088331453502,
+          0.3062591664493084,
+          0.3256836258806288
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          1.0111910835839808,
+          1.021147747989744,
+          1.0251030400395393,
+          1.0190548785030842,
+          1.0195921673439443
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          5.024616367649287,
+          5.020468875300139,
+          5.0050979582592845,
+          5.018222085665911,
+          5.00259109120816
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          20.015911415219307,
+          null,
+          null,
+          null,
+          20.003747016191483
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  },
+  "hexner-full": {
+    "gap": [
+      0.001030434123064472,
+      0.0015633954861156152,
+      0.0011166498063419072,
+      0.11972633906401986,
+      1.517108270857031
+    ],
+    "mean": 0.32810901786731456,
+    "median": 0.0015633954861156152,
+    "direction": "lower",
+    "rss_mib": 508.328125,
+    "setup_s": 3.482699833344668,
+    "ms_per_update": 7.130265876371912,
+    "seconds": 20.002332794480026,
+    "updates": 2805,
+    "init": 4.451143506839363,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          true
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          true
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          true
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  },
+  "hexner-sample": {
+    "gap": [
+      0.0004991583103518549,
+      0.0009478769098276718,
+      0.0011205517074656113,
+      0.12694705701516817,
+      1.7592535450807825
+    ],
+    "mean": 0.37775363780471916,
+    "median": 0.0011205517074656113,
+    "direction": "lower",
+    "rss_mib": 499.890625,
+    "setup_s": 3.348347915802151,
+    "ms_per_update": 2.869827617521009,
+    "seconds": 20.002132657449692,
+    "updates": 6970,
+    "init": 4.451143506839363,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          true
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          true,
+          true
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          true,
+          true
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  },
+  "landing-tree": {
+    "gap": [
+      0.2340031411357248,
+      0.23430554069581566,
+      0.23423388022198344,
+      0.23398230319756086,
+      0.2339323144740278
+    ],
+    "mean": 0.23409143594502252,
+    "median": 0.2340031411357248,
+    "direction": "upper",
+    "rss_mib": 312.484375,
+    "setup_s": 0.7142154579050839,
+    "ms_per_update": 55.20032738917828,
+    "seconds": 20.02890975633636,
+    "updates": 363,
+    "init": 1.1084827005042008,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          10.046074961312115,
+          10.031259785871953,
+          10.029040499590337,
+          10.016559984534979,
+          5.0493837939575315
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  },
+  "landing-full": {
+    "gap": [
+      2021.49905686717,
+      2618.6334087809378,
+      2374.6315211238534,
+      1919.3532294964102,
+      1094.347743835081
+    ],
+    "mean": 2005.6929920206908,
+    "median": 2021.49905686717,
+    "direction": "lower",
+    "rss_mib": 545.125,
+    "setup_s": 3.971171125303954,
+    "ms_per_update": 8.340788186272238,
+    "seconds": 20.00228879461065,
+    "updates": 2398,
+    "init": 3623.3201836881126,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "bounded_landing": [
+      181.2353836531522,
+      330.0848791016865,
+      133.27451024127245,
+      333.45876314015493,
+      103.36390445808767
+    ]
+  },
+  "landing-sample": {
+    "gap": [
+      1989.7968351571706,
+      2305.4923675009377,
+      2897.5186417548475,
+      1143.9000465568474,
+      2054.815093639105
+    ],
+    "mean": 2078.3045969217815,
+    "median": 2054.815093639105,
+    "direction": "lower",
+    "rss_mib": 529.4375,
+    "setup_s": 3.9750465829856694,
+    "ms_per_update": 3.345778525871461,
+    "seconds": 20.00108829513192,
+    "updates": 5978,
+    "init": 3623.3201836881126,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "bounded_landing": [
+      215.5780794859417,
+      237.37690729619078,
+      179.3831224166166,
+      85.14399774057141,
+      246.1186216844894
+    ]
+  },
+  "flight-bullet-tree": {
+    "gap": [
+      0.00014198730250819525,
+      0.00014156043547428054,
+      0.0001411730741957551,
+      0.0001420583021084637,
+      0.0001420076969237405
+    ],
+    "mean": 0.00014175736224208703,
+    "median": 0.00014198730250819525,
+    "direction": "upper",
+    "rss_mib": 277.03125,
+    "setup_s": 0.6904098750092089,
+    "ms_per_update": 0.8297802601009607,
+    "seconds": 0.24893407803028822,
+    "updates": 300,
+    "init": 0.012681130347790406,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          0.050524248741567135,
+          0.025454703718423843,
+          0.025148790795356035,
+          0.02534749871119857,
+          0.025729248765856028
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  },
+  "flight-bullet-sample": {
+    "gap": [
+      0.027138202994129848,
+      0.016945023004416124,
+      0.02192031442841834,
+      0.018981647241970517,
+      0.03013754722648561
+    ],
+    "mean": 0.023024546979084088,
+    "median": 0.02192031442841834,
+    "direction": "lower",
+    "rss_mib": 748.234375,
+    "setup_s": 7.670758167281747,
+    "ms_per_update": 10.640958065236424,
+    "seconds": 20.007978980895132,
+    "updates": 1880,
+    "init": 0.9711732649068061,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  },
+  "manipulation-tree": {
+    "gap": [
+      2.207482416131945e-08,
+      2.3973359190160304e-08,
+      1.9793295552919532e-08,
+      2.7436119326082475e-08,
+      2.1299267715865766e-08
+    ],
+    "mean": 2.2915373189269506e-08,
+    "median": 2.207482416131945e-08,
+    "direction": "upper",
+    "rss_mib": 277.734375,
+    "setup_s": 0.502814166713506,
+    "ms_per_update": 0.8286148371795813,
+    "seconds": 0.2485844511538744,
+    "updates": 300,
+    "init": 0.00031532706633678916,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          0.010486000683158636,
+          0.010369331575930119,
+          0.010231999214738607,
+          0.01045070867985487,
+          0.010195208713412285
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          0.025711333844810724,
+          0.025657874532043934,
+          0.02517045382410288,
+          0.02504737675189972,
+          0.025566750671714544
+        ],
+        "excluded_at_all_saved_points": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    }
+  },
+  "manipulation-sample": {
+    "gap": [
+      1.5370005745812505,
+      2.0010992378901817,
+      1.0390254543925,
+      2.2925314321965153,
+      2.6068631990022157
+    ],
+    "mean": 1.8953039796125328,
+    "median": 2.0010992378901817,
+    "direction": "lower",
+    "rss_mib": 799.84375,
+    "setup_s": 7.500355875119567,
+    "ms_per_update": 11.065474933629394,
+    "seconds": 20.006378680001944,
+    "updates": 1808,
+    "init": 0.9758287094685302,
+    "targets": {
+      "0.25": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.1": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.01": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "0.0001": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "1e-06": {
+        "first_upper_seconds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "excluded_at_all_saved_points": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    }
+  }
+}

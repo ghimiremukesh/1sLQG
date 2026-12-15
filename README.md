@@ -47,6 +47,12 @@ The CartPole curve measures a single starting state. On [128 held-out starts and
 
 [Recorded states and beliefs](results/simultaneous/gallery.json) · [P1 traces and evaluation](docs/paired-results.md#p1-training-viewed-separately)
 
+### Computational cost on the LQ games
+
+We compared tree Riccati with the released CAMS-MPC solver adapted to LQ dynamics and a variant sampling 256 paths per update. A dense Riccati update took longer on Hexner and landing, but yielded smaller median P1 gaps after 20 seconds of training. Coupled flight and TwoArmLift admit a scalar Riccati reduction. The full CAMS path arrays alone would take 120 and 512 GiB, so we used sampled CAMS on these two grids.
+
+[Timing, memory and P1 gap bounds](results/simultaneous/cams-lq/README.md) · [Comparison protocol and reproduction](docs/cams-comparison.md)
+
 ## One-atomic feedback for P2
 
 P1 may randomize to influence P2’s beliefs. **In all seven unrestricted LQ games, P2 can preserve its security guarantee with one action at each public history.** That action can change after any observed deviation. A sufficient condition is that the same correction to P1’s controls, using only past P2 actions, makes the payoff concave in P2’s controls for every type. Strict saddles for individual types alone do not suffice. [Matrix test and sufficient conditions](docs/causal-comparison.md)
