@@ -218,7 +218,65 @@ def plot(docs, output):
     plt.close(fig)
 
 
-def tables(summary, output, pairs=None):
+def dual_plot(dual, output):
+    """Hold final primal fixed for the second, dual training phase."""
+    import matplotlib.pyplot as plt
+
+    plt.rcParams["pdf.fonttype"] = 42
+    fig, axes = plt.subplots(2, 2, figsize=(7.8, 3.9), layout="constrained")
+    for ax, game, title in zip(axes.flat, GAMES, TITLES, strict=True):
+        for arm, color, marker in [
+            ("full", "#b64c19", "o"),
+            ("sample", "#315b9a", "s"),
+        ]:
+            if arm not in arms(game):
+                continue
+            docs = dual[f"{game}-{arm}"]
+            rows = [d["rows"][1:] for d in docs]
+            xs = np.median([[r["dual_s"] for r in run] for run in rows], axis=0)
+            y = np.array([[r["exploitability_lower"] for r in run] for run in rows])
+            if not np.isfinite(y).all() or y.min() <= 0:
+                raise ValueError("Invalid log scale")
+            ax.fill_between(xs, y.min(0), y.max(0), color=color, alpha=0.13, lw=0)
+            ax.plot(
+                xs,
+                np.median(y, axis=0),
+                color=color,
+                marker=marker,
+                ms=3,
+                lw=1.4,
+                label=LABEL[arm],
+            )
+        ax.set_yscale("log")
+        ax.set_xscale("symlog", linthresh=0.1)
+        ax.set_xlim(-0.009, 24)
+        ticks = {
+            "hexner": [0.5, 1, 2, 4],
+            "landing": [600, 1000, 1500],
+            "flight-bullet": [0.1, 0.2, 0.5, 1],
+            "manipulation": [5, 7, 10],
+        }[game]
+        ax.set_yticks(ticks, [str(y) for y in ticks])
+        ax.minorticks_off()
+        ax.set_xticks([0, 0.1, 1, 5, 20], ["0", "0.1", "1", "5", "20"])
+        ax.set_title(title, fontsize=10, pad=3)
+        ax.grid(axis="y", alpha=0.22)
+        ax.tick_params(labelsize=8)
+        ax.spines[["right", "top"]].set_visible(False)
+        if ax in axes[:, 0]:
+            ax.set_ylabel("Pair lower bound", fontsize=9)
+        if ax in axes[1]:
+            ax.set_xlabel("Dual training time (s)", fontsize=9)
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.legend(
+        handles, labels, loc="outside upper center", ncol=2, frameon=False, fontsize=9
+    )
+    for suffix in ["pdf", "png"]:
+        fig.savefig(output / f"cams_dual.{suffix}", dpi=190)
+    plt.close(fig)
+
+
+def tables(summary, output, dual=None):
     def fmt(val, upper):
         # Preserve the direction of the printed inequality at three significant figures.
         if val > 0:
@@ -250,7 +308,8 @@ def tables(summary, output, pairs=None):
             fields = [
                 title if arm == "tree" else "",
                 ("Tree Riccati" if game in GAMES[:2] else "Scalar Riccati")
-                if arm == "tree" else LABEL[arm],
+                if arm == "tree"
+                else LABEL[arm],
                 f"{s['setup_s']:.2f}",
                 f"{s['seconds']:.2f}",
                 str(s["updates"]),
@@ -260,19 +319,26 @@ def tables(summary, output, pairs=None):
             sign = r"\leq" if arm == "tree" else r"\geq"
             upper = arm == "tree"
             bounds = [s["init"], s["median"]]
-            if pairs is not None:
-                rows = pairs[game + "-" + arm]
-                field = "common_p2" if upper else "pair_lower"
-                bounds.append(np.median([row[field] for row in rows]))
+            if dual is not None:
+                if upper:
+                    bounds.append(s["median"] / 2)
+                else:
+                    bounds.append(
+                        np.median([row["pair_lower"] for row in dual[game + "-" + arm]])
+                    )
             tex = ["$" + sign + " " + fmt(value, upper) + "$" for value in bounds]
-            if pairs is not None and not upper and bounds[-1] >= 1000:
-                tex[-1] = f"${sign} {int(bounds[-1])}$"
             table.append(" & ".join(fields + tex) + r" \\")
-            numbers = [fmt(value, upper).replace(r"\times10^{", "e").rstrip("}")
-                       for value in bounds[:2]]
-            md.append("| " + " | ".join(
-                [title, *fields[1:]] + [f"{s['direction']} {v}" for v in numbers]
-            ) + " |")
+            numbers = [
+                fmt(value, upper).replace(r"\times10^{", "e").rstrip("}")
+                for value in bounds[:2]
+            ]
+            md.append(
+                "| "
+                + " | ".join(
+                    [title, *fields[1:]] + [f"{s['direction']} {v}" for v in numbers]
+                )
+                + " |"
+            )
         if game != GAMES[-1]:
             table.append(r"\midrule")
     md += [
@@ -361,14 +427,21 @@ if __name__ == "__main__":
             ),
         )
     plot(docs, output)
-    pairs = None
-    if not args.collect and (output / "pairs.json").exists():
-        pairs = json.loads((output / "pairs.json").read_text())
+    dual = None
+    if not args.collect and (output / "dual.json").exists():
+        dual = json.loads((output / "dual.json").read_text())
         for tag, runs in docs.items():
-            for run, row in zip(runs, pairs[tag], strict=True):
+            if tag.endswith("-tree"):
+                continue
+            for run, row in zip(runs, dual[tag], strict=True):
                 last = run["rows"][-1]
-                if (run["seed"], last["step"]) != (row["seed"], row["step"]):
-                    raise ValueError(f"Unmatched final pair for {tag}")
-                field = "upper" if tag.endswith("-tree") else "lower"
-                np.testing.assert_allclose(row["common_p2"], last[field] / 2, rtol=0, atol=1e-12)
-    tables(summary, output, pairs)
+                if (run["seed"], last["step"], last["checkpoint_sha256"]) != (
+                    row["seed"],
+                    row["step"],
+                    row["primal_sha256"],
+                ):
+                    raise ValueError(f"Unmatched primal and dual for {tag}")
+                if row["pair_lower"] != row["rows"][-1]["exploitability_lower"]:
+                    raise ValueError("Inconsistent pair bound")
+        dual_plot(dual, output)
+    tables(summary, output, dual)

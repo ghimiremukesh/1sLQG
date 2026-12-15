@@ -30,7 +30,7 @@ The legacy homing checkpoint and optional simulator replays are used by the addi
 | Figure 4 | [Control comparisons](paired-results.md#planner-comparisons) using saved, matched navigation and CartPole scores. |
 | Figure 5 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
 | Figure 6 | Separate reference pairs from the four [simulator traces](../results/simultaneous/simulators). |
-| Figure 9 and Table 2 | [CAMS-MPC comparison](cams-comparison.md). The time curves use archived evaluations. The last command below independently rescores the 50 final checkpoints and evaluates pair bounds. |
+| Figures 9–10 and Table 2 | [CAMS-MPC comparison](cams-comparison.md). The time curves use archived evaluations. The last two commands rescore 50 final P1 policies and 30 independent dual P2 policies. |
 | Table 3 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the tables from saved scores or rerun the screening and confirmation fits. |
 
 ~~~bash
@@ -53,6 +53,7 @@ cp -R "$D/landing-sensitivity/." "$F/landing/"
 python -m experiments.cams_report "$F/cams"
 python -m experiments.landing_sensitivity "$F/landing"
 python -m experiments.cams_pairs runs/endpoints --rescore
+python -m experiments.cams_dual_score runs/dual-replay --check
 ~~~
 
 For training from scratch see [paired refitting](paired-results.md#retraining-and-optional-simulators) and [CAMS-MPC training](cams-comparison.md#reproduction). The latter needs the external ICLR solver and a separate JAX environment. The saved endpoint audit above runs in PyTorch. Wall-clock checkpoints depend on the processor.

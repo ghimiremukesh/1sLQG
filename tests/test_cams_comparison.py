@@ -116,3 +116,56 @@ def test_landing_screen_is_disjoint():
     assert len(set(GRID)) == len(GRID) == 18
     assert not set(SCREEN).intersection(TEST)
     assert (14, 32, 1, 1) in GRID
+
+
+def test_dual_martingale_and_informed_deviation(tmp_path):
+    import json
+    from experiments.cams_inputs import ROOT
+    from experiments.cams_dual_score import complete_information, deviation, dual_policy
+
+    export(tmp_path)
+    base = ROOT / "cams-lq"
+    tag = "hexner-full"
+    doc = json.loads((base / "dual.json").read_text())[tag][0]
+    w = read(base / "dual" / f"{tag}-0.npz")
+    g = read(tmp_path / "hexner.npz")
+    parent = w["phat"][None]
+    rho, v, z = dual_policy(w, g["x"][None], parent, 0, 14.0)
+    assert v.shape == (1, 3, 2)
+    assert (rho > 0.0).all()
+    torch.testing.assert_close((z * rho[:, :, None]).sum(1), parent)
+    for i in range(2):
+        steps = complete_information(g, i)
+        full = deviation(g, w, 14.0, i, steps, 10)
+        prefix = deviation(g, w, 14.0, i, steps, 4)
+        assert full <= prefix + 1e-10
+        np.testing.assert_allclose(full, doc["rows"][-1]["L_by_type"][i], atol=1e-9)
+
+
+def test_primal_dual_checkpoint_pairs():
+    import hashlib
+    import json
+    from experiments.cams_inputs import ROOT
+
+    base = ROOT / "cams-lq"
+    dual = json.loads((base / "dual.json").read_text())
+    primal = json.loads((base / "traces.json").read_text())
+    assert set(dual) == {k for k in primal if not k.endswith("-tree")}
+    for tag, group in dual.items():
+        assert [x["seed"] for x in group] == list(range(5))
+        for run, pr in zip(group, primal[tag], strict=True):
+            assert pr["seed"] == run["seed"]
+            assert pr["rows"][-1]["checkpoint_sha256"] == run["primal_sha256"]
+            path = base / "dual" / f"{tag}-{run['seed']}.npz"
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == run["dual_sha256"]
+            start, *curve = run["rows"]
+            assert start["dual_step"] == start["primal_step"] == 0
+            assert [r["target"] for r in curve] == [0, 0.1, 0.5, 1, 2, 5, 10, 15, 20]
+            assert all(r["primal_step"] == pr["rows"][-1]["step"] for r in curve)
+            assert curve[-1]["dual_step"] == run["dual_step"]
+            assert curve[-1]["exploitability_lower"] == run["pair_lower"]
+            for row in run["rows"]:
+                assert row["nashconv_lower"] + 1e-12 >= max(
+                    0, row["B_lower"] - row["L_upper"]
+                )
+                assert row["nashconv_lower"] == 2 * row["exploitability_lower"]

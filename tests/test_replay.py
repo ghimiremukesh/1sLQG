@@ -28,7 +28,7 @@ def test_table_includes_initial_and_paired_bounds(tmp_path):
 
     root = DATA / "cams-lq"
     scores = summaries(json.loads((root / "traces.json").read_text()))
-    tables(scores, tmp_path, json.loads((root / "pairs.json").read_text()))
+    tables(scores, tmp_path, json.loads((root / "dual.json").read_text()))
     for filename in ("README.md", "rows.tex"):
         assert (tmp_path / filename).read_text() == (root / filename).read_text()
     for name in ("flight-bullet", "manipulation"):
