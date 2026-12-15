@@ -6,7 +6,11 @@ This experiment uses the public CAMS-MPC implementation from [Ghimire et al., So
 
 Use the same discrete dynamics, costs, nominal starts and uniform priors as the paper. Hexner and nominal landing use ten steps, coupled flight 30 and TwoArmLift 32. The simulator tasks use the unrestricted LQ models throughout. We compare implementations on CPU in double precision. Each seed runs in a fresh process. Time begins after initialization and a warm-up with no retained update. The JAX timer includes synchronized gradient and optimizer steps. The Torch timer includes forward, backward and Adam. Setup includes model construction and warm-up including JAX compilation, excluding imports. Checkpoint serialization and evaluation are outside both timers. Process high-water RSS includes the runtime. CPU backend, compilation, network size and parameterization affect these numbers.
 
-The full primal CAMS arm uses the released players, path construction, loss, gradients, clipped momentum optimizers and simultaneous timing. We supply an LQ environment, batch the optimizer calls under JIT and disable pruning and per-step logging. The tests compare one update against the upstream step. The neural networks have two 32-unit hidden layers per step after the root, tanh command heads scaled by 14 on the homing games and 3 on the long grids, and a fixed revealing final label law. The scales restrict the neural policy class. The games and evaluation allow unrestricted deviations. The solver defaults are 0.003 and 0.01 learning rates, momentum 0.6 and gradient norm clip √10. These are configurations of the released solver, not a replication of a specific published runtime or hyperparameter sweep.
+The full primal comparison uses the released path construction, loss, gradients, clipped momentum optimizers and simultaneous timing with an LQ environment. We batch updates under JIT and disable pruning and per-step logging. The last label law is fixed to reveal the type.
+
+For Hexner and landing, both players and their training opponents have free root commands and linear command outputs. We keep two width-32 hidden layers, using ReLU followed by tanh. A fixed policy therefore has bounded features for arbitrary opponent actions. Its weights set the output range. There is no prescribed command limit during training, execution or response evaluation. This is an adaptation of CAMS-MPC. A preliminary trial with two ReLU layers and linear outputs produced extreme responses in landing and is excluded. For flight and TwoArmLift the original networks use two ReLU layers and tanh commands scaled by 3. The games and evaluation allow unrestricted deviations.
+
+The solver defaults are 0.003 and 0.01 learning rates, momentum 0.6 and gradient norm clip √10. These are configurations of the released solver, not a replication of a specific published runtime or hyperparameter sweep.
 
 The released full path constructor stores a K-column int32 matrix before pruning. For flight and TwoArmLift the index storage alone is 120 and 512 GiB respectively. The latter also exceeds signed int32 indexing. These are calculated storage requirements. No full-grid timing is reported there.
 
@@ -22,7 +26,7 @@ In flight and TwoArmLift the scalar Riccati policy already uses exact conditiona
 
 Each saved Riccati P1 uses the paper's encoder with separation 0.001. Quadratic elimination gives the simultaneous worst-response cost. In landing we subtract the certified reference endpoints to obtain an interval. On the other grids we use analytical or numerically matching security values.
 
-For neural P1 on short grids, keep one P2 vector per completed history. Optimize these vectors by L-BFGS-B from zero and the rollout of the primal response network. Evaluate all 1,024 paths after each deviation, recomputing actions and probabilities. Retain only witnesses with distinct sibling actions on the response tree. Any such response is executable from observed controls, even if the other P2 policies tried during optimization have collisions. The deviation gives a lower bound on P1 exploitability. The landing sensitivity check separately restricts all P2 components to ±14 and repeats the search at the last checkpoint. Independent JAX replay recomputes the final costs using the upstream loss.
+For neural P1 on short grids, keep one P2 vector per completed history. Optimize these vectors by L-BFGS-B from zero and the rollout of the primal response network. Evaluate all 1,024 paths after each deviation, recomputing actions and probabilities. Retain only witnesses with distinct sibling actions on the response tree. Any such response is executable from observed controls, even if the other P2 policies tried during optimization have collisions. The deviation gives a lower bound on P1 exploitability. Independent JAX replay recomputes the final costs using the upstream loss.
 
 On the long grids, evaluate a previously fitted feasible causal affine P2 on 8,192 fresh paths. The estimate has sampling error. We also enumerate all prefixes of length 14, minimize the remaining quadratic cost by type against this same P2 and average over prefixes. This relaxes P1's remaining decisions and yields a deterministic lower bound. For a second bound subtract the typewise minimum from the realized cost and average over the terminal posterior. These nonnegative residuals are truncated at each of 0.002, 0.01, 0.02, 0.05, 0.2 and 1. For cap c, subtract c times sqrt(log(540/0.05)/(2 × 8192)) from the sample mean. Add back the prior-weighted minima and subtract the reference upper endpoint. Hoeffding's inequality with a union bound over two games, five seeds, nine checkpoints and six caps gives simultaneous 95% coverage under independent evaluation draws. Take the larger of this bound and the prefix bound. Evaluation draws are shared across checkpoints, which does not require independence between checkpoints.
 
@@ -39,17 +43,16 @@ export J="$W/jax/bin/python"
 uv pip install --python "$J" jax==0.9.2 jaxlib==0.9.2 flax==0.12.6 optax==0.2.8 numpy==2.5.3 scipy==1.18.1
 export JAX_PLATFORMS=cpu JAX_ENABLE_X64=True
 "$PY" -m experiments.cams_inputs "$W/games"
-"$J" -m experiments.cams_train "$W/games/hexner.npz" "$W/check" --check --times .1
+"$J" -m experiments.cams_train "$W/games/hexner.npz" "$W/check" --unrestricted --check --times .1
 "$J" -m experiments.cams_validate "$W/games" > "$W/validation.json"
 bash experiments/cams_runs.sh
 "$PY" -m experiments.cams_score "$W/games" "$W/official"/*
-"$PY" -m experiments.cams_witness "$W/games" "$W/official"/landing-*
 "$J" -m experiments.cams_replay "$W/official" "$W/games" > "$W/replay.json"
 ```
 
 The sampled and full CAMS arms use identical initial weights for a given game and seed. Riccati uses its own parameterization. Wall-time checkpoints can differ in update count across machines. New weights and response tables are written to W. The original final checkpoints for the timing comparison are included below.
 
-The reported sweep ran the neural jobs first (WITH_TREE=0), then the default driver to add the tree jobs. The default fresh run alternates order across seeds. CPU evaluations may run alongside training in the recorded sweep. Use the same hardware and inspect absolute times only within this protocol. The deployed policy uses normalized Bayes updates on all grids. On the short grids we keep the original numerical floor during the response search and primal diagnostics, then score each feasible candidate with normalized beliefs as in joint play. A training denominator below 1e-8 would break the score identity. We make no unconditional unbiasedness claim. The rational reference in landing includes a P1 command of magnitude 50.41. Restricting the P2 search alone leaves this policy-class difference in place.
+We reused the existing Riccati and long-grid checkpoints and retrained all ten-step neural policies at both support sizes. Up to four neural training jobs ran concurrently on the same CPU with some simultaneous evaluation. The optimizer times measure elapsed update time under that load. Update counts depend on hardware and contention. The default driver alternates training order across seeds. The deployed policy uses normalized Bayes updates on all grids. On the short grids we keep the original numerical floor during the response search and primal diagnostics, then score each feasible candidate with normalized beliefs as in joint play. A training denominator below 1e-8 would break the score identity. We make no unconditional unbiasedness claim. The earlier runs with prescribed output ranges are separate sensitivity experiments. Changing the hidden activation as well as the command head prevents attributing differences solely to removing a limit.
 
 ## Rebuild the comparison
 
@@ -62,6 +65,8 @@ After the replay command, collect the 50 P1 runs with the following command.
 The [archived results](../results/simultaneous/cams-lq/README.md) include the direction of each bound, individual seeds, first recorded times and the input policies for the long-grid evaluation. The two portable reference files store the starts, priors, P2 affine policies, number of shared opening moves and the causal coordinate correction D. Export recomputes both security endpoints directly. To recreate the figure without training, copy the archived results to a writable directory and run `python -m experiments.cams_report` with that directory as its only argument.
 
 ## Landing sensitivity
+
+The fixed-range screen below uses the original scaled tanh architecture. Its settings and bounded response diagnostic are separate from the primary results. The final command also tabulates the primary P1 checkpoints without a prescribed command range.
 
 Use the two Python environments, exported game and external solver above. Start with an empty directory S. The screen uses 512 updates per fit with seeds 10 and 11. The grid in experiments/landing_sweep.py varies both players' command scale and width together, and the two learning rates jointly or separately. The feedback selection minimizes the mean final gap lower bound from the stronger of two feasible deviations per seed. One search is unrestricted. The other caps each P2 coordinate at 14, even for networks scaled by 3 or 64. This cap never changes the reference game. A weak optimizer can make the feedback score optimistic.
 
@@ -95,12 +100,12 @@ For Figure 10 and the last column of Table 2, CAMS-MPC uses the informed policy 
 
 | Grid | Riccati and our dual solver | Full primal and dual | Sampled primal and dual |
 | --- | ---: | ---: | ---: |
-| Hexner | ≤ 5.14e−5 | ≥ 0.604 | ≥ 0.578 |
-| Landing | [0.214, 23.4] | ≥ 1010 | ≥ 1090 |
+| Hexner | ≤ 5.14e−5 | ≥ 0.373 | ≥ 0.340 |
+| Landing | [0.214, 23.4] | ≥ 26.9 | ≥ 30.3 |
 | Coupled flight | ≤ 7.10e−5 | — | ≥ 0.112 |
 | TwoArmLift | ≤ 1.11e−8 | — | ≥ 9.46 |
 
-The main comparison uses two dual atoms for two types. This is a fixed-width variant of CAMS-MPC motivated by the support bound for the ordered game. We retain the [original three-atom runs](../results/simultaneous/cams-lq/dual-three.json) with the same P1 checkpoints, initial dual coordinates and dual budget. With full enumeration their median lower bounds were 0.554 and 1,020 in Hexner and landing. With sampling the four lower bounds in table order were 0.517, 1,040, 0.109 and 9.18. The full dual tree shrinks from 59,049 leaves to 1,024. Median updates increased from 793 to 7,308 in Hexner and from 660 to 5,494 in landing. Lower bounds cannot determine which width produced less exploitable play.
+The main comparison uses two dual atoms for two types. This is a fixed-width variant of CAMS-MPC motivated by the support bound for the ordered game. We also train [three-atom policies](../results/simultaneous/cams-lq/dual-three.json) with the same P1 checkpoints, initial dual coordinates and dual budget. With full enumeration their median lower bounds were 0.392 and 27.4 in Hexner and landing. With sampling the four lower bounds in table order were 0.355, 28.1, 0.109 and 9.18. The full dual tree shrinks from 59,049 leaves to 1,024 when going from three atoms to two. Median updates increased from 648 to 6,222 in Hexner and from 515 to 5,826 in landing. Lower bounds cannot determine which width produced less exploitable play.
 
 These are medians of bounds over five seeds at the nominal start. The CAMS policies receive 20 optimizer seconds each, first primal and then dual. Plot time starts after the primal solve. Dual jobs ran concurrently on CPU, so these results do not measure end-to-end solver speed. The [per-seed records](../results/simultaneous/cams-lq/dual.json) include the untrained pair, the final P1 with the initial dual network, and eight further dual checkpoints. We recompute the starting dual coordinates for the untrained pair using the initial primal policies.
 
@@ -147,24 +152,25 @@ The [released checkpoints](../results/simultaneous/cams-lq/riccati) include ever
 
 ### CAMS-MPC dual training
 
-Follow the primal training instructions above first. The public ICLR branch supplies the primal solver. This repository includes a portable implementation of the dual model used for these LQ runs. Its first checkpoint matched the original dual solver adapter within 6e−17 in the seed-zero checks for the full short and sampled long grids. We also compared one compressed full-tree update against direct expansion of the original dual solver on Hexner and landing.
+Follow the primal training instructions above first. The public ICLR branch supplies the primal solver. This repository includes a portable implementation of the dual model used for these LQ runs. The dual trainer uses the same command parameterization as the corresponding primal trainer. Save each support size in its own directory.
 
 ~~~sh
 for atoms in 2 3; do
     dir="$W/dual"
     if [ "$atoms" = 3 ]; then dir="$W/dual-three"; fi
     "$PY" -m experiments.cams_dual_start "$W" "$dir"
-    for game in hexner landing flight-bullet manipulation; do
-        "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$dir" --atoms "$atoms" --sample
+    for game in flight-bullet manipulation; do
+        "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$dir" --atoms "$atoms" --sample --scale 3
     done
     for game in hexner landing; do
-        "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$dir" --atoms "$atoms"
+        "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$dir" --atoms "$atoms" --unrestricted --sample
+        "$J" -m experiments.cams_dual_train "$W/games/$game.npz" "$dir" --atoms "$atoms" --unrestricted
     done
     "$PY" -m experiments.cams_dual_score "$W" "$dir"/*
 done
 ~~~
 
-Use a fresh output directory for a new sweep. The trainer skips completed fits. The two conditional costs of the primal networks initialize the dual variable, by enumeration on the short grids and 8,192 draws per type on the long grids. Each dual head outputs a distribution on M commands and M vectors translated so their weighted mean equals the current dual variable. Subtract the incurred stage loss from both coordinates after each move. Terminal training uses log-sum-exp of the dual coordinates minus the typewise terminal losses. The auxiliary P1 response sees the state and first dual coordinate before the draw. Both are approximations to the ordered dual recursion. Training uses the primal width and command scales, momentum 0.6, norm clipping at √10, ascent at 0.003 for the P1 opponent and descent at 0.01 for dual P2. Enumeration sums all M^10 terminal histories via common prefixes. The sampled version draws 256 paths with a leave-one-out baseline.
+Use a fresh output directory for a new sweep. The trainer skips completed fits. The two conditional costs of the primal networks initialize the dual variable, by enumeration on the short grids and 8,192 draws per type on the long grids. Each dual head outputs a distribution on M commands and M vectors translated so their weighted mean equals the current dual variable. Subtract the incurred stage loss from both coordinates after each move. Terminal training uses log-sum-exp of the dual coordinates minus the typewise terminal losses. The auxiliary P1 response sees the state and first dual coordinate before the draw. Both are approximations to the ordered dual recursion. Training uses the primal width and command heads, momentum 0.6, norm clipping at √10, ascent at 0.003 for the P1 opponent and descent at 0.01 for dual P2. Enumeration sums all M^10 terminal histories via common prefixes. The sampled version draws 256 paths with a leave-one-out baseline.
 
 ### Rebuild the paired comparison from fresh runs
 

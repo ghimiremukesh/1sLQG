@@ -9,11 +9,11 @@ The ten-step games use the full signaling tree. Flight and TwoArmLift use the sc
 | Game | Method | Setup (s) | Train (s) | Updates | ms/update | Peak MiB | Initial P1 | Final P1 |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Hexner | Tree Riccati | 0.52 | 20.02 | 720 | 27.80 | 294 | upper 0.436 | upper 1.03e-4 |
-| Hexner | CAMS-MPC | 3.48 | 20.00 | 2805 | 7.13 | 508 | lower 4.45 | lower 0.00156 |
-| Hexner | Sampled CAMS-MPC | 3.35 | 20.00 | 6970 | 2.87 | 500 | lower 4.45 | lower 0.00112 |
+| Hexner | CAMS-MPC | 8.53 | 20.00 | 1617 | 12.37 | 521 | lower 1.43 | lower 0.24 |
+| Hexner | Sampled CAMS-MPC | 4.72 | 20.00 | 3903 | 5.13 | 492 | lower 1.43 | lower 0.191 |
 | Drone landing | Tree Riccati | 0.71 | 20.03 | 363 | 55.20 | 312 | upper 1.11 | upper 0.235 |
-| Drone landing | CAMS-MPC | 3.97 | 20.00 | 2398 | 8.34 | 545 | lower 3620 | lower 2020 |
-| Drone landing | Sampled CAMS-MPC | 3.98 | 20.00 | 5978 | 3.35 | 529 | lower 3620 | lower 2050 |
+| Drone landing | CAMS-MPC | 10.86 | 20.01 | 1460 | 13.70 | 569 | lower 75.4 | lower 9.31 |
+| Drone landing | Sampled CAMS-MPC | 5.60 | 20.00 | 3696 | 5.41 | 497 | lower 75.4 | lower 20.1 |
 | Coupled flight | Scalar Riccati | 0.69 | 0.25 | 300 | 0.83 | 277 | upper 0.0127 | upper 1.42e-4 |
 | Coupled flight | Sampled CAMS-MPC | 7.67 | 20.01 | 1880 | 10.64 | 748 | lower 0.971 | lower 0.0219 |
 | TwoArmLift | Scalar Riccati | 0.50 | 0.25 | 300 | 0.83 | 278 | upper 3.16e-4 | upper 2.21e-8 |
@@ -36,8 +36,8 @@ Number of CAMS runs whose P1 gap lower bound exceeded each tolerance at every sa
 
 | Game | Method | 0.25 | 0.1 | 0.01 | 0.0001 | 1e-06 |
 |---|---|---|---|---|---|---|
-| Hexner | CAMS-MPC | 1/5 | 1/5 | 1/5 | 5/5 | 5/5 |
-| Hexner | Sampled CAMS-MPC | 1/5 | 2/5 | 2/5 | 5/5 | 5/5 |
+| Hexner | CAMS-MPC | 2/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+| Hexner | Sampled CAMS-MPC | 0/5 | 5/5 | 5/5 | 5/5 | 5/5 |
 | Drone landing | CAMS-MPC | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
 | Drone landing | Sampled CAMS-MPC | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
 | Coupled flight | Sampled CAMS-MPC | 0/5 | 0/5 | 5/5 | 5/5 | 5/5 |

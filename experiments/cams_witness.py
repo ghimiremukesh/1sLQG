@@ -46,7 +46,7 @@ def bounded(g, w, scale, plan, *, cap=None):
 
 def check(folder, games):
     doc = json.loads((folder / "score.json").read_text())
-    if doc["game"] != "landing" or "scale" not in doc:
+    if doc["game"] != "landing" or doc.get("scale") is None:
         return
     g = read(games / "landing.npz")
     row = doc["rows"][-1]

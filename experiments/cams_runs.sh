@@ -9,8 +9,8 @@ mkdir -p "$W/official"
 for seed in 0 1 2 3 4; do
  for name in hexner landing flight-bullet manipulation; do
   case "$name" in
-    hexner|landing) arms="full sample"; scale=14 ;;
-    *) arms="sample"; scale=3 ;;
+    hexner|landing) arms="full sample"; control=(--unrestricted) ;;
+    *) arms="sample"; control=(--scale 3) ;;
   esac
   if [[ ${WITH_TREE:-1} == 1 ]]; then
     if ((seed % 2)); then arms="tree $arms"; else arms="$arms tree"; fi
@@ -24,7 +24,7 @@ for seed in 0 1 2 3 4; do
     else
       samples=0
       if [[ $method == sample ]]; then samples=256; fi
-      "$J" -m experiments.cams_train "$W/games/$name.npz" "$out" --seed "$seed" --samples "$samples" --scale "$scale" --times .1 .5 1 2 5 10 15 20
+      "$J" -m experiments.cams_train "$W/games/$name.npz" "$out" --seed "$seed" --samples "$samples" "${control[@]}" --times .1 .5 1 2 5 10 15 20
     fi
   done
  done

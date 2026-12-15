@@ -17,6 +17,11 @@ from .fit_security import problem
 from .p1_homing import probabilities
 
 
+def command(raw, scale):
+    """A null scale denotes unbounded output in both training and replay."""
+    return raw if scale is None else scale * raw.tanh()
+
+
 def network(w, x, p, k, scale, side):
     if k == 0:
         mu = (
@@ -25,8 +30,8 @@ def network(w, x, p, k, scale, side):
             else w["b/root_mu"][None].expand(len(x), -1)
         )
         if side == "b":
-            return scale * mu.tanh()
-        return scale * mu.tanh(), w["a/root_logits"].softmax(-1)[None].expand(
+            return command(mu, scale)
+        return command(mu, scale), w["a/root_logits"].softmax(-1)[None].expand(
             len(x), -1, -1
         )
     stem = f"{side}/step{k}/Dense_"
@@ -34,8 +39,9 @@ def network(w, x, p, k, scale, side):
     def layer(h, n):
         return h @ w[stem + str(n) + "/kernel"] + w[stem + str(n) + "/bias"]
 
-    h = layer(layer(torch.cat((x, p[:, :1]), 1), 0).relu(), 1).relu()
-    mu = scale * layer(h, 2).tanh()
+    h = layer(layer(torch.cat((x, p[:, :1]), 1), 0).relu(), 1)
+    h = h.tanh() if scale is None else h.relu()
+    mu = command(layer(h, 2), scale)
     if side == "b":
         return mu
     if stem + "3/bias" in w:
@@ -110,14 +116,17 @@ def search(g, w, scale, iters=50):
 
     results = []
     bounded = []
-    limits = torch.cat(
-        [plan.new_full((2**k, 1), scale / np.sqrt(2**k)) for k in range(int(g["K"]))]
+    factors = torch.cat(
+        [plan.new_full((2**k, 1), np.sqrt(2**k)) for k in range(int(g["K"]))]
     )
 
     def record(candidate):
         value, _, distance = enumerate_cost(g, w, scale, candidate, True)
         if distance > 0 and np.isfinite(value):
             results.append((value, distance, candidate))
+        if scale is None:
+            return
+        limits = scale / factors
         clipped = candidate.clamp(-limits, limits)
         val, _, dist = enumerate_cost(g, w, scale, clipped, True)
         if dist > 0 and np.isfinite(val):
@@ -142,8 +151,8 @@ def search(g, w, scale, iters=50):
         "sep": distance,
         "kind": "feasible response",
         "se": 0.0,
-        "max_control": float((chosen / limits).abs().max() * scale),
-        "bounded_lower": max(bounded) - g["hi"].item(),
+        "max_control": float((chosen * factors).abs().max()),
+        "bounded_lower": max(bounded) - g["hi"].item() if bounded else None,
     }, chosen
 
 

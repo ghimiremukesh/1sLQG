@@ -98,7 +98,7 @@ def defaults(official, out, game):
             f = official / f"landing-{arm}-{seed}"
             d = load(f / "score.json")
             row = d["rows"][-1]
-            assert d["scale"] == 14 and d["width"] == 32 and d["seed"] == seed
+            assert d["scale"] is None and d["width"] == 32 and d["seed"] == seed
             w = read(f"{f}/{row['step']}.npz")
             table = nominal(g, w, d["scale"])
             assert table["valid"]
@@ -108,7 +108,6 @@ def defaults(official, out, game):
             data[f.name] = {
                 "table": table,
                 "feedback_lower": row["lower"],
-                "box_lower": load(f / "bounded.json")["lower"],
                 "step": row["step"],
             }
     (out / "defaults.json").write_text(
@@ -124,7 +123,7 @@ def report(out):
         "",
         "The P1 gap is the worst simultaneous response cost less the unrestricted game value. Each feedback entry is a feasible lower bound. Table entries use simultaneous quadratic elimination, displaying the upper endpoint rounded to nearest (interval width below 1e-8 before rounding).",
         "",
-        "## Screening",
+        "## Sensitivity to a fixed output range",
         "",
         "Means across seeds 10 and 11 after 512 updates. Rate factors multiply 0.003 for P1 and 0.01 for P2. Full enumerates 1,024 paths. Sample draws 256 per update.",
         "",
@@ -195,9 +194,9 @@ def report(out):
         original = load(out / "defaults.json")
         lines += [
             "",
-            "## Original landing fits",
+            "## Landing without a prescribed command range",
             "",
-            "These are the original seeds 0–4, each evaluated twice at the same final weights. Only the P1 deployment changes. See [paired records](defaults.json).",
+            "These are the primary fits for seeds 0–4, each evaluated twice at the same final weights. Only the P1 deployment changes. See [paired records](defaults.json).",
             "",
             "| Solver | Median feedback lower bound | Median table gap | Table below feedback bound |",
             "|---|---:|---:|---:|",

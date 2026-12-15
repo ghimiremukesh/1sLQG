@@ -1,76 +1,66 @@
 {
   "hexner": {
     "hexner-full-0": {
-      "response-2785": 0.0
+      "response-1648": 2.7755575615628914e-17
     },
     "hexner-full-1": {
-      "response-2805": 5.551115123125783e-17
+      "response-1594": 2.7755575615628914e-17
     },
     "hexner-full-2": {
-      "response-2777": 5.551115123125783e-17
+      "response-1617": 0.0
     },
     "hexner-full-3": {
-      "response-2856": 5.551115123125783e-17
+      "response-1448": 0.0
     },
     "hexner-full-4": {
-      "response-2829": 1.7763568394002505e-15
+      "response-2143": 5.551115123125783e-17
     },
     "hexner-sample-0": {
-      "response-6991": 5.551115123125783e-17
+      "response-3666": 0.0
     },
     "hexner-sample-1": {
-      "response-6577": 0.0
+      "response-3903": 2.7755575615628914e-17
     },
     "hexner-sample-2": {
-      "response-6970": 0.0
+      "response-3943": 5.551115123125783e-17
     },
     "hexner-sample-3": {
-      "response-7007": 5.551115123125783e-17
+      "response-3553": 1.6653345369377348e-16
     },
     "hexner-sample-4": {
-      "response-6696": 6.661338147750939e-16
+      "response-4222": 1.1102230246251565e-16
     }
   },
   "landing": {
     "landing-full-0": {
-      "response-2402": 4.547473508864641e-13,
-      "bounded": 5.684341886080802e-14
+      "response-1469": 1.7763568394002505e-15
     },
     "landing-full-1": {
-      "response-2394": 2.0600054995156825e-10,
-      "bounded": 5.684341886080802e-14
+      "response-1434": 0.0
     },
     "landing-full-2": {
-      "response-2303": 5.338733899407089e-10,
-      "bounded": 0.0
+      "response-1361": 0.0
     },
     "landing-full-3": {
-      "response-2471": 2.7466739993542433e-10,
-      "bounded": 0.0
+      "response-1460": 5.329070518200751e-15
     },
     "landing-full-4": {
-      "response-2398": 2.2737367544323206e-13,
-      "bounded": 0.0
+      "response-1874": 0.0
     },
     "landing-sample-0": {
-      "response-6019": 1.000444171950221e-11,
-      "bounded": 1.1368683772161603e-13
+      "response-3696": 2.6645352591003757e-15
     },
     "landing-sample-1": {
-      "response-5949": 6.821210263296962e-12,
-      "bounded": 0.0
+      "response-3638": 3.3306690738754696e-15
     },
     "landing-sample-2": {
-      "response-6029": 1.3642420526593924e-11,
-      "bounded": 2.842170943040401e-14
+      "response-3759": 2.842170943040401e-14
     },
     "landing-sample-3": {
-      "response-5978": 6.821210263296962e-13,
-      "bounded": 4.263256414560601e-14
+      "response-3188": 1.0658141036401503e-14
     },
     "landing-sample-4": {
-      "response-5905": 4.547473508864641e-13,
-      "bounded": 2.842170943040401e-14
+      "response-4116": 1.4210854715202004e-14
     }
   }
 }

@@ -7,12 +7,12 @@ from pathlib import Path
 
 from jax.flatten_util import ravel_pytree
 
+from .cams_linear import LinearCommands
 from .cams_train import (
     Environment,
     init,
     jax,
     np,
-    player_jax,
     sampled_loss,
     solver_jax,
 )
@@ -20,14 +20,8 @@ from .cams_train import (
 
 def audit(path, seed=0, batches=128):
     g = Environment(path)
-    params = {
-        "d": g.B1.shape[1],
-        "feat_dim": len(g.x) + 1,
-        "K": g.K,
-        "box_acc": 14.0,
-        "hidden": 32,
-    }
-    a, b = player_jax.CAMSInformed(I=2, **params), player_jax.BR(**params)
+    a = LinearCommands(g.B1.shape[1], g.K, 32, True)
+    b = LinearCommands(g.B1.shape[1], g.K, 32, False)
     r, t = jax.random.split(jax.random.PRNGKey(seed))
     pa, pb = init(a, g, r), init(b, g, t)
     with tempfile.TemporaryDirectory() as tmp:

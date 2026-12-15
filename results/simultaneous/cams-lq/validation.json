@@ -1,42 +1,42 @@
 {
   "hexner": {
     "cost": {
-      "norm": 2.6904088865879814,
-      "relative_error": 0.007125835683694433,
-      "error_over_rms_se": 1.705880513035144,
-      "single_batch_relative_rms": 0.04725983274968198
+      "norm": 0.026199286701078232,
+      "relative_error": 0.052487333577719605,
+      "error_over_rms_se": 1.986924941840722,
+      "single_batch_relative_rms": 0.29886704801096486
     },
     "P1": {
-      "norm": 10.567142673259035,
-      "relative_error": 0.01027923039141349,
-      "error_over_rms_se": 1.0051284598979144,
-      "single_batch_relative_rms": 0.1157028388731216
+      "norm": 0.7295956085004841,
+      "relative_error": 0.010955879971267396,
+      "error_over_rms_se": 1.0437895277593798,
+      "single_batch_relative_rms": 0.11875155771189043
     },
     "P2": {
-      "norm": 15.158092133676387,
-      "relative_error": 0.008297244663409373,
-      "error_over_rms_se": 1.4311207240695145,
-      "single_batch_relative_rms": 0.06559377269000463
+      "norm": 1.0483995147328895,
+      "relative_error": 0.010104005933793528,
+      "error_over_rms_se": 1.768404880272296,
+      "single_batch_relative_rms": 0.0646423107525865
     }
   },
   "landing": {
     "cost": {
-      "norm": 27.304982008846395,
-      "relative_error": 0.0108152186179975,
-      "error_over_rms_se": 0.6384659262447437,
-      "single_batch_relative_rms": 0.19164723717755938
+      "norm": 35.06821760732903,
+      "relative_error": 0.008949169289678111,
+      "error_over_rms_se": 1.2574223400523004,
+      "single_batch_relative_rms": 0.08052051361460098
     },
     "P1": {
-      "norm": 918.9489229709799,
-      "relative_error": 0.008910911922961923,
-      "error_over_rms_se": 0.8859472205681677,
-      "single_batch_relative_rms": 0.1137939796141184
+      "norm": 24.511243977459433,
+      "relative_error": 0.048230623643447414,
+      "error_over_rms_se": 0.7085685825969813,
+      "single_batch_relative_rms": 0.7700979552695894
     },
     "P2": {
-      "norm": 1611.1624322173934,
-      "relative_error": 0.004956876662684279,
-      "error_over_rms_se": 1.092560851695314,
-      "single_batch_relative_rms": 0.05132955069734619
+      "norm": 30.895217549353593,
+      "relative_error": 0.003990518149822794,
+      "error_over_rms_se": 0.7916041526132089,
+      "single_batch_relative_rms": 0.05703299933175431
     }
   }
 }

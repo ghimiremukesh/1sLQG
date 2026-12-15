@@ -9,7 +9,7 @@ from pathlib import Path
 
 import torch
 
-from experiments.cams_score import network, posterior, read, stage, terminal
+from experiments.cams_score import command, network, posterior, read, stage, terminal
 
 
 def dual_policy(w, x, z, k, scale):
@@ -25,13 +25,14 @@ def dual_policy(w, x, z, k, scale):
             name = prefix + str(j)
             return h @ w[name + "/kernel"] + w[name + "/bias"]
 
-        h = layer(layer(torch.cat((x, z), 1), 0).relu(), 1).relu()
+        h = layer(layer(torch.cat((x, z), 1), 0).relu(), 1)
+        h = h.tanh() if scale is None else h.relu()
         mu = layer(h, 2).reshape(len(x), atoms, -1)
         raw = layer(h, 3).reshape(len(x), atoms, 2)
         logits = layer(h, 4) if prefix + "4/bias" in w else x.new_ones((len(x), atoms))
     rho = logits.softmax(1)
     children = raw + (z - (rho[:, :, None] * raw).sum(1))[:, None, :]
-    return rho, scale * mu.tanh(), children
+    return rho, command(mu, scale), children
 
 
 def complete_information(g, i):
