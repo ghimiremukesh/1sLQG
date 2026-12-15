@@ -218,12 +218,12 @@ def plot(docs, output):
     plt.close(fig)
 
 
-def dual_plot(dual, output):
+def dual_plot(dual, output, own):
     """Hold final primal fixed for the second, dual training phase."""
     import matplotlib.pyplot as plt
 
     plt.rcParams["pdf.fonttype"] = 42
-    fig, axes = plt.subplots(2, 2, figsize=(7.8, 3.9), layout="constrained")
+    fig, axes = plt.subplots(2, 2, figsize=(7.8, 4.1), layout="constrained")
     for ax, game, title in zip(axes.flat, GAMES, TITLES, strict=True):
         for arm, color, marker in [
             ("full", "#b64c19", "o"),
@@ -247,16 +247,43 @@ def dual_plot(dual, output):
                 lw=1.4,
                 label=LABEL[arm],
             )
+        runs = own[f"{game}-tree"]
+        color = "#00796b"
+        if game == "landing":
+            paths = [run["rows"][1:] for run in runs]
+            xs = np.median([[r["dual_s"] for r in run] for run in paths], axis=0)
+            for field, style, label in [
+                ("pair_lower", "--", "Ours, lower"),
+                ("pair_upper", "-", "Ours, upper"),
+            ]:
+                ys = np.array([[r[field] for r in run] for run in paths])
+                ax.plot(
+                    xs, np.median(ys, axis=0), style, color=color, lw=1.45, label=label
+                )
+                ax.fill_between(xs, ys.min(0), ys.max(0), color=color, alpha=0.12, lw=0)
+        else:
+            xs = [run["rows"][-1]["dual_s"] for run in runs]
+            ys = [run["rows"][-1]["pair_upper"] for run in runs]
+            ax.scatter(
+                np.median(xs),
+                np.median(ys),
+                marker="D",
+                s=23,
+                color=color,
+                label="Ours, exact",
+                clip_on=False,
+                zorder=4,
+            )
         ax.set_yscale("log")
         ax.set_xscale("symlog", linthresh=0.1)
-        ax.set_xlim(-0.009, 24)
+        ax.set_xlim(-0.012, 25)
         ticks = {
-            "hexner": [0.5, 1, 2, 4],
-            "landing": [600, 1000, 1500],
-            "flight-bullet": [0.1, 0.2, 0.5, 1],
-            "manipulation": [5, 7, 10],
+            "hexner": [1e-4, 1e-2, 1],
+            "landing": [0.1, 1, 10, 100, 1000],
+            "flight-bullet": [1e-4, 1e-2, 1],
+            "manipulation": [1e-8, 1e-5, 1e-2, 10],
         }[game]
-        ax.set_yticks(ticks, [str(y) for y in ticks])
+        ax.set_yticks(ticks)
         ax.minorticks_off()
         ax.set_xticks([0, 0.1, 1, 5, 20], ["0", "0.1", "1", "5", "20"])
         ax.set_title(title, fontsize=10, pad=3)
@@ -264,19 +291,26 @@ def dual_plot(dual, output):
         ax.tick_params(labelsize=8)
         ax.spines[["right", "top"]].set_visible(False)
         if ax in axes[:, 0]:
-            ax.set_ylabel("Pair lower bound", fontsize=9)
+            ax.set_ylabel("Exploitability", fontsize=9)
         if ax in axes[1]:
-            ax.set_xlabel("Dual training time (s)", fontsize=9)
-    handles, labels = axes.flat[0].get_legend_handles_labels()
+            ax.set_xlabel("P2 solve time (s)", fontsize=9)
+    h, labels = axes.flat[0].get_legend_handles_labels()
+    l, names = axes.flat[1].get_legend_handles_labels()
     fig.legend(
-        handles, labels, loc="outside upper center", ncol=2, frameon=False, fontsize=9
+        h + l[-2:],
+        [v + " (lower)" for v in labels[:2]] + [labels[2]] + names[-2:],
+        loc="outside upper center",
+        ncol=5,
+        frameon=False,
+        fontsize=8,
+        columnspacing=1.25,
     )
     for suffix in ["pdf", "png"]:
         fig.savefig(output / f"cams_dual.{suffix}", dpi=190)
     plt.close(fig)
 
 
-def tables(summary, output, dual=None):
+def tables(summary, output, dual=None, own=None):
     def fmt(val, upper):
         # Preserve the direction of the printed inequality at three significant figures.
         if val > 0:
@@ -319,14 +353,25 @@ def tables(summary, output, dual=None):
             sign = r"\leq" if arm == "tree" else r"\geq"
             upper = arm == "tree"
             bounds = [s["init"], s["median"]]
-            if dual is not None:
-                if upper:
-                    bounds.append(s["median"] / 2)
-                else:
-                    bounds.append(
-                        np.median([row["pair_lower"] for row in dual[game + "-" + arm]])
-                    )
             tex = ["$" + sign + " " + fmt(value, upper) + "$" for value in bounds]
+            if dual is not None:
+                tag = game + "-" + arm
+                runs = (own if upper else dual)[tag]
+                last = [r["rows"][-1] for r in runs]
+                seconds = np.median([r["dual_s"] for r in last])
+                fields.append(f"{seconds:.4f}" if seconds < 0.1 else f"{seconds:.2f}")
+                if upper:
+                    high = np.median([r["pair_upper"] for r in last])
+                    if game == "landing":
+                        low = np.median([r["pair_lower"] for r in last])
+                        tex.append(
+                            "$[" + fmt(low, False) + ", " + fmt(high, True) + "]$"
+                        )
+                    else:
+                        tex.append(r"$\leq " + fmt(high, True) + "$")
+                else:
+                    low = np.median([r["exploitability_lower"] for r in last])
+                    tex.append(r"$\geq " + fmt(low, False) + "$")
             table.append(" & ".join(fields + tex) + r" \\")
             numbers = [
                 fmt(value, upper).replace(r"\times10^{", "e").rstrip("}")
@@ -335,7 +380,7 @@ def tables(summary, output, dual=None):
             md.append(
                 "| "
                 + " | ".join(
-                    [title, *fields[1:]] + [f"{s['direction']} {v}" for v in numbers]
+                    [title, *fields[1:7]] + [f"{s['direction']} {v}" for v in numbers]
                 )
                 + " |"
             )
@@ -385,6 +430,17 @@ def tables(summary, output, dual=None):
                 for t in TARGETS
             ]
             md.append("| " + " | ".join([title, LABEL[arm]] + vals) + " |")
+    if own is not None:
+        md.extend(
+            [
+                "",
+                "## Paired strategies",
+                "",
+                "![Pair exploitability for both solvers](cams_dual.png)",
+                "",
+                "Each method computes its own P2. See the [protocol and paired bounds](../../../docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) for the timing conventions and the landing interval.",
+            ]
+        )
     (output / "README.md").write_text("\n".join(md) + "\n")
     (output / "rows.tex").write_text("\n".join(table) + "\n")
 
@@ -427,13 +483,13 @@ if __name__ == "__main__":
             ),
         )
     plot(docs, output)
-    dual = None
+    dual = own = None
     if not args.collect and (output / "dual.json").exists():
         dual = json.loads((output / "dual.json").read_text())
+        own = json.loads((output / "riccati.json").read_text())
         for tag, runs in docs.items():
-            if tag.endswith("-tree"):
-                continue
-            for run, row in zip(runs, dual[tag], strict=True):
+            tree = tag.endswith("-tree")
+            for run, row in zip(runs, (own if tree else dual)[tag], strict=True):
                 last = run["rows"][-1]
                 if (run["seed"], last["step"], last["checkpoint_sha256"]) != (
                     row["seed"],
@@ -441,7 +497,11 @@ if __name__ == "__main__":
                     row["primal_sha256"],
                 ):
                     raise ValueError(f"Unmatched primal and dual for {tag}")
+                if tree:
+                    if abs(last["B"] - row["rows"][-1]["B"]) > 1e-10:
+                        raise ValueError("Inconsistent response")
+                    continue
                 if row["pair_lower"] != row["rows"][-1]["exploitability_lower"]:
                     raise ValueError("Inconsistent pair bound")
-        dual_plot(dual, output)
-    tables(summary, output, dual)
+        dual_plot(dual, output, own)
+    tables(summary, output, dual, own)

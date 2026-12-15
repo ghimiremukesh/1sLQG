@@ -42,3 +42,9 @@ Number of CAMS runs whose P1 gap lower bound exceeded each tolerance at every sa
 | Drone landing | Sampled CAMS-MPC | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
 | Coupled flight | Sampled CAMS-MPC | 0/5 | 0/5 | 5/5 | 5/5 | 5/5 |
 | TwoArmLift | Sampled CAMS-MPC | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+
+## Paired strategies
+
+![Pair exploitability for both solvers](cams_dual.png)
+
+Each method computes its own P2. See the [protocol and paired bounds](../../../docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) for the timing conventions and the landing interval.
