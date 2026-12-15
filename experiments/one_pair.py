@@ -1,7 +1,7 @@
 """Freeze archived P1 and neural P2 at the same update on each grid."""
 
 import json
-import sys
+import argparse
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -114,7 +114,7 @@ def flight(seed, x, p, w, act):
 
 
 @torch.no_grad()
-def evaluate(folder, name):
+def evaluate(folder, name, *, check=False):
     g, x, p = problem(name)
     d = np.load(ROOT / f"{name}-p1.npz")
     refs = json.loads((ROOT / f"{name}.json").read_text())["rows"]
@@ -160,11 +160,24 @@ def evaluate(folder, name):
                     "exploitability_lower": (B - L) / 2,
                 }
             )
-        print(name, step, L, J, B, flush=True)
-    (folder / f"{name}.json").write_text(json.dumps(rows, indent=2) + "\n")
+        if not check:
+            print(name, step, L, J, B, flush=True)
+    if check:
+        from .replay import compare_rows
+
+        path = ROOT.parent / "one" / f"{name}.json"
+        if folder.resolve() == path.parent.resolve():
+            raise ValueError("Use a separate replay directory")
+        compare_rows(rows, json.loads(path.read_text()), name)
+    (folder / f"{name}.json").write_text(json.dumps(rows, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":
     torch.set_num_threads(1)
-    for name in sys.argv[2:]:
-        evaluate(Path(sys.argv[1]), name)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("games", nargs="+", choices=["cartpole", "landing", "flight-landing"])
+    parser.add_argument("--check", action="store_true", help="Compare with the published policies before writing")
+    args = parser.parse_args()
+    for name in args.games:
+        evaluate(args.folder, name, check=args.check)

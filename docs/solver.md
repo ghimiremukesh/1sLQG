@@ -14,6 +14,12 @@ Subclass [BaseLQGame](../oslqg_bench/lq/games/base_lq_game.py). Supply the initi
 
 Set the horizon K and total duration T. The step size is τ = T/K. Supply discrete dynamics directly. The dense LQ solver uses unrestricted controls. Use the [smooth game interface](tree-ilqr.md) for bounded or nonlinear examples.
 
+## Scope of the implementation
+
+The tree indexer, belief updates and conditional Riccati recursion accept a general number of types. The published benchmarks use two types. Their logit packing, scalar reduction, binary dual feedback and several response routines assume that width. Changing the number of types in a benchmark configuration alone will not generalize those routines.
+
+For the upper bound, the binary encoder shifts only the first control coordinate. The implementation uses the Schur complement in that direction, which is bounded above by the largest eigenvalue in the paper. For the lower bound, fixing a feasible P2 policy lets each type minimize against it. State feedback gives the Riccati calculation in Section 6. The simulator comparison in Appendix B.4 also uses feedback affine in completed P1 controls and minimizes a stacked quadratic. Neither calculation assumes an optimal affine P2.
+
 ## Train and evaluate
 
 1. The example converts binary logits to a dense probability array indexed by time, public node, type and signal. The full shape is (K, I^K, I, I), with I^k live nodes at time k. This representation grows exponentially.

@@ -1,6 +1,6 @@
 # Reproducing the paper
 
-Use Python 3.12 from the repository root. The first block checks the archive and the paired results without retraining. All large assets are stored in parts smaller than 8 MB. The restore command works offline, verifies the original SHA-256 digests and leaves existing checked files alone. The homing commands also restore the required checkpoint automatically.
+Use Python 3.12 from the repository root. The first block checks the archive and replays published policies without retraining. All large assets are stored in parts smaller than 8 MB. The restore command works offline, verifies the original SHA-256 digests and leaves existing checked files alone. The homing commands also restore the required checkpoint automatically.
 
 ~~~bash
 uv sync --locked --extra control
@@ -8,11 +8,17 @@ source .venv/bin/activate
 python tools/restore_assets.py
 python tools/verify_sources.py
 python tools/paired_summary.py
+python -m experiments.replay
+python -m experiments.joint navigation flight-bullet manipulation
 python -m experiments.causal_comparison
 python -m pytest -q
 ~~~
 
+The summary checks arithmetic. The replay recomputes 405 Hexner response costs (Figure 1d), all 16 Hexner pairs (Figure 7) and the joint costs of 295 neural pairs. It checks each against the archive, including initialization. The neural replay uses the stored independent deviations and bounds. See [fresh response searches](paired-results.md#retraining-and-optional-simulators) to recompute those too. The joint command verifies the three fixed-P2 games.
+
 The first and last exploitability columns in the summary average the two deviation gaps at initialization and the final update. The last three columns report the final individual gaps and NashConv. Each row is checked before averaging across seeds. The three neural rows give lower bounds on NashConv and exploitability. Sampling affects the individual gaps in the three fixed-P2 games and private-weight flight.
+
+The legacy homing checkpoint and optional simulator replays are used by the additional examples and tests. The paired replay itself needs only the data in `results/simultaneous`. The older disturbance experiments in `results/reproduction` do not supply the paper figures.
 
 ## Figures and tables
 

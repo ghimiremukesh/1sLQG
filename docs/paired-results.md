@@ -8,11 +8,13 @@ Use the [seven-game key and deviation gap definitions](../README.md#paired-explo
 
 ![Hexner deviation gaps and exploitability](assets/hexner-pair.png)
 
-In [navigation, coupled flight and TwoArmLift](../results/simultaneous/joint), P2 uses fixed exact feedback throughout P1 training. The two response calculations determine NashConv directly. Sampling 8,192 paths estimates the split between players. Shading in the joint plot spans five P1 seeds. The display floor is 1e−12.
+In [navigation, coupled flight and TwoArmLift](../results/simultaneous/joint), P2 uses fixed exact feedback throughout P1 training. The two response calculations determine NashConv directly. Sampling 8,192 paths estimates the split between players. Shading in the joint plot spans five P1 seeds. Updates are shown on a log scale.
 
 In [CartPole, nominal landing and private-weight flight](../results/simultaneous/one), a shared P2 fit per grid uses a stage-specific neural network on state and centered dual coordinates. We adapt the lower-dual objective from *State-Constrained Continuous-Control Zero-Sum Dynamic Games with One-Sided Payoff Information* (Anonymous, 2027, §4.2 and Appendix C). The independent multistart P1 search gives a feasible cost at least L. Subtracting it from B gives a lower bound on NashConv. The joint cost sums CartPole exit histories and nominal landing leaves. Private-weight flight samples uniform tails, affecting only the split between players.
 
 A [common causal correction](causal-comparison.md) permits a single P2 action per history on all seven unrestricted grids. This existence result leaves the computational problem open. Private quadratic weights can make the inverse matrices in elimination depend on posterior belief, so a single quadratic continuation need not close under the recursion. The result does not determine whether an optimal strategy is affine.
+
+The [joint archive](../results/simultaneous/joint/README.md) also contains older affine fits. For the three neural rows, only the fixed P1 and its response cost B are shared with those fits. Use the scores in `one/` for Table 1.
 
 ## Changes in the P2 deviation gap
 
@@ -60,16 +62,17 @@ python tools/render_gallery.py
 python -m experiments.joint navigation flight-bullet manipulation
 mkdir -p runs/replay
 cp results/simultaneous/one/*.npz runs/replay/
-python -m experiments.one_pair runs/replay cartpole landing flight-landing
+python -m experiments.one_pair runs/replay cartpole landing flight-landing --check
+python -m experiments.replay --hexner-only
 python -m experiments.joint_figure runs/replay/joint.png
 python -m experiments.hexner_pair_figure results/simultaneous/hexner/paired-initialization.json runs/replay/hexner.png
 python -m tools.plot_p1_gaps results/simultaneous/p1/traces.json runs/replay/p1.png --cartpole results/simultaneous/p1/private-native.json results/simultaneous/security/cartpole.json
 python -m experiments.simulator_comparison runs/replay/control.png
 ~~~
 
-The summary starts with Hexner at 0.219653 and ends its row at 9.76798e−6. Its paired run replays from saved response values. The trajectory demonstration uses separate [homing arrays](../results/simultaneous/hexner/raw_arrays.npz). The gallery commands rewrite [gallery.json](../results/simultaneous/gallery.json) and the ten GIFs in [assets/gallery](assets/gallery).
+The summary starts with Hexner at 0.219653 and ends its row at 9.76798e−6. The replay recomputes the simultaneous responses and pair costs from the [saved Hexner policies](../results/simultaneous/hexner) and checks all 16 paired checkpoints. The trajectory demonstration uses separate [homing arrays](../results/simultaneous/hexner/raw_arrays.npz). The gallery commands rewrite [gallery.json](../results/simultaneous/gallery.json) and the ten GIFs in [assets/gallery](assets/gallery).
 
-The joint command checks 105 rows per game against the archived responses. The neural replay writes 85 CartPole rows and 105 rows for each landing and flight model to `runs/replay`. It reads the saved independent response searches. Plotters read the published data and write `joint.png`, `hexner.png`, `p1.png` and `control.png` under `runs/replay`. [Additional figure commands](../EXPERIMENTS.md#6-reproducing-the-manuscript-figures) include the two NashConv examples.
+The joint command checks 105 rows per game against the archived responses. The neural replay writes 85 CartPole rows and 105 rows for each landing and flight model to `runs/replay`. The `--check` option compares each field against its archived counterpart before writing. It uses the saved independent response searches. The separate refit command below writes new results without requiring a match. Plotters read the published data and write `joint.png`, `hexner.png`, `p1.png` and `control.png` under `runs/replay`. [Additional figure commands](../EXPERIMENTS.md#6-reproducing-the-manuscript-figures) include the two NashConv examples.
 
 ## Planner comparisons
 

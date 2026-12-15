@@ -149,9 +149,9 @@ def main():
     import matplotlib.pyplot as plt
     import numpy as np
     import torch
-    package = importlib.import_module("MPC_2p0s1" if args.original else "oslqg_bench.lq")
+    package = importlib.import_module(source.name if args.original else "oslqg_bench.lq")
     if args.original and Path(package.__file__).resolve().parent != source:
-        raise RuntimeError("Imported MPC_2p0s1 does not match the supplied checkout.")
+        raise RuntimeError("Imported package does not match the supplied checkout.")
     if args.threads is not None:
         torch.set_num_threads(args.threads)
     torch.manual_seed(123)

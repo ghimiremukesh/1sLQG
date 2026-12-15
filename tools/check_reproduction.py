@@ -17,7 +17,7 @@ def main():
                      bootstrap_95_ci=[-0.123236, -0.087780])
     fresh = json.loads((result_dir / 'noise/summary.json').read_text())
     assert fresh['n'] == reference['n'] == 1600
-    # The paper reports four decimal places. Allow less than half a printed unit.
+    # The legacy disturbance comparison was rounded to four decimal places.
     for key in ('mean_delta', 'std_delta', 'bootstrap_95_ci'):
         np.testing.assert_allclose(fresh[key], reference[key], rtol=0, atol=4e-5, err_msg=key)
     for case in ('hexner', 'nominal', 'noise'):

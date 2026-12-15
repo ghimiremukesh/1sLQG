@@ -15,7 +15,7 @@ This repository contains the code for the paper *Differentiable Tree Riccati Met
 
 Blue denotes P1 and red denotes P2. Gold identifies the target for the viewer. The green curve tracks the public probability of the true type, starting at 50%. Each clip shows one path through ten moves of 0.1 s. In the Hexner clip P2 averages the replies on the public tree. In simultaneous play the players observe each other’s actions only after both have moved.
 
-In Hexner’s game, the turn agrees with the analytical solution on the most likely path to either target. The [trajectory demonstration](docs/hexner.md) uses 2,000 updates. In a separate evaluation over five training runs, P1’s mean one-sided exploitability fell by 99.997%.
+In Hexner’s game, we recover the analytical solution on the ten-step grid. P1 reveals its target at 0.5 s and P2 responds at 0.6 s. Across five runs, P1’s mean one-sided exploitability fell from 0.435 to 1.3e−5 in 2,000 updates. [Recompute the scores from saved policies](docs/reproduce-paper.md) · [Trajectory demonstration](docs/hexner.md)
 
 ### Learning the signaling probabilities
 
@@ -34,7 +34,7 @@ The following animations use the unrestricted LQ models of these tasks. The priv
 | Navigation | CartPole |
 | --- | --- |
 | ![P1 delays disclosing its landmark](docs/assets/gallery/navigation.gif) | ![Cart position, pole angle, forces and belief about effort cost](docs/assets/gallery/cartpole.gif) |
-| P1 conceals its landmark through move 22 of 25. | After one move, the probability of the higher effort cost rises to 99.86%. |
+| P1 conceals its landmark through move 22 of 25. | The first force reveals nearly all the information about the effort cost. |
 | **Coupled flight** | **TwoArmLift** |
 | ![Horizontal position and altitude in coupled flight](docs/assets/gallery/flight-bullet.gif) | ![Translation and yaw of the shared object](docs/assets/gallery/manipulation.gif) |
 | P1 reveals its destination on move 18. | P1 reveals the desired pose on the first move. The LQ model describes object motion. |
@@ -49,7 +49,7 @@ The CartPole curve measures a single starting state. On [128 held-out starts and
 
 ### Training time and exploitability on the LQ games
 
-We compared tree Riccati with the released CAMS-MPC solver adapted to LQ dynamics and a variant sampling 256 paths per update. A dense Riccati update took longer on Hexner and landing, but yielded smaller median P1 gaps after 20 seconds of training. Coupled flight and TwoArmLift admit a scalar Riccati reduction. The full CAMS path arrays alone would take 120 and 512 GiB, so we used sampled CAMS on these two grids.
+We compared tree Riccati with the released CAMS-MPC solver adapted to LQ dynamics and a variant sampling 256 paths per update. A dense Riccati update took longer on Hexner and landing, but yielded smaller median P1 gaps after 20 seconds of training. Coupled flight and TwoArmLift admit a scalar Riccati reduction. The full CAMS path arrays alone would take 120 and 512 GiB, so we used sampled CAMS on these two grids. On both, the initial Riccati policy already had a smaller median P1 gap than the final sampled CAMS policy. Solving for controls provides an advantage even before the first signaling update. The comparison does not isolate how fast each method learns to signal.
 
 We also [evaluate the trained CAMS-MPC pairs](docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) against unilateral deviations by both players. The timed Riccati comparison pairs P1 with a reference P2 and excludes the time to construct that strategy. The [seven-game evaluation](#paired-exploitability) reports both players’ deviation gaps and their average at matched checkpoints.
 

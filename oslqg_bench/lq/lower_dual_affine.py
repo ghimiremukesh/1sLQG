@@ -1,7 +1,7 @@
 """Full-grid one-atom lower-dual objective with affine stage heads.
 
 The unit-mass branch inherits z. For state-only heads and a fixed initial
-state we can optimize the initial dual target exactly (see docs/joint.md).
+state we can optimize the initial dual target exactly by minimizing the resulting quadratic for each type.
 There is no control clipping, path sampling or terminal smoothing here.
 """
 
