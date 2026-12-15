@@ -59,6 +59,7 @@ The smoke profile uses one optimizer update, depth two, four decisions, and two 
 The Apple M2 Pro measurements used concurrent seeds. Use those runs for policy quality and learning curves. To measure decision times on a new host, evaluate all seven saved policies serially with the two saved opponents, one Torch thread and the default warm-up. Run on an idle host after other training stops. Keep the M2 Pro timing and training metadata separate. Use a fresh root for every timing session.
 
 ```bash
+python tools/restore_assets.py navigation
 archive=runs/navigation-release
 mkdir -p "$archive" runs/simultaneous/paper/navigation
 for kind in policies episodes; do

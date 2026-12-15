@@ -28,6 +28,7 @@ The first and last exploitability columns in the summary average the two deviati
 | Table 3 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the tables from saved scores or rerun the screening and confirmation fits. |
 
 ~~~bash
+export MPLBACKEND=Agg
 mkdir -p runs/figures
 D=results/simultaneous
 F=runs/figures
