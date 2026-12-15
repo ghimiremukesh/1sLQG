@@ -69,3 +69,52 @@ def test_four_moves_individually_feasible_jointly_impossible():
     np.testing.assert_array_equal(
         avg[np.ix_(indices, indices)], np.diag([1.0] * 4 + [0.5])
     )
+
+
+def test_four_move_security_bounds():
+    """Check the four-move example directly from its running and terminal costs."""
+    from fractions import Fraction as F
+
+    value = F(-1, 2)
+    mesh = F(1, 5)
+    cutoff = 3
+
+    def payoff(theta, u0, a, u2, v3):
+        # The remaining four commands are zero at the relevant extrema.
+        effort = u0**2 + u2**2 - a**2 - v3**2
+        terminal = theta * (u0 + a + 2 * v3) - 2 * theta * a * u2 + F(3, 2) * a**2 - 1
+        return effort + terminal
+
+    def quantize(x):
+        return mesh * round(x / mesh)
+
+    # P1 pools outside the middle interval. The last P2 action must then
+    # be common across types, so the maximizing action is zero.
+    for k in range(-35, 36):
+        a = F(k, 8)
+        reveal = 1 < abs(a) <= cutoff
+        mean = sum(
+            payoff(t, 0, a, quantize(t * a) if reveal else 0, t if reveal else 0)
+            for t in (-1, 1)
+        ) / 2
+        assert mean <= value + mesh**2 + (a**2 if abs(a) > cutoff else 0)
+
+    # Check clipping and rounding before averaging over P2's draw at move 1.
+    for t in (-1, 1):
+        for a in (-1, 1):
+            for k in range(-24, 25):
+                u2 = F(k, 8)
+                ideal = payoff(t, 0, a, u2, a * u2)
+                assert ideal == value + t * a
+                v3 = quantize(max(-1, min(1, a * u2)))
+                assert payoff(t, 0, a, u2, v3) >= ideal - 4 * mesh
+        for k in range(-16, 17):
+            u0 = F(k, 8)
+            m = -max(-1, min(1, u0))
+            assert value + u0**2 + t * (u0 + m) >= value
+
+    threshold = F(9, 10)
+    pooling = threshold**2 / 2 - 1
+    separating = (-threshold - threshold**2 / 2 + F(1, 4)) / 2
+    assert max(pooling, separating) == F(-211, 400)
+    assert value - separating == F(11, 400)
