@@ -304,3 +304,39 @@ def test_linear_control_heads_have_no_prescribed_range():
             assert torch.isfinite(cmd).all() and cmd.abs().max() <= 50
             if state is x:
                 assert cmd.abs().min() > 14
+
+
+def test_landing_full_tree_stress(tmp_path):
+    import json
+    from experiments.cams_landing_stress import BASE, DATA, evaluate
+
+    export(tmp_path)
+    g = read(tmp_path / "landing.npz")
+    records = json.loads((DATA / "results.json").read_text())
+    assert len(records) == 20
+    for seed in range(5):
+        rows = [r for r in records if r["seed"] == seed]
+        assert {(r["opponents"], int(r["seconds"])) for r in rows} == {
+            (1, 20),
+            (1, 200),
+            (2, 20),
+            (2, 50),
+        }
+        primary = read(BASE / "dual" / f"landing-full-{seed}.npz")
+        for r in rows:
+            assert r["enumerated_lower"] == (r["delta1_lower"] + r["delta2_lower"]) / 2
+            assert r["enumerated_lower"] >= r["exploitability_lower"] - 1e-9
+            if r["opponents"] == 1 and r["seconds"] < 21:
+                checkpoint = read(DATA / r["file"])
+                for k, v in primary.items():
+                    torch.testing.assert_close(checkpoint[k], v, rtol=0, atol=0)
+            if seed == 0 and r["seconds"] < 21:
+                result = evaluate(g, DATA / r["file"], seed)
+                for key in (
+                    "joint_exact",
+                    "loss",
+                    "probe",
+                    "delta1_lower",
+                    "delta2_lower",
+                ):
+                    assert result[key] == pytest.approx(r[key], rel=1e-9, abs=1e-9)

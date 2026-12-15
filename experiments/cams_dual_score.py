@@ -102,7 +102,7 @@ def deviation(g, w, scale, i, steps, depth):
     return total.item()
 
 
-def last_move(g, x, p, actions, law, rho, moves):
+def last_move(g, x, p, actions, law, rho, moves, *, weights=None):
     """Feasible deviations without observing either current draw.
 
     P1 knows its type. P2 conditions only on its own pre-draw information.
@@ -123,6 +123,8 @@ def last_move(g, x, p, actions, law, rho, moves):
     dv = moves - (rho[:, :, None] * moves).sum(1, keepdim=True)
     d1 = torch.einsum("bt,btj,btji,tik,btjk->b", p, law, du, H, du) / 2
     d2 = torch.einsum("bt,bj,bji,tik,bjk->b", p, rho, dv, D, dv) / 2
+    if weights is not None:
+        return (weights @ d1).item(), (weights @ d2).item()
     return d1.mean().item(), d2.mean().item()
 
 

@@ -125,6 +125,28 @@ For CAMS-MPC we compare the independent response described below, keeping the or
 
 These sample estimates can have selection error and the restricted responses may miss profitable deviations. The raw changes, including negative values, remain in the JSON. Table 3 and the gap curves report means of the estimates. Table 2 and the separate bound curves use medians of the independently established bounds, which do not use the estimated joint cost.
 
+### Dual training in landing
+
+The [landing stress test](../results/simultaneous/cams-lq/landing-stress/results.json) holds the five full-tree primal policies and starting dual coordinates fixed. The opponent trained within the dual game is separate from the primal policy used to evaluate simultaneous play. We reconstructed the training opponent after the last update and checked that every original P2 parameter matched the archived checkpoint. In all five seeds the learned opponent approached the first site. Steering P1 to the second site raised the mean dual objective from 0.058 to 86.14 at the same weights. The two fixed approaches use complete-information tracking, with the target chosen before the game.
+
+For a sensitivity check we initialized two training opponents from identical weights. Each first takes 128 gradient steps toward its own site against zero P2 commands. After clearing momentum, both ascend the original dual objective. P2 descends the larger of the two expected costs. The initialization updates count toward the time limit. These exploratory runs shared CPU resources. The long runs keep P1 fixed and extend only the dual budget. Fixed-count replay can run faster or slower on other machines.
+
+| Opponents | P2 seconds | Trained objective | Best fixed approach | P1 gap | P2 gap | Exploitability |
+|---|---:|---:|---:|---:|---:|---:|
+| One | 20 | 0.058 | 86.14 | 3.70 | 56.55 | 30.13 |
+| One | 200 | 0.021 | 92.61 | 4.08 | 58.53 | 31.30 |
+| Two | 20 | 0.200 | 1.47 | 1.71 | 29.93 | 15.82 |
+| Two | 50 | 0.312 | 3.74 | 1.83 | 30.77 | 16.30 |
+
+The last three columns are lower bounds on means, rounded down. We integrate over all 1,024 dual and 1,048,576 joint paths and consider the same feasible deviations used for the estimates above. We tighten the bounds using the reference interval and L ≤ V ≤ B. Use `joint_exact`, `delta1_lower`, `delta2_lower` and `enumerated_lower` for this table. The sampled fields are retained for comparison. The two-opponent median lower bound of 20.58 at 20 seconds lies within our interval [0.214, 23.4]. The bounds do not rank these two methods.
+
+With the environments above, the first command verifies all 20 saved fits without JAX. The second retrains seed zero for the recorded update counts. Omit the seed argument to replay every fit. For fresh training, add `--seconds 20` and pass the resulting checkpoint to `--score` with the corresponding seed.
+
+~~~sh
+"$PY" -m experiments.cams_landing_stress "$W/games"
+"$J" -m experiments.cams_landing_stress "$W/games" --train "$W/stress" --seed 0
+~~~
+
 ### Replay from saved weights
 
 ~~~sh
