@@ -18,16 +18,19 @@ from experiments.cams_train import Environment, init, player_jax
 class SplitHead(nn.Module):
     width: int
     dim: int
-    scale: float
+    scale: float | None
     final: bool
     atoms: int
 
     @nn.compact
     def __call__(self, features):
         h = features
-        for _ in range(2):
-            h = nn.relu(nn.Dense(self.width)(h))
-        commands = self.scale * j.tanh(nn.Dense(self.atoms * self.dim)(h))
+        h = nn.relu(nn.Dense(self.width)(h))
+        raw_features = nn.Dense(self.width)(h)
+        h = nn.tanh(raw_features) if self.scale is None else nn.relu(raw_features)
+        commands = nn.Dense(self.atoms * self.dim)(h)
+        if self.scale is not None:
+            commands = self.scale * j.tanh(commands)
         raw = nn.Dense(2 * self.atoms)(h)
         logits = j.ones((len(h), self.atoms)) if self.final else nn.Dense(self.atoms)(h)
         return logits, commands, raw
@@ -36,7 +39,7 @@ class SplitHead(nn.Module):
 class DualActor(nn.Module):
     d: int
     K: int
-    box_acc: float
+    box_acc: float | None
     hidden: int
     atoms: int = 3
 
@@ -50,7 +53,8 @@ class DualActor(nn.Module):
         ]
         if k == 0:
             logits, commands, raw = [j.tile(v.reshape(1, -1), (n, 1)) for v in root]
-            commands = self.box_acc * j.tanh(commands)
+            if self.box_acc is not None:
+                commands = self.box_acc * j.tanh(commands)
         else:
             head = SplitHead(
                 self.hidden,
@@ -122,9 +126,15 @@ def run(args):
     g.dt = g.tau
     if g.K > 10 and not count:
         raise ValueError("Use sampling on long grids")
-    scale = 14.0 if g.K == 10 else 3.0
+    scale = args.scale
     spec = dict(d=g.B1.shape[1], feat_dim=len(g.x) + 1, K=g.K, box_acc=scale, hidden=32)
-    a, b = player_jax.BR(**spec), DualActor(spec["d"], g.K, scale, 32, args.atoms)
+    if scale is None:
+        from .cams_linear import LinearCommands
+
+        a = LinearCommands(spec["d"], g.K, 32, False)
+    else:
+        a = player_jax.BR(**spec)
+    b = DualActor(spec["d"], g.K, scale, 32, args.atoms)
 
     def weights(seed):
         _, k1, k2 = jax.random.split(jax.random.PRNGKey(seed + 17000), 3)
@@ -145,12 +155,10 @@ def run(args):
     for seed in args.seeds:
         out = args.output / f"{name}-{mode}-{seed}"
         if (out / "dual.json").exists() and not args.check:
-            if (
-                json.loads((out / "dual.json").read_text()).get("atoms", 3)
-                != args.atoms
-            ):
+            saved = json.loads((out / "dual.json").read_text())
+            if saved.get("atoms", 3) != args.atoms or saved["scale"] != scale:
                 raise ValueError(
-                    "Use a separate output directory for each support size"
+                    "Use a separate output directory for each support size and command head"
                 )
             continue
         z = j.array(json.loads((out / "start.json").read_text())[-1])
@@ -202,6 +210,11 @@ if __name__ == "__main__":
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--atoms", type=int, choices=(2, 3), default=2)
+    controls = parser.add_mutually_exclusive_group()
+    controls.add_argument(
+        "--unrestricted", dest="scale", action="store_const", const=None
+    )
+    controls.add_argument("--scale", type=float, help="Match the primal command limit.")
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(5)))

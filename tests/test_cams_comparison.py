@@ -71,22 +71,23 @@ def test_conditional_completion_is_lower_bound(tmp_path):
     np.testing.assert_allclose(values[-1], full, rtol=1e-12)
 
 
-def test_prefix_decision_gradient_and_public_information(tmp_path):
+@pytest.mark.parametrize("scale", [14.0, None])
+def test_prefix_decision_gradient_and_public_information(tmp_path, scale):
     export(tmp_path)
     g = read(tmp_path / "hexner.npz")
     w = weights(g)
-    val, plan, sep = enumerate_cost(g, w, 14.0, trace=True)
+    val, plan, sep = enumerate_cost(g, w, scale, trace=True)
     assert len(plan) == 1023 and sep > 0
     plan.requires_grad_()
-    score = enumerate_cost(g, w, 14.0, plan)
+    score = enumerate_cost(g, w, scale, plan)
     np.testing.assert_allclose(score.item(), val, rtol=1e-12)
     grad = torch.autograd.grad(score, plan)[0]
     for t in (0, 1, 8):
         delta = torch.zeros_like(plan)
         delta[t, 0] = 1.0e-5
         fd = (
-            enumerate_cost(g, w, 14.0, plan.detach() + delta)
-            - enumerate_cost(g, w, 14.0, plan.detach() - delta)
+            enumerate_cost(g, w, scale, plan.detach() + delta)
+            - enumerate_cost(g, w, scale, plan.detach() - delta)
         ) / 2.0e-5
         torch.testing.assert_close(grad[t, 0], fd, atol=1.0e-8, rtol=1.0e-5)
 
@@ -133,14 +134,14 @@ def test_dual_martingale_and_informed_deviation(tmp_path, key, atoms):
     w = read(base / key / f"{tag}-0.npz")
     g = read(tmp_path / "hexner.npz")
     parent = w["phat"][None]
-    rho, v, z = dual_policy(w, g["x"][None], parent, 0, 14.0)
+    rho, v, z = dual_policy(w, g["x"][None], parent, 0, None)
     assert v.shape == (1, atoms, 2)
     assert (rho > 0.0).all()
     torch.testing.assert_close((z * rho[:, :, None]).sum(1), parent)
     for i in range(2):
         steps = complete_information(g, i)
-        full = deviation(g, w, 14.0, i, steps, 10)
-        prefix = deviation(g, w, 14.0, i, steps, 4)
+        full = deviation(g, w, None, i, steps, 10)
+        prefix = deviation(g, w, None, i, steps, 4)
         assert full <= prefix + 1e-10
         np.testing.assert_allclose(full, doc["rows"][-1]["L_by_type"][i], atol=1e-9)
 
@@ -160,6 +161,9 @@ def test_primal_dual_checkpoint_pairs(key, atoms):
         assert [x["seed"] for x in group] == list(range(5))
         for run, pr in zip(group, primal[tag], strict=True):
             assert pr["seed"] == run["seed"]
+            assert pr["scale"] == (
+                None if tag.startswith(("hexner-", "landing-")) else 3.0
+            )
             assert pr["rows"][-1]["checkpoint_sha256"] == run["primal_sha256"]
             path = base / key / f"{tag}-{run['seed']}.npz"
             assert hashlib.sha256(path.read_bytes()).hexdigest() == run["dual_sha256"]
@@ -260,3 +264,43 @@ def test_terminal_deviations_against_direct_counterfactuals(name, tmp_path):
                 expected[0] += weight * (cost(y, z) - cost(a, z))
                 expected[1] += weight * (cost(y, b) - cost(y, z))
     np.testing.assert_allclose(actual, expected, rtol=1e-9, atol=1e-10)
+
+
+def test_linear_control_heads_have_no_prescribed_range():
+    from experiments.cams_dual_score import dual_policy
+    from experiments.cams_score import network
+
+    x = torch.tensor([[3.0, -4.0]], dtype=torch.float64)
+    z = x.new_tensor([[0.3, 0.7]])
+    w = {
+        "a/root_mu": x.new_tensor([[55.0], [-42.0]]),
+        "a/root_logits": x.new_zeros(2, 2),
+        "b/root_mu": x.new_tensor([40.0]),
+        "dual/root_mu": x.new_tensor([[22.0], [-67.0]]),
+        "dual/root_logits": x.new_zeros(2, 1),
+        "dual/root_p_hats": x.new_zeros(2, 2),
+    }
+    torch.testing.assert_close(network(w, x, z, 0, None, "a")[0][0], w["a/root_mu"])
+    torch.testing.assert_close(network(w, x, z, 0, None, "b")[0], w["b/root_mu"])
+    torch.testing.assert_close(dual_policy(w, x, z, 0, None)[1][0], w["dual/root_mu"])
+    for role, sizes in [
+        ("a", [3, 1, 1, 2]),
+        ("b", [3, 1, 1, 1]),
+        ("dual", [4, 1, 1, 2, 4]),
+    ]:
+        for k, (m, n) in enumerate(zip(sizes, sizes[1:])):
+            key = f"{role}/step1/Dense_{k}"
+            w[key + "/kernel"] = x.new_full(
+                (1 if k == 3 else m, n), 50.0 if k == 2 else 1.0
+            )
+            w[key + "/bias"] = x.new_full((n,), 2.0 if k == 0 else 0.0)
+    for state in (x, x * 1e6):
+        commands = [
+            network(w, state, z, 1, None, "a")[0],
+            network(w, state, z, 1, None, "b"),
+            dual_policy(w, state, z, 1, None)[1],
+        ]
+        for cmd in commands:
+            assert torch.isfinite(cmd).all() and cmd.abs().max() <= 50
+            if state is x:
+                assert cmd.abs().min() > 14

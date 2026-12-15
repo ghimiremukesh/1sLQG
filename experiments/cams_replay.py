@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flax.traverse_util import unflatten_dict
 
+from .cams_linear import LinearCommands
 from .cams_train import Environment, j, np, player_jax, solver_jax
 
 
@@ -24,16 +25,28 @@ class Witness:
 
 def replay(root, games, name):
     g = Environment(games / f"{name}.npz")
-    a = player_jax.CAMSInformed(
-        I=2, d=g.B1.shape[1], feat_dim=len(g.x) + 1, K=g.K, box_acc=14.0, hidden=32
-    )
     paths = solver_jax._all_paths(2, g.K)
-    evaluate = solver_jax.make_loss_fn(g, a, Witness(paths), paths)
+    cache = {}
     errors = {}
     for f in sorted(root.glob(f"{name}-*-*")):
         if "tree" in f.name or not (f / "score.json").exists():
             continue
         doc = json.loads((f / "score.json").read_text())
+        scale, width = doc["scale"], doc["width"]
+        if (scale, width) not in cache:
+            if scale is None:
+                a = LinearCommands(g.B1.shape[1], g.K, width, True)
+            else:
+                a = player_jax.CAMSInformed(
+                    I=2,
+                    d=g.B1.shape[1],
+                    feat_dim=len(g.x) + 1,
+                    K=g.K,
+                    box_acc=scale,
+                    hidden=width,
+                )
+            cache[scale, width] = solver_jax.make_loss_fn(g, a, Witness(paths), paths)
+        evaluate = cache[scale, width]
         r = doc["rows"][-1]
         with np.load(f"{f}/{r['step']}.npz") as d:
             weights = unflatten_dict(

@@ -2,7 +2,7 @@
 
 The P1 gap is the worst simultaneous response cost less the unrestricted game value. Each feedback entry is a feasible lower bound. Table entries use simultaneous quadratic elimination, displaying the upper endpoint rounded to nearest (interval width below 1e-8 before rounding).
 
-## Screening
+## Sensitivity to a fixed output range
 
 Means across seeds 10 and 11 after 512 updates. Rate factors multiply 0.003 for P1 and 0.01 for P2. Full enumerates 1,024 paths. Sample draws 256 per update.
 
@@ -49,14 +49,14 @@ We clipped the final P1 commands after fitting and kept the probabilities fixed.
 | 14 | 1.22375 | 1.22469 | 1.22778 |
 | 64 | 0.234029 | 0.234257 | 0.234561 |
 
-## Original landing fits
+## Landing without a prescribed command range
 
-These are the original seeds 0–4, each evaluated twice at the same final weights. Only the P1 deployment changes. See [paired records](defaults.json).
+These are the primary fits for seeds 0–4, each evaluated twice at the same final weights. Only the P1 deployment changes. See [paired records](defaults.json).
 
 | Solver | Median feedback lower bound | Median table gap | Table below feedback bound |
 |---|---:|---:|---:|
-| full | 2021.5 | 0.931785 | 5/5 |
-| sample | 2054.82 | 0.647975 | 5/5 |
+| full | 9.31755 | 1.00468 | 5/5 |
+| sample | 20.1508 | 0.85078 | 5/5 |
 
 For screening and confirmation we replayed 384 response costs with the upstream loss. Maximum absolute discrepancy was 2.91e-11.
 

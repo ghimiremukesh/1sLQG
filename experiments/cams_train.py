@@ -137,7 +137,13 @@ def run(args):
         "box_acc": args.scale,
         "hidden": args.width,
     }
-    a, b = player_jax.CAMSInformed(I=2, **spec), player_jax.BR(**spec)
+    if args.scale is None:
+        from .cams_linear import LinearCommands
+
+        a = LinearCommands(spec["d"], g.K, args.width, True)
+        b = LinearCommands(spec["d"], g.K, args.width, False)
+    else:
+        a, b = player_jax.CAMSInformed(I=2, **spec), player_jax.BR(**spec)
 
     def initial(seed):
         r, t = jax.random.split(jax.random.PRNGKey(seed))
@@ -223,7 +229,15 @@ if __name__ == "__main__":
     p.add_argument("game", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--width", type=int, default=32)
-    p.add_argument("--scale", type=float, default=14.0)
+    controls = p.add_mutually_exclusive_group()
+    controls.add_argument(
+        "--scale",
+        type=float,
+        help="Use the original tanh head with this command limit.",
+    )
+    controls.add_argument(
+        "--unrestricted", dest="scale", action="store_const", const=None
+    )
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--samples", type=int, default=0)
     p.add_argument(

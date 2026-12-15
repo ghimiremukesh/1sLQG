@@ -46,7 +46,7 @@ def collect(root):
                         assert "response-" + str(d["rows"][-1]["step"]) in e
                         assert max(e.values()) < 1e-6
                         assert all(r["sep"] > 0 for r in d["rows"])
-                        if game == "landing":
+                        if game == "landing" and d["scale"] is not None:
                             assert "bounded" in e
                             d["box_check"] = json.loads(
                                 (folder / "bounded.json").read_text()
