@@ -5,12 +5,12 @@ import json
 
 import numpy as np
 
-from .cams_inputs import GAMES
+from .cams_inputs import GAMES, bounded_p1_response_unbounded
 
 LABELS = ("Hexner", "Drone landing", "Coupled flight", "TwoArmLift")
 
 
-def deltas(row):
+def deltas(row, *, unbounded=False):
     if "delta1_estimate" in row:
         d1, d2 = row["delta1_estimate"], row["delta2_estimate"]
         nc = row["nashconv_estimate"]
@@ -22,10 +22,14 @@ def deltas(row):
     if not np.isfinite([d1, d2, nc, e]).all() or min(d1, d2) < -1e-10:
         raise ValueError("Invalid unilateral deviation")
     np.testing.assert_allclose([d1 + d2, 2 * e], nc, rtol=1e-10, atol=1e-10)
+    if unbounded:
+        return np.array([d1, np.inf, np.inf, np.inf])
     return np.array([d1, d2, nc, e])
 
 
 def format_value(v):
+    if np.isposinf(v):
+        return r"$+\infty$"
     if abs(v) < 1e-13:
         return r"$<10^{-13}$"
     value = f"{v:.3g}"
@@ -55,12 +59,13 @@ def build(output, own, dual, three):
         for label, runs, width in methods:
             if [r["seed"] for r in runs] != list(range(5)):
                 raise ValueError("Incomplete seed group")
+            unbounded = bool(width) and bounded_p1_response_unbounded(game)
             values = []
             for run in runs:
                 if width and run["atoms"] != width:
                     raise ValueError("Unexpected support")
                 for k, row in enumerate(run["rows"]):
-                    vals = deltas(row)
+                    vals = deltas(row, unbounded=unbounded)
                     phase = "initial" if k == 0 else "dual"
                     cases.append(
                         [
@@ -77,7 +82,8 @@ def build(output, own, dual, three):
                             *vals,
                         ]
                     )
-                values.append([deltas(run["rows"][0])[3], *vals])
+                initial = deltas(run["rows"][0], unbounded=unbounded)
+                values.append([initial[3], *vals])
             avg = np.mean(values, axis=0)
             cells = [
                 title if width == 0 else "",
@@ -101,8 +107,21 @@ def build(output, own, dual, three):
             count = min(map(len, paths))
             paths = [p[: count - 1] + p[-1:] for p in paths]
             t = np.median([[r["dual_s"] for r in p] for p in paths], axis=0)
-            y = np.mean([[deltas(r) for r in p] for p in paths], axis=0)
+            y = np.mean(
+                [[deltas(r, unbounded=unbounded) for r in p] for p in paths], axis=0
+            )
             for ax, index in zip(axes[i], (0, 1, 3), strict=True):
+                if unbounded and index != 0:
+                    ax.text(
+                        0.97,
+                        0.77,
+                        "Sampled CAMS-MPC: $+\\infty$",
+                        transform=ax.transAxes,
+                        ha="right",
+                        color=color,
+                        fontsize=7,
+                    )
+                    continue
                 ax.plot(
                     t,
                     y[:, index],

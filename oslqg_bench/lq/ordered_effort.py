@@ -252,7 +252,11 @@ def simultaneous_response(s, x, p, result, index=0, delta=1e-3):
     signed = np.where(fixed, -1.0, 1.0) * (change @ center)
     sizes = norms(change)
     sensitivity = norms(gap)
-    distance = np.abs(np.abs(gap @ center) - delta)
+    center_gap = np.abs(gap @ center)
+    # The reference pattern was chosen at raw. A flip already present at
+    # center is attainable at radius zero, even far from a switching surface.
+    flipped = fixed != (center_gap <= delta)
+    distance = np.where(flipped, 0.0, np.abs(center_gap - delta))
     active = w[:-1] > 0
     # For norm r, a competing payoff is bounded above by
     # base + sum(positive flips) + r sum(flip norms) - r^2/2.

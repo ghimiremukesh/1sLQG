@@ -15,6 +15,28 @@ ROOT = Path(__file__).resolve().parents[1] / "results/simultaneous"
 GAMES = ("hexner", "landing", "flight-bullet", "manipulation")
 
 
+def bounded_p1_response_unbounded(name):
+    """Check for a positive pure P2 quadratic direction on these LQ grids.
+
+    For bounded P1, all terms involving its actions grow at most linearly
+    along a fixed P2 ray. A positive quadratic term for every type proves
+    B = +infinity. This check does not apply to Riccati state feedback.
+    """
+    game, x, _ = problem(name)
+    seq = SequenceGame.condense(game, x)
+    start = seq.steps * seq.du
+    vv = seq.matrix[:, start:-1, start:-1]
+    # In TwoArmLift a constant yaw command suffices. On the other three
+    # grids strict negative curvature in V rules out unbounded growth.
+    if np.linalg.eigvalsh(vv).max() < 0:
+        return False
+    if name == "manipulation":
+        yaw = np.tile(np.eye(seq.dv)[3], seq.steps)
+        if np.all(yaw @ vv @ yaw > 0):
+            return True
+    raise ValueError(f"Unresolved response curvature for {name}")
+
+
 def export(folder):
     folder.mkdir(parents=True, exist_ok=True)
     for name in GAMES:

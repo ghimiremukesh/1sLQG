@@ -9,12 +9,12 @@ python tools/restore_assets.py
 python tools/verify_sources.py
 python tools/paired_summary.py
 python -m experiments.replay
-python -m experiments.joint navigation flight-bullet manipulation
+python -m experiments.joint navigation flight-bullet manipulation cartpole landing flight-landing
 python -m experiments.causal_comparison
 python -m pytest -q
 ~~~
 
-The summary checks arithmetic. The replay recomputes 405 Hexner response costs (Figure 1d), all 16 Hexner pairs (Figure 7) and the joint costs of 295 neural pairs. It checks each against the archive, including initialization. The neural replay uses the stored independent deviations and bounds. See [fresh response searches](paired-results.md#retraining-and-optional-simulators) to recompute those too. The joint command verifies the three fixed-P2 games.
+The summary checks arithmetic. The replay recomputes 405 Hexner response costs (Figure 1d), all 16 Hexner pairs (Figure 7) and the joint costs of 295 neural pairs. It checks each against the archive, including initialization. The neural replay uses the stored independent deviations and bounds. See [fresh response searches](paired-results.md#retraining-and-optional-simulators) to recompute those too. The joint command verifies the three fixed-P2 games and recomputes B for the 295 learned P1 checkpoints. Only B carries over from the older affine pairs to the neural P2 evaluation.
 
 The first and last exploitability columns in the summary average the two deviation gaps at initialization and the final update. The last three columns report the final individual gaps and NashConv. Each row is checked before averaging across seeds. The three neural rows give lower bounds on NashConv and exploitability. Sampling affects the individual gaps in the three fixed-P2 games and private-weight flight.
 
@@ -30,8 +30,9 @@ The legacy homing checkpoint and optional simulator replays are used by the addi
 | Figure 4 | [Control comparisons](paired-results.md#planner-comparisons) using saved, matched navigation and CartPole scores. |
 | Figure 5 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
 | Figure 6 | Separate reference pairs from the four [simulator traces](../results/simultaneous/simulators). |
-| Figures 9–10 and Table 2 | [CAMS-MPC comparison](cams-comparison.md). The time curves use archived evaluations. The last two commands rescore 50 final P1 policies and 30 independent dual P2 policies. |
-| Table 3 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the tables from saved scores or rerun the screening and confirmation fits. |
+| Figures 9–11 and Tables 2–3 | [CAMS-MPC comparison](cams-comparison.md). Replay 50 P1 endpoints, 60 dual CAMS-MPC endpoints with two or three atoms and 20 Riccati pairs. Time curves use saved evaluations. |
+| Table 4 | [Landing dual training](cams-comparison.md#dual-training-in-landing). Replay the 20 fits, including the exact terminal maximum and the paired P2 gap change. |
+| Table 5 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the table from saved scores or rerun the screening and confirmation fits. |
 
 ~~~bash
 export MPLBACKEND=Agg
@@ -54,9 +55,20 @@ python -m experiments.cams_report "$F/cams"
 python -m experiments.landing_sensitivity "$F/landing"
 python -m experiments.cams_pairs runs/endpoints --rescore
 python -m experiments.cams_dual_score runs/dual-replay --check
+python -m experiments.cams_riccati runs/riccati.json --check
+python -m experiments.cams_landing_stress runs/dual-replay
 ~~~
 
 For training from scratch see [paired refitting](paired-results.md#retraining-and-optional-simulators) and [CAMS-MPC training](cams-comparison.md#reproduction). The latter needs the external ICLR solver and a separate JAX environment. The saved endpoint audit above runs in PyTorch. Wall-clock checkpoints depend on the processor.
+
+## Reference pairs for Figure 6
+
+The plot command above uses saved scores. To fit the four LQ reference pairs from their initial states and verify both responses on the original dynamics, run the following commands. The CartPole check solves the response quadratics at 40-digit precision. The optimizer may accept a different number of updates on other machines. Each fit checks the initial and final costs against the archive. These reference curves are separate from the policies evaluated in Figure 3.
+
+~~~bash
+python -m experiments.reference_curves runs/reference
+python -m tools.plot_simulator_curves runs/refit-figures --benchmark-row --reference-dir runs/reference
+~~~
 
 ## CartPole generalization
 

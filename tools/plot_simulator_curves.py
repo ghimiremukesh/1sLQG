@@ -23,14 +23,15 @@ TITLES = {
 }
 
 
-def validate(data):
+def validate(data, *, lq_only=False):
     rows = data["rows"]
     end = len(rows) - 1
     assert [r["iteration"] for r in rows] == list(range(end + 1))
-    assert [r["iteration"] for r in data["native"]] == sorted(
-        {0, end, *[2**j for j in range(end.bit_length())]}
-    )
-    for r in rows + data["native"]:
+    if not lq_only:
+        assert [r["iteration"] for r in data["native"]] == sorted(
+            {0, end, *[2**j for j in range(end.bit_length())]}
+        )
+    for r in rows if lq_only else rows + data["native"]:
         if "lower_bound" in r:
             B, L, y = r["p2_cost"], r["p1_cost"], r["lower_bound"]
             probes = r.get("descent", [])
@@ -119,7 +120,7 @@ def draw(root, output, native, *, benchmark_row=False):
             axes, titles.items(), "abcde"[: len(titles)], strict=True
         ):
             data = json.loads((root / f"{name}.json").read_text())
-            validate(data)
+            validate(data, lq_only=benchmark_row)
             panel(
                 fig,
                 ax.get_position().x0 - 0.012,
@@ -185,12 +186,17 @@ if __name__ == "__main__":
         action="store_true",
         help="Plot the four separately fitted LQ pairs for the appendix",
     )
+    parser.add_argument(
+        "--reference-dir", type=Path, help="Read Figure 6 LQ scores from a fresh refit"
+    )
     args = parser.parse_args()
+    if args.reference_dir and (not args.benchmark_row or args.collect):
+        parser.error("--reference-dir requires --benchmark-row without --collect")
     args.output.mkdir(parents=True, exist_ok=True)
     if args.collect:
         collect(args.collect, args.output)
     root = args.output if args.collect else ROOT
     if args.benchmark_row:
-        draw(root, args.output, False, benchmark_row=True)
+        draw(args.reference_dir or root, args.output, False, benchmark_row=True)
     else:
         plot(root, args.output)
