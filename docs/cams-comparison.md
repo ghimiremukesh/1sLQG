@@ -1,4 +1,4 @@
-# Comparing P1 learning on LQ games
+# Training time and exploitability on LQ games
 
 This experiment uses the public CAMS-MPC implementation from [Ghimire et al., Solving Football by Exploiting Equilibrium Structure of 2p0s Differential Games with One-Sided Information, ICLR 2026](https://proceedings.iclr.cc/paper_files/paper/2026/hash/0df745d55f0c45ffc3d408a27cb1785f-Abstract-Conference.html). Obtain the external MPC directory from the paper's code link at commit `a17e2915012ad79974d6f11cb16feef306bd8150` on the iclr branch. Retain its license. The adapter checks the three source digests at import. The dependency is external and its code is excluded from this repository.
 
@@ -43,7 +43,7 @@ bash experiments/cams_runs.sh
 "$J" -m experiments.cams_replay "$W/official" "$W/games" > "$W/replay.json"
 ```
 
-The sampled and full CAMS arms use identical initial weights for a given game and seed. Riccati uses its own parameterization. Wall-time checkpoints can differ in update count across machines. All individual weights and response tables stay in W.
+The sampled and full CAMS arms use identical initial weights for a given game and seed. Riccati uses its own parameterization. Wall-time checkpoints can differ in update count across machines. New weights and response tables are written to W. The original final checkpoints for the timing comparison are included below.
 
 The reported sweep ran the neural jobs first (WITH_TREE=0), then the default driver to add the tree jobs. The default fresh run alternates order across seeds. CPU evaluations may run alongside training in the recorded sweep. Use the same hardware and inspect absolute times only within this protocol. For the long-grid evaluation the stochastic policy uses exactly normalized Bayes updates. A training denominator below 1e-8 would break the score identity. We make no unconditional unbiasedness claim. The rational reference in landing includes a P1 command of magnitude 50.41. Restricting the P2 search alone leaves this policy-class difference in place.
 
@@ -82,3 +82,18 @@ export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false"
 ```
 
 The recorded confirmation used the test scorer with `--follow` alongside training. For a report without retraining, copy the archived landing-sensitivity directory to a writable location and run `python -m experiments.landing_sensitivity` with that directory as the only argument.
+
+## Pair exploitability at the final checkpoint
+
+Table 2 evaluates the two frozen CAMS-MPC networks from each run. The P2 network is the response trained together with P1 in the ICLR implementation. The one-atom neural feedback in the seven-game comparison comes from a different training procedure. The Riccati rows in the timing experiment use reference P2 strategies. Their construction time is excluded.
+
+For each type, P1 can follow a prefix of prescribed actions, predict the final P2 move from the public history and optimize the last control by quadratic minimization. This needs no belief after a move outside the prescribed support. The script checks separation before the last move, enumerates all 512 ten-step prefixes or samples 8,192 long-grid prefixes, and retains a feasible cost for each type. Their prior average bounds P1's minimum from above. Subtract the smaller of that cost and the security upper endpoint from the lower bound on P2's maximum, then divide by two. This gives a lower bound for the trained pair. On long grids the simultaneous confidence qualification of the P2 response still applies. In contrast, the reference P2 gives a lower endpoint on security for the Riccati rows and hence an upper bound on pair exploitability.
+
+| Grid | Riccati with reference P2 | Full CAMS-MPC pair | Sampled CAMS-MPC pair |
+| --- | ---: | ---: | ---: |
+| Hexner | ≤ 5.14e−5 | ≥ 0.00419 | ≥ 0.00457 |
+| Landing | ≤ 0.118 | ≥ 1010 | ≥ 1027 |
+| Coupled flight | ≤ 7.10e−5 | — | ≥ 0.0112 |
+| TwoArmLift | ≤ 1.11e−8 | — | ≥ 9.19 |
+
+Run `python -m experiments.cams_pairs runs/endpoints --rescore` for five seeds per row and method. It verifies SHA-256 digests, rescores the 50 original [final checkpoints](../results/simultaneous/cams-lq/endpoints), and writes the [per-seed inputs and bounds](../results/simultaneous/cams-lq/pairs.json) to `runs/endpoints/pairs.json`. The middle output column is the P1 bound divided by two. The last column strengthens the CAMS lower bound using the actual trained P2. Intermediate time points and the additional sensitivity fits are archived as scores. Rerun training to generate their weights.
