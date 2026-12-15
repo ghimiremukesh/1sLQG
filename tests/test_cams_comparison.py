@@ -1,6 +1,7 @@
 """Small deterministic checks for the LQ CAMS-MPC evaluation adapter."""
 
 import numpy as np
+import pytest
 import torch
 
 from experiments.cams_inputs import GAMES, export
@@ -118,7 +119,8 @@ def test_landing_screen_is_disjoint():
     assert (14, 32, 1, 1) in GRID
 
 
-def test_dual_martingale_and_informed_deviation(tmp_path):
+@pytest.mark.parametrize(("key", "atoms"), [("dual", 2), ("dual-three", 3)])
+def test_dual_martingale_and_informed_deviation(tmp_path, key, atoms):
     import json
 
     from experiments.cams_dual_score import complete_information, deviation, dual_policy
@@ -127,12 +129,12 @@ def test_dual_martingale_and_informed_deviation(tmp_path):
     export(tmp_path)
     base = ROOT / "cams-lq"
     tag = "hexner-full"
-    doc = json.loads((base / "dual.json").read_text())[tag][0]
-    w = read(base / "dual" / f"{tag}-0.npz")
+    doc = json.loads((base / (key + ".json")).read_text())[tag][0]
+    w = read(base / key / f"{tag}-0.npz")
     g = read(tmp_path / "hexner.npz")
     parent = w["phat"][None]
     rho, v, z = dual_policy(w, g["x"][None], parent, 0, 14.0)
-    assert v.shape == (1, 3, 2)
+    assert v.shape == (1, atoms, 2)
     assert (rho > 0.0).all()
     torch.testing.assert_close((z * rho[:, :, None]).sum(1), parent)
     for i in range(2):
@@ -143,14 +145,15 @@ def test_dual_martingale_and_informed_deviation(tmp_path):
         np.testing.assert_allclose(full, doc["rows"][-1]["L_by_type"][i], atol=1e-9)
 
 
-def test_primal_dual_checkpoint_pairs():
+@pytest.mark.parametrize(("key", "atoms"), [("dual", 2), ("dual-three", 3)])
+def test_primal_dual_checkpoint_pairs(key, atoms):
     import hashlib
     import json
 
     from experiments.cams_inputs import ROOT
 
     base = ROOT / "cams-lq"
-    dual = json.loads((base / "dual.json").read_text())
+    dual = json.loads((base / (key + ".json")).read_text())
     primal = json.loads((base / "traces.json").read_text())
     assert set(dual) == {k for k in primal if not k.endswith("-tree")}
     for tag, group in dual.items():
@@ -158,8 +161,9 @@ def test_primal_dual_checkpoint_pairs():
         for run, pr in zip(group, primal[tag], strict=True):
             assert pr["seed"] == run["seed"]
             assert pr["rows"][-1]["checkpoint_sha256"] == run["primal_sha256"]
-            path = base / "dual" / f"{tag}-{run['seed']}.npz"
+            path = base / key / f"{tag}-{run['seed']}.npz"
             assert hashlib.sha256(path.read_bytes()).hexdigest() == run["dual_sha256"]
+            assert run["atoms"] == atoms
             start, *curve = run["rows"]
             assert start["dual_step"] == start["primal_step"] == 0
             assert [r["target"] for r in curve] == [0, 0.1, 0.5, 1, 2, 5, 10, 15, 20]
@@ -171,6 +175,15 @@ def test_primal_dual_checkpoint_pairs():
                     0, row["B_lower"] - row["L_upper"]
                 )
                 assert row["nashconv_lower"] == 2 * row["exploitability_lower"]
+                for i in (1, 2):
+                    assert row[f"delta{i}_estimate"] == max(
+                        0.0, row[f"p{i}_deviation_estimate"], row[f"p{i}_last_move"]
+                    )
+                assert (
+                    row["delta1_estimate"] + row["delta2_estimate"]
+                    == row["nashconv_estimate"]
+                    == 2 * row["exploitability_estimate"]
+                )
 
 
 def test_rare_sibling_uses_same_posterior_in_joint_play_and_deviation(
@@ -208,3 +221,42 @@ def test_paired_collection_rejects_missing_initialization(tmp_path):
     (tmp_path / "scored.json").write_text(json.dumps([{"target": 20}]))
     with pytest.raises(ValueError, match="Missing paired checkpoint"):
         cams_record(tmp_path, trial, tmp_path / "unused.npz")
+
+
+@pytest.mark.parametrize("name", ["landing", "manipulation"])
+def test_terminal_deviations_against_direct_counterfactuals(name, tmp_path):
+    from experiments.cams_dual_score import last_move
+
+    export(tmp_path)
+    g = read(tmp_path / f"{name}.npz")
+    rng = torch.Generator().manual_seed(17)
+
+    def rand(*shape):
+        return torch.randn(*shape, dtype=torch.float64, generator=rng)
+
+    x = rand(1, len(g["x"]))
+    p = g["p"][None]
+    law = rand(1, 2, 2).softmax(-1)
+    rho = rand(1, 3).softmax(-1)
+    U, V = g["B1"], g["B2"]
+    u, v = rand(1, 2, U.shape[1]), rand(1, 3, V.shape[1])
+    actual = last_move(g, x, p, u, law, rho, v)
+    expected = torch.zeros(2, dtype=torch.double)
+    for i in range(2):
+        a = law[0, i] @ u[0]
+        if not torch.count_nonzero(U.T @ g["Q"] @ V):
+            h = g["tau"] * g["R"][i] + U.T @ g["Q"][i] @ U
+            a = -torch.linalg.solve(h, U.T @ (g["Q"][i] @ g["A"] @ x[0] + g["q"][i]))
+        b = rho[0] @ v[0]
+
+        def cost(y, z, i=i):
+            end = g["A"] @ x[0] + U @ y + V @ z
+            return stage(g, y, z) + terminal(g, end[None])[0, i]
+
+        for j in range(2):
+            for l in range(3):
+                y, z = u[0, j], v[0, l]
+                weight = p[0, i] * law[0, i, j] * rho[0, l]
+                expected[0] += weight * (cost(y, z) - cost(a, z))
+                expected[1] += weight * (cost(y, b) - cost(y, z))
+    np.testing.assert_allclose(actual, expected, rtol=1e-9, atol=1e-10)

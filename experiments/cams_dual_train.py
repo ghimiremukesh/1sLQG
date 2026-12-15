@@ -1,4 +1,4 @@
-"""Portable three-atom CAMS-MPC dual training for the four LQ games."""
+"""Portable fixed-support CAMS-MPC dual training for the four LQ games."""
 
 import argparse
 import json
@@ -20,15 +20,16 @@ class SplitHead(nn.Module):
     dim: int
     scale: float
     final: bool
+    atoms: int
 
     @nn.compact
     def __call__(self, features):
         h = features
         for _ in range(2):
             h = nn.relu(nn.Dense(self.width)(h))
-        commands = self.scale * j.tanh(nn.Dense(3 * self.dim)(h))
-        raw = nn.Dense(6)(h)
-        logits = j.ones((len(h), 3)) if self.final else nn.Dense(3)(h)
+        commands = self.scale * j.tanh(nn.Dense(self.atoms * self.dim)(h))
+        raw = nn.Dense(2 * self.atoms)(h)
+        logits = j.ones((len(h), self.atoms)) if self.final else nn.Dense(self.atoms)(h)
         return logits, commands, raw
 
 
@@ -37,13 +38,14 @@ class DualActor(nn.Module):
     K: int
     box_acc: float
     hidden: int
+    atoms: int = 3
 
     @nn.compact
     def __call__(self, obs, k):
         n = len(obs["x"])
         normal = nn.initializers.normal(0.01)
         root = [
-            self.param("root_" + key, normal, (3, width))
+            self.param("root_" + key, normal, (self.atoms, width))
             for key, width in [("logits", 1), ("mu", self.d), ("p_hats", 2)]
         ]
         if k == 0:
@@ -51,13 +53,18 @@ class DualActor(nn.Module):
             commands = self.box_acc * j.tanh(commands)
         else:
             head = SplitHead(
-                self.hidden, self.d, self.box_acc, k == self.K - 1, name=f"step{k}"
+                self.hidden,
+                self.d,
+                self.box_acc,
+                k == self.K - 1,
+                self.atoms,
+                name=f"step{k}",
             )
             logits, commands, raw = head(j.concatenate([obs["x"], obs["p"]], axis=1))
         return dict(
-            A_logits=logits.reshape(n, 3, 1),
-            μ=commands.reshape(n, 3, self.d),
-            p_hats=raw.reshape(n, 3, 2),
+            A_logits=logits.reshape(n, self.atoms, 1),
+            μ=commands.reshape(n, self.atoms, self.d),
+            p_hats=raw.reshape(n, self.atoms, 2),
         )
 
 
@@ -94,8 +101,8 @@ def loss(g, a, b, samples):
                 mass = (mass[:, None] * rho).reshape(-1)
                 v = table.reshape(-1, table.shape[-1])
                 z = child.reshape(-1, 2)
-                u = j.repeat(u, 3, axis=0)
-                x = j.repeat(x, 3, axis=0)
+                u = j.repeat(u, b.atoms, axis=0)
+                x = j.repeat(x, b.atoms, axis=0)
             x = x @ g.A.T + u @ g.B1.T + v @ g.B2.T
             z = z - g._running_loss(u, v, None)[:, None]
         cost = jax.nn.logsumexp(z - g.terminal(x), axis=1)
@@ -117,7 +124,7 @@ def run(args):
         raise ValueError("Use sampling on long grids")
     scale = 14.0 if g.K == 10 else 3.0
     spec = dict(d=g.B1.shape[1], feat_dim=len(g.x) + 1, K=g.K, box_acc=scale, hidden=32)
-    a, b = player_jax.BR(**spec), DualActor(spec["d"], g.K, scale, 32)
+    a, b = player_jax.BR(**spec), DualActor(spec["d"], g.K, scale, 32, args.atoms)
 
     def weights(seed):
         _, k1, k2 = jax.random.split(jax.random.PRNGKey(seed + 17000), 3)
@@ -138,6 +145,13 @@ def run(args):
     for seed in args.seeds:
         out = args.output / f"{name}-{mode}-{seed}"
         if (out / "dual.json").exists() and not args.check:
+            if (
+                json.loads((out / "dual.json").read_text()).get("atoms", 3)
+                != args.atoms
+            ):
+                raise ValueError(
+                    "Use a separate output directory for each support size"
+                )
             continue
         z = j.array(json.loads((out / "start.json").read_text())[-1])
         p, q = weights(seed)
@@ -171,7 +185,13 @@ def run(args):
             arrays = flatten_dict({"dual": state[1]}, sep="/")
             np.savez(out / f"dual-{target}.npz", **arrays, phat=z)
         doc = dict(
-            game=name, seed=seed, samples=count, setup=setup, scale=scale, rows=rows
+            game=name,
+            seed=seed,
+            atoms=args.atoms,
+            samples=count,
+            setup=setup,
+            scale=scale,
+            rows=rows,
         )
         (out / "dual.json").write_text(json.dumps(doc, indent=2))
         print(name, mode, seed, i, t, val, flush=True)
@@ -181,6 +201,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--atoms", type=int, choices=(2, 3), default=2)
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(5)))
