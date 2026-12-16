@@ -13,6 +13,8 @@ import Signaling.Encoding
 import Signaling.Example
 import Signaling.Feedback
 import Signaling.Gaps
+import Signaling.Hexner
+import Signaling.Innovations
 import Signaling.Logits
 import Signaling.Menu
 import Signaling.Moments
@@ -24,7 +26,10 @@ import Signaling.Saddle
 import Signaling.Security
 import Signaling.Selection
 import Signaling.Smooth
+import Signaling.Splitting
+import Signaling.Stability
 import Signaling.Stationarity
+import Signaling.Tracking
 import Signaling.Uniform
 import Signaling.Value
 import Signaling.Viability

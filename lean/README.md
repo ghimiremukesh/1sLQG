@@ -18,6 +18,7 @@ The build treats warnings as errors. The script checks the module list, builds t
 | Manuscript | Main declarations | Scope |
 | --- | --- | --- |
 | Theorem 4.2 | [solve_saddle](Signaling/Saddle.lean), [Stage.edge and closure](Signaling/Closure.lean) | Strict diagonal pivots, unique joint saddle, all three reduced coefficients and induction on the fixed tree. |
+| Binary splitting remark | [Splitting](Signaling/Splitting.lean) | Dispersion identity, posterior variance, and optimality of pooling or revelation by induction over arbitrary binary splits. |
 | Theorem 6.1 and §8.1 | [strategy_gap and approximate_exploitability](Signaling/Gaps.lean) | Given the ordered strategy embedding and the upper certificate, prove the simultaneous bracket and both deviation bounds. Quantify the shortfall from using feasible responses. |
 | Theorem 8.1 and Proposition C.2 | [common_correction](Signaling/OneAtom.lean), [one_atomic and adaptive_floor](Signaling/Security.lean) | Common projected curvature given in stacked controls. Weak transfer and strict attainment for a positive prior. |
 | Proposition A.1 | [compare_step and inverse_bound](Signaling/Comparison.lean) | [Uniform](Signaling/Uniform.lean) constructs the tower from the two diagonal tests and propagates the comparison and inverse estimates through an arbitrary finite tree. |
@@ -26,6 +27,7 @@ The build treats warnings as errors. The script checks the module list, builds t
 | Lemma A.4 | [Encoding](Signaling/Encoding.lean) | First legal offset, separation and displacement, [measurability and branch posterior](Signaling/Decode.lean). |
 | Proposition A.5 | [eliminate_v, centered_response and encoded_bound](Signaling/Penalty.lean) | Eliminate the current maximizing control, bound its cost increase by the Schur curvature and propagate the allowance in the decoded Bellman recursion. |
 | Proposition A.6 | [best_response and informed_response](Signaling/Response.lean) | Affine P2, arbitrary P1 control paths and type-dependent mixtures of paths. The minimizing paths are attained. |
+| Hexner grid | [Tracking](Signaling/Tracking.lean), [Innovations](Signaling/Innovations.lean) and [Hexner](Signaling/Hexner.lean) | L² projection, adapted tracking, exact unique minimizing time and scalar acceleration comparisons. |
 | Proposition C.3 | [Example](Signaling/Example.lean), [Menu](Signaling/Menu.lean), [Value](Signaling/Value.lean), [Orders](Signaling/Orders.lean) | Both security directions in the four-move game, including finite-menu compatibility and the deterministic gap. The common payoff relation must agree with the observed histories defined in `Restrictions`. |
 | Proposition C.1 | [Binary](Signaling/Binary.lean), [Elimination](Signaling/Elimination.lean), [Dual](Signaling/Dual.lean) | Augmented-coordinate Schur steps, exact interval convexification, supporting-vector propagation and a pair of pure contingent plans from the local Bellman eliminations. |
 
