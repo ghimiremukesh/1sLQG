@@ -23,7 +23,8 @@ import Signaling
 #check Signaling.one_atomic
 #print axioms Signaling.one_atomic
 #check Signaling.Example.value
-#check Signaling.Logits.Family.approximate
+#check Signaling.Logits.finite_logits
+#check Signaling.Binary.Game.security
 ```
 
 ## Proof map
@@ -35,13 +36,13 @@ import Signaling
 | Theorem 6.1 and §8.1 | [Gaps](Signaling/Gaps.lean) | Given the strategy embedding and certificates, the ordered value lies in the bracket and the difference bounds the sum of both simultaneous deviation gaps. Feasible numerical responses give a lower estimate of exploitability. |
 | Theorem 8.1 | [Strategy](Signaling/Strategy.lean), [Security](Signaling/Security.lean), [Certificate](Signaling/Certificate.lean) | Strict projected curvature, a finite guarantee and an interior prior give a measurable deterministic maximizer. The two comparison games imply both security hypotheses. |
 | Proposition A.1 | [Comparison](Signaling/Comparison.lean), [Uniform](Signaling/Uniform.lean) | The two diagonal tests give the comparison tower, the edge signs and the inverse bounds throughout any tree. |
-| Proposition A.2 | [Logits](Signaling/Logits.lean), [Approximation](Signaling/Approximation.lean), [CrossTree](Signaling/CrossTree.lean), [Family](Signaling/Family.lean) | Row smoothing, path overlap, boundary continuity, attainment of both minima and the finite-logit error bound. |
+| Proposition A.2 | [Logits](Signaling/Logits.lean), [Approximation](Signaling/Approximation.lean), [CrossTree](Signaling/CrossTree.lean), [Family](Signaling/Family.lean), [Posteriors](Signaling/Posteriors.lean) | Bayes consistency, row smoothing, path overlap, boundary continuity, attainment of both minima and the finite-logit error bound. |
 | Proposition A.3 | [Smooth](Signaling/Smooth.lean), [Clipping](Signaling/Clipping.lean), [Descent](Signaling/Descent.lean), [Stationarity](Signaling/Stationarity.lean) | [Composition](Signaling/Composition.lean) propagates twice continuous differentiability through every finite tree with smooth logits and strict pivots. Clipping is a projection, backtracking terminates, the finite-iteration bound holds and every subsequential limit is stationary. |
 | Lemma A.4 | [Encoding](Signaling/Encoding.lean), [Decode](Signaling/Decode.lean) | Greedy offset existence, displacement, separation, measurability and the posterior obtained by observing the encoded control. |
 | Proposition A.5 | [Penalty](Signaling/Penalty.lean) | Elimination of the maximizing control, exact Schur penalty and propagation of the error allowance through the decoded Bellman recursion. |
 | Proposition A.6 | [Response](Signaling/Response.lean) | Optimal response to fixed affine feedback, including arbitrary type-dependent mixtures of control paths. |
 | Hexner grid | [Tracking](Signaling/Tracking.lean), [Innovations](Signaling/Innovations.lean), [Hexner](Signaling/Hexner.lean) | Orthogonal projection on nested information spaces, adapted tracking, the unique minimizing grid time, acceleration bounds for bounded posterior histories and the continuous scalar minimizer. |
-| Proposition C.1 | [Binary](Signaling/Binary.lean), [Elimination](Signaling/Elimination.lean), [Dual](Signaling/Dual.lean), [Execution](Signaling/Execution.lean) | Convexification, both augmented-state Schur steps, measurable actions, propagation of the supporting guarantee and security against compatible private seeds. |
+| Proposition C.1 | [Binary](Signaling/Binary.lean), [Elimination](Signaling/Elimination.lean), [Dual](Signaling/Dual.lean), [Execution](Signaling/Execution.lean), [Plans](Signaling/Plans.lean) | Convexification, both augmented-state Schur steps, measurable actions, propagation of the supporting guarantee and security against compatible private seeds. |
 | Proposition C.2 | [Causality](Signaling/Causality.lean), [OneAtom](Signaling/OneAtom.lean), [Feedback](Signaling/Feedback.lean) | Causal feedback, Jensen transfer and strict second variation from the comparison gains. |
 | Proposition C.3 | [Example](Signaling/Example.lean), [Menu](Signaling/Menu.lean), [Value](Signaling/Value.lean), [Orders](Signaling/Orders.lean) | The four-move payoff, two-atom guarantee, deterministic ceiling, finite menus, tail limit and both orders of optimization on a common compatibility relation. |
 
@@ -54,7 +55,8 @@ A causal map on input strings has to agree at time k whenever the two histories 
 ## Representation and scope
 
 * The cost in `Certificate` is a quadratic in stacked inputs. The dynamics and stage costs specify its Hessian through the trajectory quadratic form. Public histories are represented by control prefixes.
-* `Family.approximate` works with a compact family of trees with continuous feedback in the conditional rows. Every signaling law must be represented in this family. Unused branches can carry arbitrary strict completions. The proof compares one realized path with P1 from one tree and P2 from the other. It bounds costs over all these pairs, including each tree paired with itself. This choice of the existential constant M gives a direct proof at zero-mass histories.
+* `Family.approximate` works with a compact family of trees with continuous feedback in the conditional rows. `finite_logits` proves compactness of the Bayes-consistent domain and covers all signaling laws. An impossible observation permits a fallback posterior. Subsequent rows must still satisfy Bayes’ rule. The proof compares one realized path with P1 from one tree and P2 from the other. It bounds costs over all these pairs, including each tree paired with itself. This choice of the existential constant M gives a direct proof at zero-mass histories.
 * The smoothness lemmas cover softmax, Bayes, averaging, inversion at a strict pivot, the Schur update, quadratic evaluation and the gradient. The induction in `root_regular` starts from constant prior weights and allows zero prior weights. The proof of `clipped_backtracking` needs the resulting regularity only at points in the box.
+* In the binary ordered game, `Game.security` constructs a single pair of plans. At each move the chosen control is jointly measurable in the initial parameters and the observations available at that move. The security bounds hold for these same plans under every compatible distribution of the opponent’s private seed.
 * In `Orders`, the hypotheses in `Restrictions` identify the payoff and compatible tests at the histories visited by the proposed strategies. They allow arbitrary other strategy pairs, including incompatible ones. The finite-menu lemmas in `Menu` and `Value` check moment preservation on the tested histories.
 * The formal statements start from these mathematical representations. Each representation makes its assumptions explicit. The audit covers the Lean library. Matching those assumptions to the prose remains a mathematical review step. It does not certify the experiment code, benchmark matrices or numerical runs.

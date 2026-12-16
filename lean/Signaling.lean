@@ -26,6 +26,8 @@ import Signaling.Moments
 import Signaling.OneAtom
 import Signaling.Orders
 import Signaling.Penalty
+import Signaling.Plans
+import Signaling.Posteriors
 import Signaling.Response
 import Signaling.Saddle
 import Signaling.Security
