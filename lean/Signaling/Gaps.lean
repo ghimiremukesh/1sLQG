@@ -34,9 +34,8 @@ the current draw. 'ignore' embeds the simultaneous strategies by discarding
 that extra information. The lower strategy is fixed across P1 deviations. -/
 theorem strategy_gap {P Q R : Type*} (pay : P → Q → ℝ) (ordered : P → R → ℝ)
     (ignore : Q → R) (agree : ∀ p q, ordered p (ignore q) = pay p q)
-    (pi : P) (rho : Q) (worst : P → ℝ) (U L B cap : ℝ)
-    (response : ∀ p, IsLUB (range (ordered p)) (worst p))
-    (value : IsGLB (range worst) U)
+    (pi : P) (rho : Q) (U L B cap : ℝ)
+    (value : IsGLB {b | ∃ p, ∀ r, ordered p r ≤ b} U)
     (lower : IsGLB (range (fun p => pay p rho)) L)
     (upper : ∀ r, ordered pi r ≤ cap)
     (sim : IsLUB (range (pay pi)) B) :
@@ -47,10 +46,9 @@ theorem strategy_gap {P Q R : Type*} (pay : P → Q → ℝ) (ordered : P → R 
   have lo (p : P) : L ≤ pay p rho := lower.1 ⟨p, rfl⟩
   have hi (q : Q) : pay pi q ≤ cap := by
     rw [← agree]; exact upper _
-  refine ⟨value.2 ?_, (value.1 ⟨pi, rfl⟩).trans ((response pi).2 ?_), ?_, ?_, ?_⟩
-  · rintro _ ⟨p, rfl⟩
-    exact (lo p).trans ((response p).1 ⟨ignore rho, agree p rho⟩)
-  · rintro _ ⟨r, rfl⟩; exact upper r
+  refine ⟨value.2 ?_, value.1 ⟨pi,upper⟩, ?_, ?_, ?_⟩
+  · rintro b ⟨p, hb⟩
+    exact (lo p).trans ((agree p rho).symm.le.trans (hb (ignore rho)))
   · have hb : B ≤ cap := by
       apply sim.2
       rintro _ ⟨q, rfl⟩; exact hi q

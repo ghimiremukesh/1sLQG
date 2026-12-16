@@ -80,4 +80,32 @@ theorem uniform {k : ℕ} (hk : k ≤ n) (tree : Tree I l h (t.a 0) (t.b 0) k) :
       (fun i => inverse_bound (m i) _ (t.pos k kn)),?_⟩
     rw [t.left k kn,t.right k kn]
     exact below_average p.p p.nonneg p.total (fun i => (lc i).2 _ _) (fun i => (hc i).2 _ _)
+
+/-- Construct the full tower using only the two diagonal tests.
+The equations for the next matrices are required only after the
+corresponding pivot has been proved invertible. -/
+theorem build_tower (a b : ℕ → Quad X) (γ : ℕ → ℝ)
+    (sameA : l.A = h.A) (sameB : l.B = h.B) (stages : Below l.D h.D)
+    (terminal : Below (a 0).P (b 0).P)
+    (pos : ∀ k < n, 0 < γ k)
+    (u : ∀ k < n, ∀ x ∈ s.U, γ k * ‖x‖^2 ≤ ⟪x,l.H (a k) x⟫)
+    (v : ∀ k < n, ∀ x ∈ s.V, ⟪x,h.H (b k) x⟫ ≤ -(γ k * ‖x‖^2))
+    (left : ∀ k < n, ∀ st : Strict s (l.H (a k)),
+      (a (k+1)).P = (l.reduce (a k) st).P)
+    (right : ∀ k < n, ∀ st : Strict s (h.H (b k)),
+      (b (k+1)).P = (h.reduce (b k) st).P) :
+    ∃ T : Tower s l h n, T.a = a ∧ T.b = b ∧ T.γ = γ := by
+  have ord : Between l l h := ⟨rfl,sameA,rfl,sameB,fun _ => le_rfl,stages⟩
+  have le (k : ℕ) (hk : k ≤ n) : Below (a k).P (b k).P := by
+    induction k with
+    | zero => exact terminal
+    | succ k ih =>
+      have kn : k < n := hk
+      have le := ih kn.le
+      obtain ⟨hl,hh⟩ := pivot ord le (u k kn) (v k kn)
+      rw [left k kn (hl.strict (pos k kn)),right k kn (hh.strict (pos k kn))]
+      exact (compare_step (s := s) sameA sameB stages le).2 _ _
+  have m (k : ℕ) (hk : k < n) := pivot ord (le k hk.le) (u k hk) (v k hk)
+  exact ⟨⟨a,b,γ,pos,fun k hk => (m k hk).1,fun k hk => (m k hk).2,
+    fun k hk => left k hk _,fun k hk => right k hk _⟩,rfl,rfl,rfl⟩
 end Signaling

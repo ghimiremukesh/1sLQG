@@ -1,8 +1,11 @@
 import Signaling.Attainment
+import Signaling.Binary
 import Signaling.Causality
 import Signaling.Certificate
 import Signaling.Closure
 import Signaling.Comparison
+import Signaling.Decode
+import Signaling.Dual
 import Signaling.Encoding
 import Signaling.Example
 import Signaling.Feedback
