@@ -7,6 +7,7 @@ import Signaling.Clipping
 import Signaling.Closure
 import Signaling.Comparison
 import Signaling.Composition
+import Signaling.Construction
 import Signaling.CrossTree
 import Signaling.Decode
 import Signaling.Descent
