@@ -8,6 +8,8 @@ This repository contains the PyTorch solver and benchmark suite. The informed pl
 
 In Hexner’s homing game, we compare the learned trajectories with the discrete analytical solution and the complete-information equilibrium. Four additional task families adapt MPE2, safe-control-gym, gym-pybullet-drones, and robosuite for policy comparison. All four run headlessly on CPU. A separate PyBullet comparison changes the terminal payoff to depend on a private destination and axis weights. [Hexner trajectories](docs/hexner.md)
 
+[Lean proofs and verification instructions](lean/README.md)
+
 ## Adversarial CartPole
 
 P1 knows how costly it is to apply force. For type 2, the penalty on squared force is four times that for type 1. In this held-out episode, Tree Riccati keeps the pole upright while the public probability of the true type falls from 75% to 37.3%.

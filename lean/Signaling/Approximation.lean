@@ -60,24 +60,6 @@ variable {S : Set (J → ℝ)} {M : ℝ} {F : (J → ℝ) → ℝ}
 def Stable (F : (J → ℝ) → ℝ) (S : Set (J → ℝ)) (M : ℝ) :=
   ∀ a ∈ S, ∀ b ∈ S, F a - F b ≤ M * ∑ j, |a j-b j|
 
-/-- Alternative boundary argument. Cross the two saddle feedbacks
-and compare the two expectations of the resulting fixed path costs. -/
-theorem crossed {P Q : Type} (pay : P → Q → J → ℝ)
-    (u : (J → ℝ) → P) (v : (J → ℝ) → Q)
-    (upper : ∀ a ∈ S, ∀ y, (∑ j, a j * pay (u a) y j) ≤ F a)
-    (lower : ∀ a ∈ S, ∀ x, F a ≤ ∑ j, a j * pay x (v a) j)
-    (bound : ∀ a ∈ S, ∀ b ∈ S, ∀ j, |pay (u b) (v a) j| ≤ M) :
-    Stable F S M := by
-  intro a ha b hb
-  apply (sub_le_sub (lower a ha (u b)) (upper b hb (v a))).trans
-  rw [← Finset.sum_sub_distrib,Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro j _
-  rw [← sub_mul,mul_comm M]
-  apply (le_abs_self _).trans
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (bound a ha b hb j) (abs_nonneg _)
-
 theorem stable_cont (h : Stable F S M) : ContinuousOn F S := by
   intro a ha
   have small : Tendsto (fun b => M * ∑ j, |b j-a j|) (𝓝[S] a) (𝓝 0) := by
