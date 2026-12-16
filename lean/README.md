@@ -1,0 +1,28 @@
+# Lean proofs for one-sided LQ games
+
+The statements use real inner product spaces, finite horizons and Borel policies. The formalization is in progress. The scope below describes the statements checked so far.
+
+## Reproduce
+
+Install Elan, then run these commands from this directory. The first command downloads the mathlib build cache for the imports used here. The toolchain and dependency revisions are pinned.
+
+```sh
+lake exe cache get $(awk '/^import Mathlib\./ {print $2}' Signaling/*.lean | sort -u)
+./check.sh
+```
+
+The build treats warnings as errors. The script checks the module list, builds the library and runs [Audit.lean](Audit.lean). For each theorem in the Signaling namespace the audit follows transitive dependencies and permits only Lean's standard propositional extensionality, classical choice and quotient soundness. In particular, proofs using a placeholder or an extra axiom fail the audit. A passing audit concerns the statements below. The numerical experiments are separate.
+
+## Proof map
+
+| Manuscript | Main declarations | Scope |
+| --- | --- | --- |
+| Theorem 4.2 | [solve_saddle](Signaling/Saddle.lean), [Stage.edge and closure](Signaling/Closure.lean) | Strict diagonal pivots, unique joint saddle, all three reduced coefficients and induction on the fixed tree. |
+| Theorem 6.1 and §8.1 | [strategy_gap and approximate_exploitability](Signaling/Gaps.lean) | Given the ordered strategy embedding and the upper certificate, prove the simultaneous bracket and both deviation bounds. Quantify the shortfall from using feasible responses. |
+| Theorem 8.1 and Proposition C.2 | [common_correction](Signaling/OneAtom.lean), [one_atomic and adaptive_floor](Signaling/Security.lean) | Common projected curvature given in stacked controls. Weak transfer and strict attainment for a positive prior. |
+| Proposition A.1 | [compare_step and inverse_bound](Signaling/Comparison.lean) | One Riccati step, posterior averaging and the spectral margin estimate. |
+| Lemma A.4 | [Encoding](Signaling/Encoding.lean) | First legal offset, separation and displacement. |
+
+The proof of Theorem 8.1 uses full input strings with strict prefix dependence proved in [Causality](Signaling/Causality.lean). The set `Tested` asks only for guarantees against type-dependent fixed corrected plans. Both timings allow all these plans. The selected strategy dominates every such guarantee and gives a pointwise floor against every physical control string. This also covers adaptive inputs by integration. [Selection](Signaling/Selection.lean), [Viability](Signaling/Viability.lean) and [Attainment](Signaling/Attainment.lean) prove measurable selection, closedness and existence of a maximizing target in corrected coordinates. [Moments](Signaling/Moments.lean) checks square integrability. These are existence proofs using classical choice.
+
+Further work includes the uniform-test implication, the remaining appendix propositions and the supporting calculations. No claim of whole-paper verification is made.
