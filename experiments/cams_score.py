@@ -22,7 +22,17 @@ def command(raw, scale):
     return raw if scale is None else scale * raw.tanh()
 
 
-def network(w, x, p, k, scale, side):
+def network(w, x, p, k, scale, side, *, previous=None):
+    """Decode a policy. The delayed TwoArmLift variant reads only past P2 moves."""
+    moves = _network(w, x, p, k, scale, side)
+    if side != "a" or "a/delayed" not in w or k == 0:
+        return moves
+    if previous is None or previous.shape != moves[0][:, 0].shape:
+        raise ValueError("Missing previous P2 command")
+    return moves[0] - previous[:, None, :], moves[1]
+
+
+def _network(w, x, p, k, scale, side):
     if k == 0:
         mu = (
             w[side + "/root_mu"].unsqueeze(0).expand(len(x), -1, -1)
@@ -173,10 +183,13 @@ def prefix_floor(g, w, scale, policy, game, depth=14):
     offset, gain = torch.tensor(policy.offset), torch.tensor(policy.gain)
     x, mass = g["x"][None], g["p"][None]
     past = x.new_empty((1, 0))
+    previous = None
     for k in range(depth):
         p = mass / mass.sum(1, keepdim=True)
-        u, law = network(w, x, p, k, scale, "a")
+        u, law = network(w, x, p, k, scale, "a", previous=previous)
         v = offset[k] + past @ gain[k, :, :k].flatten(1).T
+        if "a/delayed" in w:
+            previous = v.repeat_interleave(2, 0)
         mass = (mass[:, :, None] * law).transpose(1, 2).reshape(-1, 2)
         past = torch.cat((past.repeat_interleave(2, 0), u.flatten(0, 1)), 1)
         x = (x @ g["A"].T + v @ g["B2"].T).repeat_interleave(2, 0) + u.flatten(
@@ -202,9 +215,11 @@ def sample_cost(g, w, scale, policy, seed, game, n=8192):
     x, p = g["x"].expand(n, -1), g["p"].expand(n, -1)
     past = x.new_zeros((n, kmax * d))
     cost = x.new_zeros(n)
+    previous = None
     for k in range(kmax):
-        mu, law = network(w, x, p, k, scale, "a")
+        mu, law = network(w, x, p, k, scale, "a", previous=previous)
         v = offset[k] + past[:, : k * d] @ gain[k, :, :k].reshape(d, k * d).T
+        previous = v
         prob = p[:, :, None] * law
         idx = (
             torch.rand(n, generator=rng, dtype=x.dtype) >= prob[:, :, 0].sum(1)

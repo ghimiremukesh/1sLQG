@@ -22,14 +22,16 @@ def initial(g, w, scale, seed, count=8192):
     if samples:
         types = torch.arange(2).repeat_interleave(count)
         ids = torch.arange(n)
+    previous = None
     for k in range(K):
-        mu, law = network(w, x, p, k, scale, "a")
+        mu, law = network(w, x, p, k, scale, "a", previous=previous)
         v = network(w, x, p, k, scale, "b")
         if samples:
             a = (
                 torch.rand(n, generator=rng, dtype=x.dtype) >= law[ids, types, 0]
             ).long()
             u = mu[ids, a]
+            previous = v
             prob = p * law[ids, :, a]
         else:
             u = mu.flatten(0, 1)

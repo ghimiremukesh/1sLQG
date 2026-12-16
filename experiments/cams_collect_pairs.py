@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from .cams_riccati import ROOT, evaluate
+from .landing_neural_certificate import generate as generate_certificate
 
 
 def cams_record(folder, trial, endpoint, atoms=2):
@@ -93,6 +94,7 @@ def collect_pairs(root, output, traces):
                         )
                 for file in ("landing-net.npz", "landing-audit.npz", "train.json"):
                     shutil.copyfile(src / file, dest / file)
+                generate_certificate(seed, folder=dest)
         if tag.endswith("-tree"):
             ours[tag] = evaluate(game, trials, base=output)
     for file, data in (

@@ -135,8 +135,9 @@ def joint(g, primal, w, scale, seed, n, *, deviations=False):
     x, p, z = [v.expand(n, -1) for v in (g["x"], g["p"], w["phat"])]
     running = x.new_zeros(n)
     ids = torch.arange(n)
+    previous = None
     for k in range(int(g["K"])):
-        actions, law = network(primal, x, p, k, scale, "a")
+        actions, law = network(primal, x, p, k, scale, "a", previous=previous)
         rho, moves, children = dual_policy(w, x, z, k, scale)
         if deviations and k == int(g["K"]) - 1:
             fallback = last_move(g, x, p, actions, law, rho, moves)
@@ -144,6 +145,7 @@ def joint(g, primal, w, scale, seed, n, *, deviations=False):
         a = torch.multinomial(prob.sum(1), 1, generator=rng).flatten()
         b = torch.multinomial(rho, 1, generator=rng).flatten()
         u, v = actions[ids, a], moves[ids, b]
+        previous = v
         p = prob[ids, :, a]
         p = posterior(p)
         r = stage(g, u, v)
@@ -218,8 +220,12 @@ def audit(g, primal, dual, scale, seed, prow, steps, draws):
     gap = prow["lower"]
     if depth < int(g["K"]):
         tail = long_response(g, dual, scale, steps, seed)
-        L = min(L, tail["sample_upper"])
-        gap = adjusted(prow)
+        if "a/delayed" in primal:
+            # Separate comparison. Use deterministic prefix bounds only.
+            gap = prow["prefix_lower"]
+        else:
+            L = min(L, tail["sample_upper"])
+            gap = adjusted(prow)
     B = float(gap + g["hi"])
     J, se, last1, last2 = joint(g, primal, dual, scale, seed, draws, deviations=True)
     delta1 = max(0.0, last1, J - tail.get("L_empirical", L))

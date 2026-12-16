@@ -90,12 +90,13 @@ def init(model, g, key):
     return jax.tree.map(lambda x: x.astype(j.float64), params)
 
 
-def sampled_loss(g, a, b, n):
+def sampled_loss(g, a, b, n, *, delayed=False):
     # Draw public branches under their marginal. Differentiate their probabilities
     # as well as the conditional costs. No shortening or tail value approximation.
     def loss(pa, pb, key):
         s, _ = g.reset(n)
         cost, logp = j.zeros(n), j.zeros(n)
+        previous = 0.0
         for k in range(g.K):
             obs = {"x": s.x, "p": s.p, "t": s.t}
             out = a.apply({"params": pa}, obs, k)
@@ -106,6 +107,8 @@ def sampled_loss(g, a, b, n):
                 jax.random.uniform(jax.random.fold_in(key, k), (n,)) >= q[:, 0]
             ).astype(j.int32)
             u = out["μ"][j.arange(n), idx]
+            if delayed:
+                u, previous = u - previous, v
             logp = logp + j.log(q[j.arange(n), idx])
             cost = cost + g._running_loss(u, v, None)
             s, _ = g.step(s, u, v)
@@ -126,6 +129,11 @@ def sampled_loss(g, a, b, n):
 def run(args):
     start = clock()
     g = Environment(args.game)
+    delayed = getattr(args, "delayed", False)
+    if delayed and (
+        not args.samples or args.game.stem != "manipulation" or args.scale != 3
+    ):
+        raise ValueError("Delayed feedback requires sampled TwoArmLift with scale 3")
     if not args.samples and g.K > 16:
         raise ValueError(
             "Released path construction exceeds memory. Use the labeled sampled variant."
@@ -159,7 +167,11 @@ def run(args):
         spec_lr = {"lr_p1": args.lr1, "lr_p2": args.lr2}
         solver = solver_jax.DSGDASolver(g, a, pa, b, pb, spec_lr, log_root=tmp)
         g.K = horizon
-        vg = sampled_loss(g, a, b, args.samples) if args.samples else solver._vg
+        vg = (
+            sampled_loss(g, a, b, args.samples, delayed=delayed)
+            if args.samples
+            else solver._vg
+        )
 
         @jax.jit
         def update(state, key):
@@ -191,6 +203,8 @@ def run(args):
 
         def snapshot():
             params = flatten_dict({"a": state[0], "b": state[1]}, sep="/")
+            if delayed:
+                params["a/delayed"] = np.array(True)
             np.savez(folder / f"{t}.npz", **params)
             rows.append({"step": t, "time": elapsed})
 
@@ -247,6 +261,11 @@ if __name__ == "__main__":
     p.add_argument("--lr2", type=float, default=0.01)
     p.add_argument(
         "--steps", type=int, help="Stop by update count instead of elapsed time."
+    )
+    p.add_argument(
+        "--delayed",
+        action="store_true",
+        help="Subtract the previous public P2 command from each P1 atom.",
     )
     p.add_argument("--check", action="store_true")
     run(p.parse_args())

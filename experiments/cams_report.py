@@ -250,7 +250,7 @@ def dual_plot(dual, output, own):
             if bounded_p1_response_unbounded(game):
                 ax.text(
                     0.96,
-                    0.84,
+                    0.45,
                     "Sampled CAMS-MPC: $+\\infty$",
                     transform=ax.transAxes,
                     ha="right",
@@ -273,6 +273,25 @@ def dual_plot(dual, output, own):
                 ms=3,
                 lw=1.4,
                 label=LABEL[arm],
+            )
+        extra = output / "delayed/records.json"
+        if game == "manipulation" and extra.is_file():
+            runs = json.loads(extra.read_text())
+            paths = [r["rows"][1:] for r in runs]
+            xs = np.median([[r["dual_s"] for r in p] for p in paths], axis=0)
+            ys = np.array([[r["exploitability_lower"] for r in p] for p in paths])
+            ax.plot(
+                xs, np.median(ys, axis=0), color="#744196", marker="^", ms=3, lw=1.4
+            )
+            ax.fill_between(xs, ys.min(0), ys.max(0), color="#744196", alpha=0.13, lw=0)
+            ax.text(
+                0.96,
+                0.63,
+                "Delayed feedback (lower)",
+                color="#744196",
+                ha="right",
+                fontsize=8,
+                transform=ax.transAxes,
             )
         runs = own[f"{game}-tree"]
         color = "#00796b"
@@ -312,7 +331,9 @@ def dual_plot(dual, output, own):
             "hexner": [1e-4, 1e-2, 1],
             "landing": [0.1, 1, 10, 100, 1000],
             "flight-bullet": [1e-4, 1e-2, 1],
-            "manipulation": [1e-9, 1e-8, 1e-7],
+            "manipulation": [1e-8, 1e-6, 1e-4, 1e-2]
+            if extra.is_file()
+            else [1e-9, 1e-8, 1e-7],
         }[game]
         ax.set_yticks(ticks)
         ax.minorticks_off()

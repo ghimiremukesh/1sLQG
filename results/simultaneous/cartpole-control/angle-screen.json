@@ -1,0 +1,73 @@
+{
+  "all_x4": [
+    {
+      "arm": "native",
+      "seed": 0,
+      "case": 31,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "native",
+      "seed": 1,
+      "case": 49,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "native",
+      "seed": 4,
+      "case": 49,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "tangent",
+      "seed": 0,
+      "case": 31,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "tangent",
+      "seed": 1,
+      "case": 49,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "tangent",
+      "seed": 4,
+      "case": 49,
+      "reason": "zero path reach"
+    }
+  ],
+  "angle_x6": [],
+  "angle_x7": [
+    {
+      "arm": "native",
+      "seed": 1,
+      "case": 62,
+      "reason": "iteration limit at step 45, residual 0.00127"
+    },
+    {
+      "arm": "native",
+      "seed": 4,
+      "case": 31,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "native",
+      "seed": 4,
+      "case": 49,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "tangent",
+      "seed": 4,
+      "case": 31,
+      "reason": "zero path reach"
+    },
+    {
+      "arm": "tangent",
+      "seed": 4,
+      "case": 49,
+      "reason": "zero path reach"
+    }
+  ]
+}

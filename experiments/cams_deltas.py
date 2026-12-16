@@ -56,10 +56,17 @@ def build(output, own, dual, three):
             if tag not in dual:
                 continue
             methods.extend([(label, dual[tag], 2), (label, three[tag], 3)])
+        extra = output / "delayed/records.json"
+        if game == "manipulation" and extra.is_file():
+            methods.append(("Delayed feedback", json.loads(extra.read_text()), 2))
         for label, runs, width in methods:
             if [r["seed"] for r in runs] != list(range(5)):
                 raise ValueError("Incomplete seed group")
-            unbounded = bool(width) and bounded_p1_response_unbounded(game)
+            unbounded = (
+                bool(width)
+                and label != "Delayed feedback"
+                and bounded_p1_response_unbounded(game)
+            )
             values = []
             for run in runs:
                 if width and run["atoms"] != width:
@@ -103,6 +110,8 @@ def build(output, own, dual, three):
                     else ("#b64c19", "o")
                 )
             )
+            if label == "Delayed feedback":
+                color, marker = "#744196", "^"
             paths = [r["rows"][1:] for r in runs]
             count = min(map(len, paths))
             paths = [p[: count - 1] + p[-1:] for p in paths]
@@ -114,7 +123,7 @@ def build(output, own, dual, three):
                 if unbounded and index != 0:
                     ax.text(
                         0.97,
-                        0.77,
+                        0.53,
                         "Sampled CAMS-MPC: $+\\infty$",
                         transform=ax.transAxes,
                         ha="right",
@@ -154,7 +163,11 @@ def build(output, own, dual, three):
     for ax in axes[-1]:
         ax.set_xlabel("P2 solve time (s)", fontsize=8)
     h, l = axes[0, 0].get_legend_handles_labels()
-    fig.legend(h, l, loc="outside upper center", frameon=False, ncol=3, fontsize=8)
+    hh, ll = axes[-1, 0].get_legend_handles_labels()
+    if "Delayed feedback" in ll:
+        h.append(hh[-1])
+        l.append(ll[-1])
+    fig.legend(h, l, loc="outside upper center", frameon=False, ncol=len(h), fontsize=8)
     for ext in ("png", "pdf"):
         fig.savefig(
             output / ("cams_gaps." + ext),
