@@ -21,6 +21,8 @@ The build treats warnings as errors. The script checks the module list, builds t
 | Theorem 6.1 and §8.1 | [strategy_gap and approximate_exploitability](Signaling/Gaps.lean) | Given the ordered strategy embedding and the upper certificate, prove the simultaneous bracket and both deviation bounds. Quantify the shortfall from using feasible responses. |
 | Theorem 8.1 and Proposition C.2 | [common_correction](Signaling/OneAtom.lean), [one_atomic and adaptive_floor](Signaling/Security.lean) | Common projected curvature given in stacked controls. Weak transfer and strict attainment for a positive prior. |
 | Proposition A.1 | [compare_step and inverse_bound](Signaling/Comparison.lean) | [Uniform](Signaling/Uniform.lean) constructs the tower from the two diagonal tests and propagates the comparison and inverse estimates through an arbitrary finite tree. |
+| Proposition A.2 | [Logits](Signaling/Logits.lean) and [Approximation](Signaling/Approximation.lean) | Smoothing, path overlap and both minima for normalized path masses. The continuity proof uses bounded costs for the two crossed feedbacks. |
+| Proposition A.3 | [Descent](Signaling/Descent.lean) and [Stationarity](Signaling/Stationarity.lean) | From a continuously differentiable gradient on a compact convex set, establish the Lipschitz estimate, termination, step floor, finite-iteration bound and stationarity of subsequential limits. |
 | Lemma A.4 | [Encoding](Signaling/Encoding.lean) | First legal offset, separation and displacement, [measurability and branch posterior](Signaling/Decode.lean). |
 | Proposition A.5 | [eliminate_v, centered_response and encoded_bound](Signaling/Penalty.lean) | Eliminate the current maximizing control, bound its cost increase by the Schur curvature and propagate the allowance in the decoded Bellman recursion. |
 | Proposition A.6 | [best_response and informed_response](Signaling/Response.lean) | Affine P2, arbitrary P1 control paths and type-dependent mixtures of paths. The minimizing paths are attained. |
@@ -31,4 +33,4 @@ The proof of Theorem 8.1 uses full input strings with strict prefix dependence p
 
 [Feedback](Signaling/Feedback.lean) constructs the strictly causal correction from the comparison gains. [Certificate](Signaling/Certificate.lean) takes the stacked Hessian as its trajectory quadratic form and proves strict negativity and the finite lower guarantee from the comparison recursions.
 
-Further work includes the remaining appendix propositions and supporting calculations. No claim of whole-paper verification is made.
+The map lists checked results at their stated interfaces. Work remains on deriving all of these interfaces directly from the game data and on supporting calculations. No claim of whole-paper verification is made.
