@@ -8,6 +8,7 @@ import Signaling.Comparison
 import Signaling.Decode
 import Signaling.Descent
 import Signaling.Dual
+import Signaling.Elimination
 import Signaling.Encoding
 import Signaling.Example
 import Signaling.Feedback
@@ -16,11 +17,13 @@ import Signaling.Logits
 import Signaling.Menu
 import Signaling.Moments
 import Signaling.OneAtom
+import Signaling.Orders
 import Signaling.Penalty
 import Signaling.Response
 import Signaling.Saddle
 import Signaling.Security
 import Signaling.Selection
+import Signaling.Smooth
 import Signaling.Stationarity
 import Signaling.Uniform
 import Signaling.Value
