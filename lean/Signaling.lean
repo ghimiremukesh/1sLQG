@@ -4,8 +4,10 @@ import Signaling.Certificate
 import Signaling.Closure
 import Signaling.Comparison
 import Signaling.Encoding
+import Signaling.Example
 import Signaling.Feedback
 import Signaling.Gaps
+import Signaling.Menu
 import Signaling.Moments
 import Signaling.OneAtom
 import Signaling.Penalty
@@ -14,4 +16,5 @@ import Signaling.Saddle
 import Signaling.Security
 import Signaling.Selection
 import Signaling.Uniform
+import Signaling.Value
 import Signaling.Viability
