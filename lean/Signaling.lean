@@ -5,9 +5,11 @@ import Signaling.Causality
 import Signaling.Certificate
 import Signaling.Clipping
 import Signaling.Closure
+import Signaling.CoinMove
 import Signaling.Comparison
 import Signaling.Composition
 import Signaling.Construction
+import Signaling.Counterexample
 import Signaling.CrossTree
 import Signaling.Decode
 import Signaling.Descent
@@ -18,8 +20,11 @@ import Signaling.Example
 import Signaling.Execution
 import Signaling.Family
 import Signaling.Feedback
+import Signaling.FourDynamics
+import Signaling.FourMove
 import Signaling.Gaps
 import Signaling.Hexner
+import Signaling.InformedTests
 import Signaling.Innovations
 import Signaling.Logits
 import Signaling.Menu
@@ -39,5 +44,6 @@ import Signaling.Stationarity
 import Signaling.Strategy
 import Signaling.Tracking
 import Signaling.Uniform
+import Signaling.UninformedTests
 import Signaling.Value
 import Signaling.Viability

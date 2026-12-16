@@ -22,7 +22,8 @@ import Signaling
 #check Signaling.uniform_one_atomic
 #check Signaling.one_atomic
 #print axioms Signaling.one_atomic
-#check Signaling.Example.value
+#check Signaling.Example.Four.counterexample
+#print axioms Signaling.Example.Four.counterexample
 #check Signaling.Logits.fromModel
 #check Signaling.Binary.Game.security
 ```
@@ -44,13 +45,19 @@ import Signaling
 | Hexner grid | [Tracking](Signaling/Tracking.lean), [Innovations](Signaling/Innovations.lean), [Hexner](Signaling/Hexner.lean) | Orthogonal projection on nested information spaces, adapted tracking, the unique minimizing grid time, acceleration bounds for bounded posterior histories and the continuous scalar minimizer. |
 | Proposition C.1 | [Binary](Signaling/Binary.lean), [Elimination](Signaling/Elimination.lean), [Dual](Signaling/Dual.lean), [Execution](Signaling/Execution.lean), [Plans](Signaling/Plans.lean) | Convexification, both augmented-state Schur steps, measurable actions, propagation of the supporting guarantee and security against compatible private seeds. |
 | Proposition C.2 | [Causality](Signaling/Causality.lean), [OneAtom](Signaling/OneAtom.lean), [Feedback](Signaling/Feedback.lean) | Causal feedback, Jensen transfer and strict second variation from the comparison gains. |
-| Proposition C.3 | [Example](Signaling/Example.lean), [Menu](Signaling/Menu.lean), [Value](Signaling/Value.lean), [Orders](Signaling/Orders.lean) | The four-move payoff, two-atom guarantee, deterministic ceiling, finite menus, tail limit and both orders of optimization on a common compatibility relation. |
+| Proposition C.3 | [FourMove](Signaling/FourMove.lean), [FourDynamics](Signaling/FourDynamics.lean), [Counterexample](Signaling/Counterexample.lean) | Both orders of optimization give −1/2 for both timings. P2 attains this value with two actions at one move. Every deterministic P2 has security at most −211/400. |
 
 ## One-atomic strategies
 
 A causal map on input strings has to agree at time k whenever the two histories agree strictly before k. The random strategy is simulated against each corrected input. The proof takes the mean of those controls and solves the feedback equations to give a policy in the physical inputs. [Moments](Signaling/Moments.lean) proves preservation of square integrability in the strict case.
 
 [Selection](Signaling/Selection.lean), [Viability](Signaling/Viability.lean) and [Attainment](Signaling/Attainment.lean) prove measurable selection, closedness of the viable targets and existence of a maximizer. The upper comparison in `one_atomic` tests randomized policies against fixed corrected plans. Both timings allow those plans. The attaining policy gives a pathwise guarantee for every physical input string, which `adaptive_floor` integrates against arbitrary compatible deviations. These are existence arguments using classical choice.
+
+## The four-move counterexample
+
+`Signaling.Example.Four.counterexample` takes a single Boolean argument. Choose `false` for simultaneous play or `true` for lower play, where P1 observes the current P2 action. [FourMove](Signaling/FourMove.lean) defines the policy classes, plays all four moves and checks square integrability under the product of the private seed laws. [FourDynamics](Signaling/FourDynamics.lean) recovers the payoff from the linear transition and quadratic costs and proves the strict stage saddle inequalities for a known type.
+
+[Orders](Signaling/Orders.lean) first proves an abstract result for games satisfying four hypotheses about the responses and their payoffs. The theorem `Four.restrictions` proves all four for this game. [InformedTests](Signaling/InformedTests.lean) constructs the responses to P2, [CoinMove](Signaling/CoinMove.lean) implements P2’s draw with a uniform seed and [UninformedTests](Signaling/UninformedTests.lean) integrates the resulting payoffs. The proof uses the payoff identities in [Example](Signaling/Example.lean), the finite responses and tail estimates in [Menu](Signaling/Menu.lean) and the value bounds in [Value](Signaling/Value.lean).
 
 ## Representation and scope
 
@@ -59,5 +66,4 @@ A causal map on input strings has to agree at time k whenever the two histories 
 * `finite_logits` uses compactness of the Bayes-consistent domain and covers all signaling laws. An impossible observation permits a fallback posterior. Subsequent rows must still satisfy Bayes’ rule. The proof compares one realized path with P1 from one tree and P2 from the other. It bounds costs over all these pairs, including each tree paired with itself. This choice of the existential constant M gives a direct proof at zero-mass histories.
 * The smoothness lemmas cover softmax, Bayes, averaging, inversion at a strict pivot, the Schur update, quadratic evaluation and the gradient. The induction in `root_regular` starts from constant prior weights and allows zero prior weights. The proof of `clipped_backtracking` needs the resulting regularity only at points in the box.
 * In the binary ordered game, `Game.security` constructs a single pair of plans. At each move the chosen control is jointly measurable in the initial parameters and the observations available at that move. The security bounds hold for these same plans under every compatible distribution of the opponent’s private seed.
-* In `Orders`, the hypotheses in `Restrictions` identify the payoff and compatible tests at the histories visited by the proposed strategies. They allow arbitrary other strategy pairs, including incompatible ones. The finite-menu lemmas in `Menu` and `Value` check moment preservation on the tested histories.
 * The formal statements start from these mathematical representations. Each representation makes its assumptions explicit. The audit covers the Lean library. Matching those assumptions to the prose remains a mathematical review step. It does not certify the experiment code, benchmark matrices or numerical runs.
