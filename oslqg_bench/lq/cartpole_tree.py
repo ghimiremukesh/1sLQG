@@ -125,6 +125,8 @@ class CartPoleTree:
     feedback is the local joint action derivative at that edge's parent.
     """
 
+    types = 2  # The specialized solver has one effort weight for each type.
+
     def __init__(self, paths, model, bound=1.0):
         self.task = task = make_task("cartpole")
         if model not in ("original", "tangent", "native") or not bound > 0:

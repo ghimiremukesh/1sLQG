@@ -359,9 +359,10 @@ def test_unbounded_yaw_response_and_summary():
     np.testing.assert_allclose(coefficient, [2.56, 2.56], atol=1e-12, rtol=0)
     with (ROOT / "cams-lq/deviations.csv").open() as f:
         rows = list(csv.DictReader(f))
-    assert len(rows) == 740
+    assert len(rows) == 790
+    assert sum(r["method"] == "Delayed feedback" for r in rows) == 50
     for row in rows:
-        infinite = row["game"] == "manipulation" and bool(row["cams_atoms"])
+        infinite = row["game"] == "manipulation" and row["method"] == "Sampled CAMS-MPC"
         assert np.isfinite(float(row["delta1"]))
         for key in ("delta2", "nashconv", "exploitability"):
             assert np.isposinf(float(row[key])) == infinite
@@ -383,3 +384,27 @@ def test_landing_terminal_max_and_paired_difference():
             assert -1e-10 <= diff <= np.log(2) + 1e-10
         if row["opponents"] == 1:
             assert row["fixed"][1]["terminal_max"] > row["trained"][0]["loss"] + 71
+
+
+def test_delayed_feedback_uses_only_previous_move(tmp_path):
+    from experiments.cams_delayed import curvature
+    from experiments.cams_score import network
+
+    export(tmp_path)
+    g = read(tmp_path / "manipulation.npz")
+    w = weights(g)
+    x, p = g["x"][None], g["p"][None]
+    moves = network(w, x, p, 1, 3, "a")
+    root = network(w, x, p, 0, 3, "a")
+    w["a/delayed"] = torch.tensor(True)
+    torch.testing.assert_close(root, network(w, x, p, 0, 3, "a"))
+    with pytest.raises(ValueError, match="previous"):
+        network(w, x, p, 1, 3, "a")
+    prev = x.new_tensor([[1.0, -10.0, 0.0, 1e4]])
+    u, law = network(w, x, p, 1, 3, "a", previous=prev)
+    torch.testing.assert_close(u, moves[0] - prev[:, None, :])
+    torch.testing.assert_close(law, moves[1])
+    game = problem("manipulation")[0]
+    np.testing.assert_allclose(
+        curvature(game, g["x"].numpy()), [-0.02218] * 2, rtol=1e-13
+    )

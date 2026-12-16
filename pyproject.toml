@@ -28,7 +28,7 @@ where = ["."]
 include = ["oslqg_bench*"]
 
 [tool.setuptools.package-data]
-"oslqg_bench.lq" = ["runs/**/*.pt"]
+"oslqg_bench.lq" = ["runs/**/*.pt", "cartpole_tree.cpp"]
 
 [tool.pytest.ini_options]
 testpaths = ["oslqg_bench/lq/tests", "tests"]

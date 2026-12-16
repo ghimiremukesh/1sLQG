@@ -76,7 +76,7 @@ def optimizer(rate):
     return optax.chain(optax.clip_by_global_norm(10**0.5), optax.sgd(rate, 0.6))
 
 
-def loss(g, a, b, samples):
+def loss(g, a, b, samples, *, delayed=False):
     # Same pre-draw BR, logsumexp terminal and martingale as make_loss_core_dual.
     # Keep one row per prefix instead of repeating every ancestor at every leaf.
     def fn(p, q, z0, key):
@@ -86,6 +86,7 @@ def loss(g, a, b, samples):
         mass = j.ones(n)
         logp = j.zeros(n)
         keys = jax.random.split(key, g.K)
+        previous = 0.0
         for k in range(g.K):
             obs = {"x": x, "p": z, "t": j.full(len(x), k * g.dt)}
             u = a.apply({"params": p}, obs, k)
@@ -100,6 +101,8 @@ def loss(g, a, b, samples):
                 r = j.arange(n)
                 logp += jax.nn.log_softmax(logits, axis=1)[r, idx]
                 v = table[r, idx]
+                if delayed:
+                    u, previous = u - previous, v
                 z = child[r, idx]
             else:
                 mass = (mass[:, None] * rho).reshape(-1)
@@ -141,7 +144,10 @@ def run(args):
         return init(a, g, k1), init(b, g, k2)
 
     opt1, opt2 = optimizer(0.003), optimizer(0.01)
-    objective = loss(g, a, b, count)
+    delayed = getattr(args, "delayed", False)
+    if delayed and (not count or name != "manipulation" or scale != 3):
+        raise ValueError("Delayed feedback requires sampled TwoArmLift with scale 3")
+    objective = loss(g, a, b, count, delayed=delayed)
     vg = jax.value_and_grad(objective, argnums=(0, 1))
 
     @jax.jit
@@ -156,7 +162,11 @@ def run(args):
         out = args.output / f"{name}-{mode}-{seed}"
         if (out / "dual.json").exists() and not args.check:
             saved = json.loads((out / "dual.json").read_text())
-            if saved.get("atoms", 3) != args.atoms or saved["scale"] != scale:
+            if (
+                saved.get("atoms", 3) != args.atoms
+                or saved["scale"] != scale
+                or saved.get("delayed", False) != delayed
+            ):
                 raise ValueError(
                     "Use a separate output directory for each support size and command head"
                 )
@@ -201,6 +211,8 @@ def run(args):
             scale=scale,
             rows=rows,
         )
+        if delayed:
+            doc["delayed"] = True
         (out / "dual.json").write_text(json.dumps(doc, indent=2))
         print(name, mode, seed, i, t, val, flush=True)
 
@@ -215,6 +227,11 @@ if __name__ == "__main__":
         "--unrestricted", dest="scale", action="store_const", const=None
     )
     controls.add_argument("--scale", type=float, help="Match the primal command limit.")
+    parser.add_argument(
+        "--delayed",
+        action="store_true",
+        help="Use delayed feedback for the P1 training opponent.",
+    )
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(5)))

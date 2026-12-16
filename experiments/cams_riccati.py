@@ -22,6 +22,7 @@ from .joint import (
     problem,
     rollout,
 )
+from .landing_neural_certificate import verify
 from .one_pair import landing
 from .one_policy import command
 
@@ -29,12 +30,17 @@ BASE = ROOT / "cams-lq"
 
 
 def landing_floor(a, w):
-    """Lower-bound L for the actual neural policy by relaxing tanh into its box.
+    """Check tanh sector certificates for the trained policy.
+
+    At initialization (zero neural output), the following box relaxation is
+    exact. It can also score networks loaded without certificate archives.
 
     Coordinates are [1, residuals over the horizon, informed controls].
     For each type eliminate all P1 controls exactly, then bound the remaining
     quadratic below by summing the negative contributions on the residual box.
     """
+    if hasattr(a, "certificates") and not np.array_equal(w, a.initial):
+        return verify(a, w, a.certificates[w.tobytes()])
     n, m, k = len(a.x), a.C.shape[1], len(w)
     out = w[:, a.d * (n + 2) :].reshape(k, -1, m)
     # Keep the output bias in the affine term, so the residual box is centered.
@@ -106,7 +112,7 @@ def pair(B, J, lo, hi, se=0.0):
     }
 
 
-def network(folder):
+def network(folder, *, certificates=True):
     data = dict(np.load(ROOT / "one/landing.npz"))
     audit = dict(np.load(folder / "landing-audit.npz"))
     audit["u_attack"] = audit.pop("u")
@@ -117,7 +123,19 @@ def network(folder):
     with np.load(net) as f:
         np.testing.assert_array_equal(f["steps"], a.steps)
         np.testing.assert_array_equal(a.steps, [r["step"] for r in doc["trace"]])
-        return a, f["w"], doc, sha256(net.read_bytes()).hexdigest()
+        weights = f["w"]
+    digest = sha256(net.read_bytes()).hexdigest()
+    if certificates:
+        with np.load(folder / "landing-certificate.npz") as proof:
+            if proof["sha256"].item() != digest:
+                raise ValueError("Certificate does not match the landing network")
+            np.testing.assert_array_equal(proof["steps"], a.steps[1:])
+            a.certificates = {
+                w.tobytes(): row
+                for w, row in zip(weights[1:], proof["multipliers"], strict=True)
+            }
+            a.initial = weights[0]
+    return a, weights, doc, digest
 
 
 def load_p1(name, d, j, base):
