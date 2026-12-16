@@ -31,6 +31,7 @@ The legacy homing checkpoint and optional simulator replays are used by the addi
 | Figure 5 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
 | Figure 6 | Separate reference pairs from the four [simulator traces](../results/simultaneous/simulators). |
 | Figures 9–11 and Tables 2–3 | [CAMS-MPC comparison](cams-comparison.md). Replay 50 P1 endpoints, 60 dual CAMS-MPC endpoints with two or three atoms and 20 Riccati pairs. Time curves use saved evaluations. |
+| Figure 12 | [Three-target homing](../results/simultaneous/three-targets/README.md). Check both exact values and regenerate the figure from all 20 runs. |
 | Table 4 | [Landing dual training](cams-comparison.md#dual-training-in-landing). Replay the 20 fits, including the exact terminal maximum and the paired P2 gap change. |
 | Table 5 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the table from saved scores or rerun the screening and confirmation fits. |
 
