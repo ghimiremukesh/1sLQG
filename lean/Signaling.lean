@@ -8,6 +8,8 @@ import Signaling.Feedback
 import Signaling.Gaps
 import Signaling.Moments
 import Signaling.OneAtom
+import Signaling.Penalty
+import Signaling.Response
 import Signaling.Saddle
 import Signaling.Security
 import Signaling.Selection
