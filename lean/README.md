@@ -9,7 +9,7 @@ With Elan installed, run the following commands from the repository root. The fi
 ```sh
 cd lean
 lake exe cache get $(awk '/^import Mathlib\./ {print $2}' Signaling/*.lean | sort -u)
-./check.sh
+sh check.sh
 ```
 
 [check.sh](check.sh) checks the module list and builds the library with warnings treated as errors. [Audit.lean](Audit.lean) follows the transitive axiom dependencies of every declaration from a project module, including definitions and private helpers. It permits only Lean's standard propositional extensionality, classical choice and quotient soundness. A proof placeholder, a custom axiom or an unapproved external proof oracle fails the check.
