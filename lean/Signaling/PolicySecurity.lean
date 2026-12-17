@@ -87,6 +87,72 @@ theorem transfer (o : Order) (cd : Causal D)
   rw [consistent]
   exact sec i _
 
+
+/-- Proposition C.2, including the case of typewise security minus
+infinity. Encode every valid (type, finite floor) pair as an index.
+The one replacement must preserve all of them simultaneously. -/
+theorem all_floors (o : Order) (cd : Causal D)
+    (neg : ∀ i b, ⟪U (D b)+V b,(q i).P (U (D b)+V b)⟫ ≤ 0)
+    (r : Uninformed D) :
+    ∃ (f : Seq n A → Seq n B) (m : Measurable f) (a : Causal f),
+      ∀ (i : I) (c : ℝ),
+        (∀ p : Informed o I A B n, Compatible p r → c ≤ payoff U V q p r i) →
+        ∀ (o' : Order) (p : Informed o' I A B n), Compatible p (pure D f m a) →
+          c ≤ payoff U V q p (pure D f m a) i := by
+  let T := {t : I × ℝ // ∀ p : Informed o I A B n, Compatible p r →
+    t.2 ≤ payoff U V q p r t.1}
+  let Q := fun t : T => q t.val.1
+  have safe (t : T) w := t.property (test o D cd (fun _ => w)) (test_compatible r o cd _)
+  simp_rw [test_payoff] at safe
+  obtain ⟨f,m,a,sec⟩ := weak_transfer U V Q D cd (fun t => neg t.val.1)
+    r.act r.causal r.meas r.fixed (fun t => t.val.2) safe
+  refine ⟨f,m,a,?_⟩
+  intro i c h o' p hp
+  obtain ⟨hu,hv⟩ := hp i
+  apply integrate_guarantee (quadratic_integrable (q i)
+    ((hu.continuousLinearMap_comp U.toContinuousLinearMap).add
+      (hv.continuousLinearMap_comp V.toContinuousLinearMap)))
+  intro ω
+  simp only [Pi.add_apply]
+  rw [consistent]
+  exact sec ⟨(i,c),h⟩ _
+
+/-- With strict curvature for one protected type, a deterministic
+policy with that type's finite guarantee maps every square-integrable
+input to a square-integrable response. -/
+theorem strict_moments (cd : Causal D) (o : Order) (i : I)
+    (neg : ∀ b ≠ 0, ⟪U (D b)+V b,(q i).P (U (D b)+V b)⟫ < 0)
+    (f : Seq n A → Seq n B) (m : Measurable f) (a : Causal f)
+    (c : ℝ) (floor : ∀ p : Informed o I A B n, Compatible p (pure D f m a) →
+      c ≤ payoff U V q p (pure D f m a) i)
+    {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (x : Ω → Seq n A) (hx : MemLp x 2 μ) : MemLp (f ∘ x) 2 μ := by
+  let g := closeLoop f D
+  let T := U.comp D + V
+  have mg : Measurable g := by
+    have h := close_measurable (Ω := Unit) (f := fun _ => f)
+      (m.comp measurable_snd) D.continuous_of_finiteDimensional.measurable
+    exact h.comp (measurable_id.prodMk (measurable_const (a := ())))
+  have sec (w) : c ≤ (q i).val (U w + T (g w)) := by
+    have h := floor (test o D cd (fun _ => w)) (test_compatible _ _ cd _)
+    rw [test_payoff] at h
+    change c ≤ ∫ _ : Unit, (q i).val (U (w + D (g w)) + V (g w)) ∂Measure.dirac () at h
+    rw [integral_dirac,map_add,add_assoc] at h
+    exact h
+  let back := -D.toContinuousLinearMap
+  have cb : Causal back := by
+    intro x y j h
+    change -(D x j) = -(D y j)
+    rw [cd x y j h]
+  have eq : f = closeLoop g back := by
+    funext u
+    apply close_unique (close_causal a cd) cb
+    apply close_unique a cd
+    change f u = f (u + -(D (f u)) + D (f u))
+    rw [add_assoc,neg_add_cancel,add_zero]
+  rw [eq]
+  exact loop_moment g back (fun _ hw => floor_moment (q i) U T neg g mg c sec hw) x hx
+
 variable [Fintype I] (p₀ : I → ℝ)
 
 def protects (o : Order) (r : Uninformed D) (b : ℝ) : Prop :=
@@ -141,4 +207,31 @@ theorem optimal [Nonempty I] (cd : Causal D) (hp : ∀ i, 0 < p₀ i)
   obtain ⟨c,f,m,a,lo,_,best⟩ := one_atomic D U V q cd neg p₀ hp
     ⟨b,necessary U V q p₀ o cd h⟩
   exact ⟨f,m,a,_,from_tests U V q p₀ cd hp c f m a lo best⟩
+
+variable {X W : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
+    [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
+
+/-- Uniform comparison gives one common correction and an attaining
+deterministic policy for both orders, without a prior security estimate. -/
+theorem uniform_optimal [Nonempty I]
+    {s : Players W} {l h : Stage X W} (t : Tower s l h n)
+    (c : Channels A B W) (d : Channels B A W)
+    (cu : c.e = d.j) (cv : c.j = d.e)
+    (rc : LinearMap.range c.j = s.V) (rd : LinearMap.range d.j = s.U)
+    (sameA : l.A = h.A) (sameB : l.B = h.B)
+    (Q : I → X →ₗ[ℝ] X) (R : I → W →ₗ[ℝ] W)
+    (ql : ∀ i, Below (t.a 0).P (Q i)) (qh : ∀ i, Below (Q i) (t.b 0).P)
+    (rl : ∀ i, Below l.D (R i)) (rh : ∀ i, Below (R i) h.D)
+    (stack : ∀ u v, ∃ x : ℕ → X, x 0 = 0 ∧
+      (∀ k : Fin n, x (k.val+1) = h.A (x k.val) + h.B (joint c u v k)) ∧
+      ∀ i, ⟪U u + V v,(q i).P (U u + V v)⟫ = variation (Q i) (R i) (joint c u v) x)
+    (hp : ∀ i, 0 < p₀ i) :
+    ∃ (D : Seq n B →ₗ[ℝ] Seq n A) (f : Seq n A → Seq n B)
+      (m : Measurable f) (a : Causal f) (L : ℝ), Causal D ∧
+      (∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+        (u : Ω → Seq n A), MemLp u 2 μ → MemLp (f ∘ u) 2 μ) ∧
+      ∀ o, protects U V q p₀ o (pure D f m a) L ∧ IsGreatest (security U V q p₀ o D) L := by
+  obtain ⟨D,b,f,cd,m,a,lo,mom,best⟩ := uniform_one_atomic U V q t c d cu cv rc rd sameA sameB
+    Q R ql qh rl rh stack p₀ hp
+  exact ⟨D,f,m,a,_,cd,mom,from_tests U V q p₀ cd hp b f m a lo best⟩
 end Signaling.Timing

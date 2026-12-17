@@ -13,7 +13,7 @@ variable {W X I : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 /-- The encoded strategy uses this plant's terminal costs, dynamics
 and typewise stage costs at every history. -/
 inductive Policy (g : Plant s X I) (d : Parts s) (cap : ℝ) : {R : Type} →
-    ℕ → Row I → Quad X → ℝ → (X → R → I → ℝ) → Prop
+    ℕ → Row I → Quad X → ℝ → (X → R → I → ℝ) → Type 1
   | leaf (p : Row I) : Policy g d cap 0 p (average p.p g.term) 0
       (fun x (_ : Unit) i => (g.term i).val x)
   | node {A : Type} [Fintype A] {R : A → Type} {k : ℕ} (b : Node d X I A)
@@ -57,8 +57,8 @@ theorem Policy.upper (tree : Policy g d cap n p q E J) (x : X) :
       unfold Command.actual at *
       linarith
 
-/-- The Bellman value is the infimum of the finite upper costs.
-The affine response also bounds every such cost from below. -/
+/-- Bracket the infimum of the auxiliary upper costs. The proof for
+the Bellman equation itself is given in IntegralGame. -/
 theorem value_bracket (tree : Policy g d cap n p q E J) {r : I → Quad X}
     (low : Floor g n r) (x : X) :
     ∃ U, IsGLB {z | Upper g n x p z} U ∧ mean p r x ≤ U ∧ U ≤ q.val x + E := by
@@ -101,8 +101,8 @@ theorem Against.recursion (h : Against g τ e ρ r) (i : I) :
   | step a _ _ _ pos ih => exact .step _ (pos i) ih
 
 
-/-- Theorem 6.1. The simultaneous response set S needs only the
-observation inclusion. A simultaneous responder can ignore the current
+/-- Auxiliary certificate for an abstract response set S.
+The concrete construction is given in Paired. A simultaneous responder can ignore the current
 command at every decoded node. Both response sets contain the pair's
 cost j. No minimax identity between the two games is needed. -/
 theorem certificate (tree : Policy g d cap ρ.length p q E J)

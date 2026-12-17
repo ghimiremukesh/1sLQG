@@ -18,6 +18,10 @@ To inspect the exact hypotheses of a theorem in the Lean editor, import the libr
 
 ```lean
 import Signaling
+#check Signaling.Primal.strategy_gap
+#check Signaling.Timing.all_floors
+#check Signaling.Timing.strict_moments
+#check Signaling.Timing.uniform_optimal
 #check Signaling.Timing.transfer
 #check Signaling.Timing.optimal
 #check Signaling.weak_transfer
@@ -36,7 +40,7 @@ import Signaling
 | --- | --- | --- |
 | Theorem 4.2 | [Saddle](Signaling/Saddle.lean), [Closure](Signaling/Closure.lean) | Strict diagonal pivots imply a unique joint saddle. The Schur update gives all three coefficients and posterior averaging preserves quadratic values throughout the tree. |
 | Binary splitting remark | [Splitting](Signaling/Splitting.lean), [BinaryUpdate](Signaling/BinaryUpdate.lean), [BinaryTree](Signaling/BinaryTree.lean) | Derive the scalar excess from the full Riccati update. One schedule of pooling or revelation minimizes the cost over all binary posterior trees for every initial state and prior. |
-| Theorem 6.1 and §8.1 | [Gaps](Signaling/Gaps.lean), [Primal](Signaling/Primal.lean), [BellmanBounds](Signaling/BellmanBounds.lean) | The encoded tree and a common affine opponent bracket the ordered value. The difference bounds the sum of both simultaneous deviation gaps. Feasible numerical responses give a lower estimate of exploitability. |
+| Theorem 6.1 and §8.1 | [Gaps](Signaling/Gaps.lean), [Primal](Signaling/Primal.lean), [BellmanBounds](Signaling/BellmanBounds.lean), [Paired](Signaling/Paired.lean), [IntegralGame](Signaling/IntegralGame.lean) | The encoded tree and a common affine opponent bracket the ordered Bellman value. The difference bounds the sum of both simultaneous deviation gaps for that pair. Feasible numerical responses give a lower estimate of exploitability. |
 | Theorem 8.1 | [Strategy](Signaling/Strategy.lean), [Security](Signaling/Security.lean), [Certificate](Signaling/Certificate.lean), [Timings](Signaling/Timings.lean), [PolicySecurity](Signaling/PolicySecurity.lean) | Strict projected curvature, a finite guarantee and an interior prior give a measurable deterministic maximizer. The two comparison games imply both security hypotheses. |
 | Proposition A.1 | [Comparison](Signaling/Comparison.lean), [Uniform](Signaling/Uniform.lean) | The two diagonal tests give the comparison tower, the edge signs and the inverse bounds throughout any tree. |
 | Proposition A.2 | [Logits](Signaling/Logits.lean), [Approximation](Signaling/Approximation.lean), [CrossTree](Signaling/CrossTree.lean), [Family](Signaling/Family.lean), [Posteriors](Signaling/Posteriors.lean), [Construction](Signaling/Construction.lean) | Continuous feedback from the comparison tower, Bayes consistency, row smoothing, path overlap, boundary continuity, attainment of both minima and the finite-logit error bound. |
@@ -46,7 +50,7 @@ import Signaling
 | Proposition A.6 | [Response](Signaling/Response.lean), [PublicResponse](Signaling/PublicResponse.lean) | Optimal response to the same public affine feedback for all types, including arbitrary type-dependent mixtures of control paths. |
 | Hexner grid | [Tracking](Signaling/Tracking.lean), [Innovations](Signaling/Innovations.lean), [Hexner](Signaling/Hexner.lean) | Orthogonal projection on nested information spaces, adapted tracking, the unique minimizing grid time, acceleration bounds for bounded posterior histories and the continuous scalar minimizer. |
 | Proposition C.1 | [Binary](Signaling/Binary.lean), [Elimination](Signaling/Elimination.lean), [Dual](Signaling/Dual.lean), [Execution](Signaling/Execution.lean), [Plans](Signaling/Plans.lean) | Convexification, both augmented-state Schur steps, measurable actions, propagation of the supporting guarantee and security against compatible private seeds. |
-| Proposition C.2 | [Causality](Signaling/Causality.lean), [OneAtom](Signaling/OneAtom.lean), [Feedback](Signaling/Feedback.lean) | Causal feedback, Jensen transfer and strict second variation from the comparison gains. |
+| Proposition C.2 | [Causality](Signaling/Causality.lean), [OneAtom](Signaling/OneAtom.lean), [Feedback](Signaling/Feedback.lean), [PolicySecurity](Signaling/PolicySecurity.lean) | Causal feedback, Jensen transfer, strict second variation from the comparison gains and one deterministic replacement preserving every finite typewise guarantee. |
 | Proposition C.3 | [FourMove](Signaling/FourMove.lean), [FourDynamics](Signaling/FourDynamics.lean), [Counterexample](Signaling/Counterexample.lean) | Both orders of optimization give −1/2 for both timings. P2 attains this value with two actions at one move. Every deterministic P2 has security at most −211/400. |
 
 ## One-atomic strategies
@@ -55,7 +59,11 @@ A causal map on input strings has to agree at time k whenever the two histories 
 
 [Selection](Signaling/Selection.lean), [Viability](Signaling/Viability.lean) and [Attainment](Signaling/Attainment.lean) prove measurable selection, closedness of the viable targets and existence of a maximizer. The upper comparison in `one_atomic` tests randomized policies against fixed corrected plans. Both timings allow those plans. The attaining policy gives a pathwise guarantee for every physical input string, which `adaptive_floor` integrates against arbitrary compatible deviations. These are existence arguments using classical choice.
 
-`Timing.observes` distinguishes the two games. In simultaneous play P1 sees only controls strictly before the current move. In lower play the current P2 control is also visible. P2 sees only completed moves in both. The proof constructs the unique joint play from independent private seeds. `Timing.transfer` uses a single D across types and transfers guarantees against compatible policies. `Timing.optimal` proves that under strict curvature, an interior prior and a finite security floor the same deterministic policy attains the maximin in both games.
+`Timing.observes` distinguishes the two games. In simultaneous play P1 sees only controls strictly before the current move. In lower play the current P2 control is also visible. P2 sees only completed moves in both. The proof constructs the unique joint play from independent private seeds. Compatibility means that the realized controls have finite second moments. Every admissible P2 strategy passes this test against each fixed corrected plan.
+
+* Under weak curvature, `Timing.all_floors` uses one correction D for every type. A single deterministic replacement preserves every finite guarantee of the original policy. If security is −∞ for one type, the guarantees for other types are still preserved.
+* `Timing.strict_moments` shows that strict curvature and a finite floor for one protected type suffice for the replacement to map square-integrable inputs to square-integrable responses.
+* Under strict curvature for all types, an interior prior and a finite security floor, `Timing.optimal` proves that the same deterministic policy attains the maximin in both games. `Timing.uniform_optimal` derives this conclusion from the comparison recursions. These are sufficient conditions. They do not give an algorithm for computing the policy or imply it is affine.
 
 ## The four-move counterexample
 
@@ -67,8 +75,9 @@ A causal map on input strings has to agree at time k whenever the two histories 
 
 * A.5 represents a response to a fixed finite policy tree by a table indexed by decoded commands at each history. `Node.table_decoded` realizes the table from the observed control. `Executed.worst_response` uses a pure response for the lower inequality. For the upper inequality it allows any distribution of tables with integrable cost.
 * A.6 takes the positive-prior types as its index set. The dynamics and affine policy are shared. The proof handles all realized control paths and their integrable cost mixtures.
-* For Theorem 6.1, `Primal.certificate` represents the Bellman value by the infimum of finite upper costs. `Upper.law` permits general square-integrable actions and requires the posterior to average to the prior. `Upper.finite` includes distinct encoded actions. An infinite response supremum has no finite upper cost. `gap_from_certificates` gives the strategy form separately. Equivalence of the two representations is outside these proofs.
-* The simultaneous game enters `Primal.certificate` through two facts. The pair cost belongs to both response sets and simultaneous P2 responses are among the ordered ones, since P2 may ignore the current P1 action. These inclusions are hypotheses of that theorem.
+* In Theorem 6.1, `Primal.strategy_gap` uses the Bellman equation in Section 3. `Costs.law` takes the type-conditional distributions on the Borel action space and requires the Bayes identity on each measurable event. `public_law` derives the public mixture. `AtAction` uses a single response for all types at the observed control. The supremum is taken after averaging over the posterior and before integrating over observed controls.
+* `bellman` takes the infimum over finite integrable candidates, with an explicit sum for distinct atoms. `bounded` rules out an unbounded decrease in the presence of the affine certificate. `direct` supplies finite candidates along the encoded tree and proves the bracket for the resulting infimum. `Upper` is an auxiliary relation used in the lower-bound proof.
+* `Policy.simultaneous` requires a common current P2 control across branches, then allows different continuations after the move becomes public. `Policy.ignore_current` proves the inclusion in ordered responses. `Policy.playAffine` constructs the actual pair. Both unilateral improvements use its payoff.
 * The cost in `Certificate` is a quadratic in stacked inputs. The dynamics and stage costs specify its Hessian through the trajectory quadratic form. Public histories are represented by control prefixes.
 * For A.2, `fromModel` starts with the comparison tower and an unsolved tree. Its inputs specify the conditional probabilities, stage matrices and running costs. The rows and matrices vary continuously in the belief and signaling coordinates, and each stage matrix represents the conditional mean running cost. `Model.solve` derives the strict pivots and continuous feedback for this tree.
 * `finite_logits` uses compactness of the Bayes-consistent domain and covers all signaling laws. An impossible observation permits a fallback posterior. Subsequent rows must still satisfy Bayes’ rule. The proof compares one realized path with P1 from one tree and P2 from the other. It bounds costs over all these pairs, including each tree paired with itself. This choice of the existential constant M gives a direct proof at zero-mass histories.

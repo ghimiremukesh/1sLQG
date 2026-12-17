@@ -33,12 +33,14 @@ import Signaling.Gaps
 import Signaling.Hexner
 import Signaling.InformedTests
 import Signaling.Innovations
+import Signaling.IntegralGame
 import Signaling.Logits
 import Signaling.Menu
 import Signaling.Moments
 import Signaling.OneAtom
 import Signaling.Optimization
 import Signaling.Orders
+import Signaling.Paired
 import Signaling.Penalty
 import Signaling.Plans
 import Signaling.PolicySecurity
