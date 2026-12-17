@@ -18,6 +18,7 @@ To inspect the exact hypotheses of a theorem in the Lean editor, import the libr
 
 ```lean
 import Signaling
+#check Signaling.FixedTree.solve
 #check Signaling.Primal.strategy_gap
 #check Signaling.Timing.all_floors
 #check Signaling.Timing.strict_moments
@@ -31,6 +32,8 @@ import Signaling
 #check Signaling.Example.Four.counterexample
 #print axioms Signaling.Example.Four.counterexample
 #check Signaling.Logits.fromModel
+#check Signaling.Binary.Physical.Grid.attains
+#print axioms Signaling.Binary.Physical.Grid.attains
 #check Signaling.Binary.Game.security
 ```
 
@@ -38,7 +41,7 @@ import Signaling
 
 | Paper | Entry points | Checked statements |
 | --- | --- | --- |
-| Theorem 4.2 | [Saddle](Signaling/Saddle.lean), [Closure](Signaling/Closure.lean) | Strict diagonal pivots imply a unique joint saddle. The Schur update gives all three coefficients and posterior averaging preserves quadratic values throughout the tree. |
+| Theorem 4.2 | [Saddle](Signaling/Saddle.lean), [Closure](Signaling/Closure.lean), [FixedTree](Signaling/FixedTree.lean) | Strict diagonal pivots imply a unique joint saddle. The Schur update gives all three coefficients and posterior averaging preserves quadratic values throughout the tree. |
 | Binary splitting remark | [Splitting](Signaling/Splitting.lean), [BinaryUpdate](Signaling/BinaryUpdate.lean), [BinaryTree](Signaling/BinaryTree.lean) | Derive the scalar excess from the full Riccati update. One schedule of pooling or revelation minimizes the cost over all binary posterior trees for every initial state and prior. |
 | Theorem 6.1 and §8.1 | [Gaps](Signaling/Gaps.lean), [Primal](Signaling/Primal.lean), [BellmanBounds](Signaling/BellmanBounds.lean), [Paired](Signaling/Paired.lean), [IntegralGame](Signaling/IntegralGame.lean) | The encoded tree and a common affine opponent bracket the ordered Bellman value. The difference bounds the sum of both simultaneous deviation gaps for that pair. Feasible numerical responses give a lower estimate of exploitability. |
 | Theorem 8.1 | [Strategy](Signaling/Strategy.lean), [Security](Signaling/Security.lean), [Certificate](Signaling/Certificate.lean), [Timings](Signaling/Timings.lean), [PolicySecurity](Signaling/PolicySecurity.lean) | Strict projected curvature, a finite guarantee and an interior prior give a measurable deterministic maximizer. The two comparison games imply both security hypotheses. |
@@ -49,7 +52,7 @@ import Signaling
 | Proposition A.5 | [Penalty](Signaling/Penalty.lean), [ControlBook](Signaling/ControlBook.lean), [EncodedPlay](Signaling/EncodedPlay.lean) | Starting with the encoded controls and type-dependent branch probabilities, derive a measurable decoder, the exact Schur penalty and both bounds on the supremum against randomized responses. |
 | Proposition A.6 | [Response](Signaling/Response.lean), [PublicResponse](Signaling/PublicResponse.lean) | Optimal response to the same public affine feedback for all types, including arbitrary type-dependent mixtures of control paths. |
 | Hexner grid | [Tracking](Signaling/Tracking.lean), [Innovations](Signaling/Innovations.lean), [Hexner](Signaling/Hexner.lean) | Orthogonal projection on nested information spaces, adapted tracking, the unique minimizing grid time, acceleration bounds for bounded posterior histories and the continuous scalar minimizer. |
-| Proposition C.1 | [Binary](Signaling/Binary.lean), [Elimination](Signaling/Elimination.lean), [Dual](Signaling/Dual.lean), [Execution](Signaling/Execution.lean), [Plans](Signaling/Plans.lean) | Convexification, both augmented-state Schur steps, measurable actions, propagation of the supporting guarantee and security against compatible private seeds. |
+| Proposition C.1 | [Binary](Signaling/Binary.lean), [Elimination](Signaling/Elimination.lean), [Dual](Signaling/Dual.lean), [Execution](Signaling/Execution.lean), [Plans](Signaling/Plans.lean), [Augmented](Signaling/Augmented.lean), [PhysicalGame](Signaling/PhysicalGame.lean) | Starting with two costs sharing the terminal Hessian, derive the augmented quadratic, both ordered Schur steps and convexification. The same deterministic plan attains the lower value and guarantees it in simultaneous play. |
 | Proposition C.2 | [Causality](Signaling/Causality.lean), [OneAtom](Signaling/OneAtom.lean), [Feedback](Signaling/Feedback.lean), [PolicySecurity](Signaling/PolicySecurity.lean) | Causal feedback, Jensen transfer, strict second variation from the comparison gains and one deterministic replacement preserving every finite typewise guarantee. |
 | Proposition C.3 | [FourMove](Signaling/FourMove.lean), [FourDynamics](Signaling/FourDynamics.lean), [Counterexample](Signaling/Counterexample.lean) | Both orders of optimization give −1/2 for both timings. P2 attains this value with two actions at one move. Every deterministic P2 has security at most −211/400. |
 
@@ -73,6 +76,7 @@ A causal map on input strings has to agree at time k whenever the two histories 
 
 ## Representation and scope
 
+* In Theorem 4.2, `FixedTree.Tree` contains state-independent weights, posteriors and child trees. Zero-probability branches can be dropped. `FixedTree.Value` defines evaluation by the two players' saddle inequalities for the dynamics and posterior-averaged costs. `FixedTree.solve` constructs an evaluation from the strict pivots and proves uniqueness of its value. `Stage.edge` gives the unique controls and all three coefficients.
 * A.5 represents a response to a fixed finite policy tree by a table indexed by decoded commands at each history. `Node.table_decoded` realizes the table from the observed control. `Executed.worst_response` uses a pure response for the lower inequality. For the upper inequality it allows any distribution of tables with integrable cost.
 * A.6 takes the positive-prior types as its index set. The dynamics and affine policy are shared. The proof handles all realized control paths and their integrable cost mixtures.
 * In Theorem 6.1, `Primal.strategy_gap` uses the Bellman equation in Section 3. `Costs.law` takes the type-conditional distributions on the Borel action space and requires the Bayes identity on each measurable event. `public_law` derives the public mixture. `AtAction` uses a single response for all types at the observed control. The supremum is taken after averaging over the posterior and before integrating over observed controls.
@@ -82,5 +86,6 @@ A causal map on input strings has to agree at time k whenever the two histories 
 * For A.2, `fromModel` starts with the comparison tower and an unsolved tree. Its inputs specify the conditional probabilities, stage matrices and running costs. The rows and matrices vary continuously in the belief and signaling coordinates, and each stage matrix represents the conditional mean running cost. `Model.solve` derives the strict pivots and continuous feedback for this tree.
 * `finite_logits` uses compactness of the Bayes-consistent domain and covers all signaling laws. An impossible observation permits a fallback posterior. Subsequent rows must still satisfy Bayes’ rule. The proof compares one realized path with P1 from one tree and P2 from the other. It bounds costs over all these pairs, including each tree paired with itself. This choice of the existential constant M gives a direct proof at zero-mass histories.
 * The smoothness lemmas cover softmax, Bayes, averaging, inversion at a strict pivot, the Schur update, quadratic evaluation and the gradient. The induction in `root_regular` starts from constant prior weights and allows zero prior weights. `Projected.tree_backtracking` works for smooth logit parametrizations, including coordinate tables. Its `Domain` is supplied by `comparisonDomain` or `separableDomain`.
-* In the binary ordered game, `Game.security` constructs a single pair of plans. At each move the chosen control is jointly measurable in the initial parameters and the observations available at that move. The security bounds hold for these same plans under every compatible distribution of the opponent’s private seed.
+* For C.1, `Physical.terminal_mean` evaluates the augmented quadratic at the physical state and binary mean. `Dynamics.transition` and `Dynamics.running` recover one physical move. `Grid.compile` proves payoff equality for the whole horizon. `Grid.integrable` derives integrability from the second moments of the controls actually played.
+* `Grid.attains` uses independent private seeds. A lower-game P2 candidate must induce square-integrable controls against the informed policy used for the upper inequality. The attaining deterministic P2 plan protects the same value in simultaneous play. This statement uses a measurable maximizing choice and does not prescribe how numerical code should break ties.
 * The formal statements start from these mathematical representations. Each representation makes its assumptions explicit. The audit covers the Lean library. Matching those assumptions to the prose remains a mathematical review step. It does not certify the experiment code, benchmark matrices or numerical runs.

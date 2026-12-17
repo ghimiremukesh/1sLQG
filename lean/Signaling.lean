@@ -1,5 +1,6 @@
 import Signaling.Approximation
 import Signaling.Attainment
+import Signaling.Augmented
 import Signaling.BellmanBounds
 import Signaling.Binary
 import Signaling.BinaryTree
@@ -27,6 +28,7 @@ import Signaling.Example
 import Signaling.Execution
 import Signaling.Family
 import Signaling.Feedback
+import Signaling.FixedTree
 import Signaling.FourDynamics
 import Signaling.FourMove
 import Signaling.Gaps
@@ -42,6 +44,7 @@ import Signaling.Optimization
 import Signaling.Orders
 import Signaling.Paired
 import Signaling.Penalty
+import Signaling.PhysicalGame
 import Signaling.Plans
 import Signaling.PolicySecurity
 import Signaling.Posteriors
