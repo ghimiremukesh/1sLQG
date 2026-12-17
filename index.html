@@ -1,257 +1,248 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#122621" />
-    <meta
-      name="description"
-      content="Play as the uninformed player against trained navigation policies for games with one-sided information."
-    />
-    <title>Hidden goal · One-sided games</title>
-    <link rel="stylesheet" href="./style.css?v=2" />
-    <link rel="icon" href="data:," />
-  </head>
-  <body>
-    <header>
-      <div class="bar">
-        <a class="brand" href="./"
-          ><i class="brandmark" aria-hidden="true"></i>One-sided games</a
-        >
-        <nav>
-          <a href="./replays.html">Replays</a>
-          <a href="https://arxiv.org/abs/2605.03112"
-            >Paper <span aria-hidden="true">↗</span></a
-          ><a href="https://github.com/ghimiremukesh/1sLQG"
-            >GitHub <span aria-hidden="true">↗</span></a
-          >
-        </nav>
+<!DOCTYPE html>
+<html lang="en" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tree Riccati Methods for Games with One-Sided Information</title>
+  <meta name="description" content="We solve for continuous controls analytically and learn how much private information to reveal. Explore the method, seven games, paired exploitability results, code and Lean proofs.">
+  <meta name="author" content="Mukesh Ghimire, Zhe Xu, Yi Ren">
+  <meta name="theme-color" content="#fbfaf6">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Differentiable Tree Riccati Methods for Games with One-Sided Information">
+  <meta property="og:description" content="A research project on signaling and control in two-player zero-sum games. Explore the strategies, paired results and proofs.">
+  <meta property="og:url" content="https://ghimiremukesh.github.io/1sLQG/">
+  <meta property="og:image" content="https://ghimiremukesh.github.io/1sLQG/assets/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Tree Riccati methods for games with one-sided information. In Hexner’s game, P1 turns toward the upper target before P2 follows.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://ghimiremukesh.github.io/1sLQG/">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="preload" as="font" href="assets/fonts/newsreader.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="assets/fonts/newsreader-italic.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="assets/fonts/dm-sans.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="project.css">
+  <script type="module" src="project.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="paper" viewBox="0 0 24 24"><path d="M5 2.5h9l5.5 5.6v13.4H5ZM14 3v5.5h5M9 13h6M9 17h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m6.5 6-5 6 5 6m11-12 5 6-5 6M14 3l-4 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.25c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.21.08 1.84 1.23 1.84 1.23 1.07 1.84 2.81 1.31 3.5 1 .11-.77.42-1.31.77-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.17 0 0 1.01-.33 3.3 1.23a11.43 11.43 0 0 1 6.01 0c2.29-1.56 3.29-1.23 3.29-1.23.66 1.65.25 2.87.12 3.17.78.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.82 1.11.82 2.24v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .3Z"/></symbol>
+    <symbol id="proof" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6.5c0 4.2 3.3 7.9 8.5 10.5 5.2-2.6 8.5-6.3 8.5-10.5V5ZM8 12l3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="target-star" viewBox="0 0 28 28"><path d="m14 2 3.5 7.7 8.5.9-6.4 5.9 1.9 8.4-7.5-4.4-7.5 4.4 1.9-8.4L2 10.6l8.5-.9Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6.5 3.9 Q6.5 2.7 7.6 3.4L20 11.3Q21 12 20 12.7L7.6 20.6Q6.5 21.3 6.5 20.1Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M5.2 4h4.6v16H5.2zM14.2 4h4.6v16h-4.6z" fill="currentColor"/></symbol>
+  </svg>
+  <header class="masthead shell">
+    <a class="brand" href="#top"><img width="35" height="35" src="assets/mark.svg" alt="">Tree Riccati</a>
+    <nav aria-label="Project">
+      <a href="#method">Method</a>
+      <a href="#experiments">Experiments</a>
+      <a href="#results">Results</a>
+      <a href="#resources">Resources</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="intro shell" aria-labelledby="title">
+      <div class="intro-copy">
+        <h1 id="title"><span>Differentiable Tree</span> <span>Riccati Methods</span> <span>for Games with</span> <em>One-Sided Information</em></h1>
+        <p class="authors"><span>Mukesh Ghimire</span> <span>Zhe Xu</span> <span>Yi Ren</span></p>
+        <p class="affiliation">Arizona State University</p>
+        <p class="standfirst">We solve for the continuous controls analytically and learn how much private information to reveal in two-player zero-sum linear-quadratic games.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/ghimiremukesh/1sLQG"><svg aria-hidden="true"><use href="#github"/></svg>Code</a>
+          <a class="button" href="https://arxiv.org/abs/2605.03112"><svg aria-hidden="true"><use href="#paper"/></svg>Earlier preprint</a>
+          <a class="button" href="https://github.com/ghimiremukesh/1sLQG/tree/main/lean"><svg aria-hidden="true"><use href="#proof"/></svg>Lean proofs</a>
+        </div>
       </div>
-    </header>
-    <main>
-      <div class="intro">
+      <figure id="homing" aria-labelledby="homing-title" aria-describedby="homing-explainer">
+        <div class="field">
+          <div id="scene"><img src="assets/homing.svg" width="560" height="464" alt="The blue informed player turns towards the upper target before the orange uninformed player follows. Dashed paths show the other target."></div>
+          <div class="targets" role="group" aria-label="Choose the informed player’s target" hidden>
+            <button class="target a" data-target="a" type="button" aria-pressed="true"><span class="star"><svg aria-hidden="true"><use href="#target-star"/></svg></span><span>Target A</span></button>
+            <button class="target b" data-target="b" type="button" aria-pressed="false"><span class="star"><svg aria-hidden="true"><use href="#target-star"/></svg></span><span>Target B</span></button>
+          </div>
+        </div>
+        <div class="transport" hidden>
+          <button class="round" type="button" id="run" aria-label="Replay both trajectories"><svg aria-hidden="true"><use href="#play"/></svg></button>
+          <input type="range" aria-label="Game time" min="0" max="1000" value="1000" step="10" id="time">
+          <span class="time-label" id="clock">1.00 s</span>
+        </div>
+        <span class="sr-only" id="homing-explainer">Both players initially move toward each other. P1 starts steering toward the selected target at 0.5 seconds. P2 responds at 0.6 seconds.</span>
+        <figcaption>
+          <strong id="homing-title">Hexner’s homing game</strong>
+          <span class="belief" hidden>P2’s belief in <span id="goal">A</span> <b id="belief">&gt;99.9%</b></span>
+          <p class="hint" hidden>Select a star to switch targets. Dashes show the other paths.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="section method shell" id="method" aria-labelledby="method-title">
+      <div class="section-intro">
+        <div><p class="label">Method</p><h2 id="method-title">Signaling through motion</h2></div>
+        <p>In Hexner’s game, only P1 knows the target. Moving straight toward it would give it away. On the paths above, P1 first steers toward the target at <strong>0.5&nbsp;s</strong>. The players act simultaneously, so P2 can first respond at <strong>0.6&nbsp;s</strong>. On this ten-step grid, we recover Hexner’s analytical solution numerically.</p>
+      </div>
+      <div class="steps">
+        <article>
+          <svg viewBox="0 0 154 80" aria-hidden="true" class="sketch">
+            <path d="M10 40h20C53 40 46 18 69 18h14c20 0 19-10 39-10h15M83 18c20 0 19 12 39 12h15M30 40c22 0 16 22 39 22h14c20 0 19-12 39-12h15M83 62c20 0 19 10 39 10h15"/>
+            <g class="nodes"><circle cx="10" cy="40" r="5"/><circle cx="77" cy="18" r="5"/><circle cx="77" cy="62" r="5"/><circle cx="137" cy="8" r="4"/><circle cx="137" cy="30" r="4"/><circle cx="137" cy="50" r="4"/><circle cx="137" cy="72" r="4"/></g>
+          </svg>
+          <h3>Learning the signals</h3>
+          <p>Each branch of the tree represents a control that P1 might take. P1 chooses how often to take each branch for each private type. Observing the control lets P2 update its belief.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 154 80" aria-hidden="true" class="sketch">
+            <path d="M11 40H28C48 40 45 21 69 21H80C101 21 109 8 130 8H142M80 21C101 21 109 33 130 33H142M28 40C48 40 45 59 69 59H80C101 59 109 47 130 47H142M80 59C101 59 109 72 130 72H142" class="faint"/>
+            <path d="M23 34l-9 6 9 6M15 40h13C48 40 45 21 69 21h6M28 40C48 40 45 59 69 59h6m19-46-10 8 10 5M84 21C101 21 109 8 130 8h12M84 21C101 21 109 33 130 33h12m-48 21-10 5 10 8M84 59C101 59 109 47 130 47h12M84 59C101 59 109 72 130 72h12"/>
+            <g class="nodes"><circle cx="142" cy="8" r="3"/><circle cx="142" cy="33" r="3"/><circle cx="142" cy="47" r="3"/><circle cx="142" cy="72" r="3"/></g>
+          </svg>
+          <h3>Solving for controls</h3>
+          <p>Fix the probabilities. Under strict saddle conditions, a backward Riccati recursion gives the controls on the primal tree. Differentiating through this recursion leaves only the probabilities to learn.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 154 80" aria-hidden="true" class="sketch">
+            <path d="M11 40h18C53 40 46 18 69 18h12M29 40C53 40 46 62 69 62h12"/>
+            <g class="nodes"><circle cx="11" cy="40" r="5"/><circle cx="81" cy="18" r="5"/><circle cx="81" cy="62" r="5"/></g>
+            <path d="M91 18h46m-8-7 10 7-10 7M91 62h46m-8-7 10 7-10 7" class="p2"/>
+          </svg>
+          <h3>One action for P2</h3>
+          <p>We solve for P2 separately. In all seven unrestricted LQ games, P2 can preserve its security guarantee with one action at each public history. This action can change with the observed history.</p>
+        </article>
+      </div>
+      <details class="condition">
+        <summary>The sufficient condition for deterministic P2 play</summary>
         <div>
-          <p class="kicker">MPE2 <span>/</span> SIMPLE ADVERSARY</p>
-          <h1>Hidden goal</h1>
-          <p class="lead">
-            Only the other player knows the target. Watch how it moves and steer
-            toward the same landmark while conserving force.
-          </p>
+          <p>Write P1’s control sequence as <i>U</i> = <i>W</i> + <i>DV</i>, where <i>V</i> contains P2’s controls. Each correction can use only P2’s past controls. The same matrix <i>D</i> must make the payoff concave in <i>V</i> for every type at fixed <i>W</i>. With publicly observed completed controls and the required moment conditions, averaging over P2’s randomness then preserves its guarantees for each type.</p>
+          <p>Strict saddles for each type alone are insufficient. We give a four-move counterexample in which P2 benefits from randomizing. Even when the condition holds, computing the action can be difficult. In Hexner we use a binary dual recursion. In landing we learn P2’s feedback with a neural network.</p>
+          <a class="text-link" href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/causal-comparison.md">Matrix test and counterexample <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
-        <button type="button" class="secondary" id="settings" disabled>
-          <span aria-hidden="true">↻</span> New round
-        </button>
+      </details>
+    </section>
+
+    <section class="band" id="experiments" aria-labelledby="experiments-title">
+      <div class="section shell">
+        <div class="section-intro">
+          <div><p class="label">Experiments</p><h2 id="experiments-title">When motion reveals intent</h2></div>
+          <p>Each replay shows two possible private types from the same initial state. Gold marks the true target when there is one. The green curves track the probability P2 assigns to the true type after each move.</p>
+        </div>
+        <div class="showcase">
+          <div class="game-list" role="group" aria-label="Select an LQ replay" hidden>
+            <button type="button" data-game="landing" aria-pressed="true">Drone landing</button>
+            <button type="button" data-game="navigation" aria-pressed="false">Navigation</button>
+            <button type="button" data-game="cartpole" aria-pressed="false">CartPole</button>
+            <button type="button" data-game="manipulation" aria-pressed="false">TwoArmLift</button>
+            <button type="button" data-game="flight-bullet" aria-pressed="false">Coupled flight</button>
+            <button type="button" data-game="flight-landing" aria-pressed="false">Private-weight flight</button>
+          </div>
+          <figure class="cinema">
+            <video id="replay" width="960" height="510" playsinline muted controls preload="metadata" src="assets/replays/landing.mp4" poster="assets/replays/landing.png" aria-label="Drone landing trajectories for two private types" aria-describedby="observation">
+              <a href="assets/replays/landing.mp4">Download the landing replay</a>
+            </video>
+            <div class="transport" hidden>
+              <button class="round" type="button" id="video-run" aria-label="Play replay"><svg aria-hidden="true"><use href="#play"/></svg></button>
+              <input type="range" aria-label="Replay position" min="0" max="1000" value="0" id="video-time">
+              <span class="time-label" id="video-clock">0:00</span>
+              <a id="full" href="assets/replays/landing.mp4" aria-label="Open replay in a full window"><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+            <p class="video-failure" role="status" hidden>Playback is unavailable here. <a class="inline" id="alternate" href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/assets/gallery/landing.gif">View the original animation on GitHub</a>.</p>
+            <figcaption id="observation" aria-live="polite">The landing site determines the tracking weights. The first acceleration nearly reveals the lower site. For the upper site, P2’s belief stays near 89.1% until it passes 99.9% on move 8.</figcaption>
+          </figure>
+        </div>
+        <div class="notes">
+          <p>These are selected paths in the unrestricted LQ models. In the Hexner illustration, P2 averages the replies on the public tree. The paired evaluation below uses separately computed P2 strategies.</p>
+          <a class="text-link" href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/paired-results.md#animation-data">Replay data <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <noscript><p><a href="https://github.com/ghimiremukesh/1sLQG#signaling-in-the-lq-games">View all seven replays on GitHub</a></p></noscript>
       </div>
-      <div
-        class="prior-strip"
-        role="group"
-        aria-label="Start a round with a goal prior"
-      >
-        <span>Goal prior <small>left / right</small></span>
-        <div class="prior-choices">
-          <button type="button" data-prior="0.5" disabled>
-            50 / 50 <small>Symmetric</small>
-          </button>
-          <button type="button" data-prior="0.75" disabled>
-            75 / 25 <small>Left favored</small>
-          </button>
-          <button type="button" data-prior="0.25" disabled>
-            25 / 75 <small>Right favored</small>
-          </button>
+    </section>
+
+    <section class="section shell results" id="results" aria-labelledby="results-title">
+      <div class="section-intro">
+        <div><p class="label">Results</p><h2 id="results-title">Exploitability in simultaneous play</h2></div>
+        <p>We freeze each strategy pair and ask how much each player can gain by deviating alone. <strong>Exploitability</strong> is the average of these two gains. Lower values mean the pair is harder to exploit.</p>
+      </div>
+      <div class="comparison">
+        <div class="finding">
+          <p class="factor">3×</p>
+          <p>With the same optimization budget per player, our strategy pairs reduce median exploitability by a factor of <strong>at least three</strong> in each ten-step game relative to both CAMS-MPC baselines.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Median pair exploitability across five seeds</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Hexner</th><th scope="col">Drone landing</th></tr></thead>
+            <tbody>
+              <tr class="ours"><th scope="row">Tree Riccati</th><td>≤ 5.14 × 10<sup>−5</sup></td><td>[0.214, 8.24]</td></tr>
+              <tr><th scope="row">CAMS-MPC</th><td>≥ 0.373</td><td>≥ 26.9</td></tr>
+              <tr><th scope="row">Sampled CAMS-MPC</th><td>≥ 0.340</td><td>≥ 30.3</td></tr>
+            </tbody>
+          </table>
+          <p class="fine">We report bounds. Even the upper endpoint for Tree Riccati in landing, 8.24, is less than one third of the smaller baseline lower bound, 26.9.</p>
         </div>
       </div>
-      <div class="layout">
-        <section class="arena-card" aria-labelledby="arena-title">
-          <div class="arena-head">
-            <span id="arena-title"
-              ><i class="live-dot"></i> Navigation arena</span
-            ><span id="step">Loading policy…</span>
-          </div>
-          <canvas
-            id="arena"
-            tabindex="0"
-            aria-label="Navigation arena. Hold arrow keys to steer or drag on the arena. Both landmarks and both players are public. Exact coordinates and velocities are available under Public state."
-          ></canvas>
-          <div class="legend">
-            <span><i class="dot p1"></i> Informed player</span
-            ><span><i class="diamond p2"></i> You</span
-            ><span><i class="landmark"></i> Candidate goal</span>
-          </div>
-        </section>
-        <aside class="control" aria-labelledby="move-title">
-          <div class="control-head">
-            <p class="kicker">PLAYER 2</p>
-            <h2 id="move-title">Ready to steer</h2>
-          </div>
-          <div id="live-controls">
-            <p class="instruction">
-              Hold the arrow keys to steer. Release to coast. On touchscreens,
-              drag on the arena or the pad.
-            </p>
-            <div class="input-row">
-              <div id="pad" class="pad" aria-hidden="true">
-                <i class="pad-h"></i><i class="pad-v"></i><i id="puck"></i>
-              </div>
-              <div class="sliders">
-                <label for="fx">Force X <output id="vx">0.00</output></label
-                ><input
-                  id="fx"
-                  type="range"
-                  min="-1"
-                  max="1"
-                  step="0.01"
-                  value="0"
-                  aria-label="Horizontal force"
-                /><label for="fy">Force Y <output id="vy">0.00</output></label
-                ><input
-                  id="fy"
-                  type="range"
-                  min="-1"
-                  max="1"
-                  step="0.01"
-                  value="0"
-                  aria-label="Vertical force"
-                /><button type="button" class="text-button" id="coast">
-                  Zero force
-                </button>
-              </div>
-            </div>
-            <div class="clock-controls">
-              <button class="primary" type="button" id="clock" disabled>
-                Start clock
-              </button>
-              <label class="pace"
-                >Speed<select id="speed">
-                  <option value="1">1×</option>
-                  <option value="0.5" selected>½×</option>
-                  <option value="0.25">¼×</option>
-                </select></label
-              >
-            </div>
-            <p class="keys">
-              <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> steer
-              <span>·</span> <kbd>Space</kbd> pause / resume
-            </p>
-          </div>
-          <div id="outcome" hidden>
-            <p id="reveal"></p>
-            <div class="score">
-              <span>Your score</span><strong id="score"></strong>
-            </div>
-            <dl class="compact">
-              <div>
-                <dt>Your goal distance</dt>
-                <dd id="your-dist"></dd>
-              </div>
-              <div>
-                <dt>P1 goal distance</dt>
-                <dd id="their-dist"></dd>
-              </div>
-            </dl>
-            <button class="primary" id="again" type="button">
-              Play again <span aria-hidden="true">→</span>
-            </button>
-          </div>
-          <div class="readouts">
-            <div>
-              <span>Informed policy</span><strong id="model-name">—</strong>
-            </div>
-            <div>
-              <span>Prior (left / right)</span><strong id="prior">—</strong>
-            </div>
-            <div>
-              <span>Starting layout</span><strong id="layout-name">—</strong>
-            </div>
-          </div>
-          <details class="belief">
-            <summary>Show public belief</summary>
-            <p id="belief">—</p>
-          </details>
-        </aside>
-      </div>
-      <div class="extras">
-        <details>
-          <summary>How to play</summary>
-          <p>
-            You control the rust diamond. Both players see the positions and
-            velocities and choose their controls simultaneously. After each
-            step, the green arrow shows the control P1 just used. Aim
-            by holding one or two arrow keys, or drag with a finger. Your first
-            steering input starts the clock. Releasing the keys or your finger
-            cuts thrust, and your velocity decays. The sliders let you set a
-            steady force. Space pauses and resumes play.
-          </p>
-          <p>
-            Each round lasts 25 decisions at 0.1 seconds of simulator time per
-            decision. Half speed gives you five seconds to steer. At the end we
-            show the target and your score. Higher is better for you. Your score
-            adds P1’s squared distance to the goal, subtracts yours, and
-            accounts for both players’ control effort. A strong command costs
-            you even if it gets you closer.
-          </p>
-        </details>
-        <details>
-          <summary>Public state</summary>
-          <dl class="compact state" id="state"></dl>
-        </details>
-        <details>
-          <summary>About the policies</summary>
-          <p>
-            Each opponent uses the informed player from a seed-0 navigation
-            checkpoint. The tree Riccati policy chooses its own signaling
-            probabilities. Its type-independent ablation uses the same action
-            distribution for both goals. The two PPO policies sample continuous
-            commands. All four respond to the current game state in your
-            browser.
-          </p>
-          <a
-            href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/results/navigation.md"
-            >Held-out benchmark results ↗</a
-          >
-        </details>
-      </div>
-      <p role="status" id="status" class="sr"></p>
-      <noscript
-        >This game needs JavaScript to evaluate the policy on your
-        device.</noscript
-      >
-    </main>
-    <dialog id="setup">
-      <form id="setup-form">
-        <div class="dialog-head">
-          <h2>New round</h2>
-          <button type="button" id="close" aria-label="Close settings">
-            ×
-          </button>
+      <details class="condition">
+        <summary>Training budget and response evaluation</summary>
+        <div>
+          <p>Each player has a budget of 20 seconds of optimizer updates on an Apple M1 Pro CPU. Our landing P2 runs finish all 2,000 updates within this budget. Setup and evaluation are excluded. CAMS-MPC is a model predictive control method for games with one-sided information. It jointly learns controls and signaling probabilities. We compare full enumeration with a variant that samples 256 paths per update. Each baseline pairs the primal P1 policy with a separately trained two-atom dual P2 policy.</p>
+          <p>Tree Riccati pairs P1 with our binary dual recursion for Hexner and our neural dual solver for landing. Feasible deviations give the lower bound for landing. A separate numerical certificate for the neural P2 policy gives the upper bound. The comparison uses the least favorable endpoints for our method.</p>
+          <a class="text-link" href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint">Comparison protocol and data <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
-        <label for="opponent">Informed policy</label
-        ><select id="opponent">
-          <option value="riccati">Tree Riccati</option>
-          <option value="nonrevealing">Type-independent Riccati</option>
-          <option value="ppo">Public-belief PPO</option>
-          <option value="recurrent">Recurrent PPO</option></select
-        ><label for="initial">Goal prior (left / right)</label
-        ><select id="initial">
-          <option value="0.25">25 / 75 · Right favored</option>
-          <option value="0.5" selected>50 / 50 · Symmetric</option>
-          <option value="0.75">75 / 25 · Left favored</option>
-        </select>
-        <label for="layout">Starting positions</label>
-        <select id="layout">
-          <option value="p2" selected>You start closer to both goals</option>
-          <option value="split">One player near each goal</option>
-          <option value="p1">P1 starts closer to both goals</option>
-          <option value="random">Unrestricted benchmark draw</option>
-        </select>
-        <p>
-          Each round draws new starting positions and a private goal from the
-          selected prior, independently of the layout.
-        </p>
-        <button class="primary" type="submit">
-          Start round <span aria-hidden="true">→</span>
-        </button>
-      </form>
-    </dialog>
-    <script type="module" src="./game.mjs?v=4"></script>
-  </body>
+      </details>
+      <div class="paired">
+        <div>
+          <h3>Both players across seven games</h3>
+          <p>In a separate experiment, we evaluate both players at matched checkpoints. The total is exact in Hexner, navigation, coupled flight and TwoArmLift. In the other three games the response search gives a lower bound. A small lower bound alone cannot certify equilibrium.</p>
+          <div id="curve-choice" hidden>
+            <label for="grid">Game</label>
+            <select id="grid">
+              <option value="hexner">Hexner</option>
+              <option value="landing">Drone landing</option>
+              <option value="navigation">Navigation</option>
+              <option value="cartpole">CartPole</option>
+              <option value="manipulation">TwoArmLift</option>
+              <option value="flight-bullet">Coupled flight</option>
+              <option value="flight-landing">Private-weight flight</option>
+            </select>
+          </div>
+          <a class="text-link" href="https://github.com/ghimiremukesh/1sLQG#paired-exploitability">Paired results and curves <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <figure id="scores" hidden>
+          <figcaption aria-live="polite" aria-atomic="true">
+            <strong id="score-type"></strong>
+            <span id="endpoints"></span>
+          </figcaption>
+          <div id="plot"></div>
+          <p class="fine" id="score-note"></p>
+        </figure>
+      </div>
+      <div class="limits">
+        <h3>Control limits in navigation</h3>
+        <div>
+          <p>With differentiable model predictive control, we learn the signals under the same limits used in play. Across 100 starts and five seeds, this increased P1’s advantage over immediate disclosure by 29.1% compared with clipping the LQ controls at execution.</p>
+          <a class="text-link" href="https://github.com/ghimiremukesh/1sLQG#control-limits-and-nonlinear-dynamics">Bounded and nonlinear experiments <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell resources" id="resources" aria-labelledby="resources-title">
+      <div>
+        <p class="label">Resources</p><h2 id="resources-title">Code and proofs</h2>
+        <p>Start with a <a class="inline" href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/solver.md">three-move example</a> on CPU, or reproduce the experiments with the released checkpoints.</p>
+      </div>
+      <ul>
+        <li><a href="https://github.com/ghimiremukesh/1sLQG"><svg aria-hidden="true"><use href="#github"/></svg>GitHub repository<svg aria-hidden="true"><use href="#arrow"/></svg></a></li>
+        <li><a href="https://github.com/ghimiremukesh/1sLQG/blob/main/docs/reproduce-paper.md"><svg aria-hidden="true"><use href="#code"/></svg>Reproduce the results<svg aria-hidden="true"><use href="#arrow"/></svg></a></li>
+        <li><a href="https://github.com/ghimiremukesh/1sLQG/tree/main/lean#proof-map"><svg aria-hidden="true"><use href="#proof"/></svg>Lean proofs and assumptions<svg aria-hidden="true"><use href="#arrow"/></svg></a></li>
+        <li><a href="https://arxiv.org/abs/2605.03112"><svg aria-hidden="true"><use href="#paper"/></svg>Earlier preprint on the informed player<svg aria-hidden="true"><use href="#arrow"/></svg></a></li>
+      </ul>
+    </section>
+  </main>
+  <footer class="shell">
+    <p><img width="27" height="27" src="assets/mark.svg" alt="">Tree Riccati</p><a href="#top">Back to top <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+</body>
 </html>

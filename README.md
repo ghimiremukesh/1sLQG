@@ -1,25 +1,44 @@
-# Hidden goal
+# Tree Riccati project page
 
-[Play as the uninformed player](https://ghimiremukesh.github.io/1sLQG/) in the MPE2 Simple Adversary adaptation from [Learning Signaling Strategies in Linear-Quadratic Games with One-Sided Information](https://github.com/ghimiremukesh/1sLQG). Both players choose their controls simultaneously at each of the 25 decisions. P2 sees the prior at reset and can use P1’s last control starting at the next decision. Hold the arrow keys or drag on the arena to steer in real time. Release to coast. Space pauses or resumes. The browser samples your force once per 0.1-second simulator step and interpolates positions between decisions. At full speed a round lasts 2.5 seconds. The default half speed gives you five seconds, and quarter speed gives you ten. The result gives your payoff and both terminal goal distances. The public belief is an optional aid.
+This branch serves the [project page](https://ghimiremukesh.github.io/1sLQG/) for *Differentiable Tree Riccati Methods for Games with One-Sided Information*. The [main branch](https://github.com/ghimiremukesh/1sLQG/tree/main) contains the solvers, experiments and Lean proofs.
 
-The symmetric prior assigns 50% to each landmark. The asymmetric priors assign 75% to the left or right. The [replay gallery](https://ghimiremukesh.github.io/1sLQG/replays.html) pairs the two true goals for each prior and each of three starting geometries. Two clips use additional seeded simulations for cases absent from the published test split.
+## Preview and test
 
-## Playable policies
+The HTML, CSS, JavaScript modules, fonts and media are static files. GitHub Pages serves the root of this branch. Use a local server with byte-range support for video seeking.
 
-All four opponents use the seed-0 policy checkpoints from the navigation experiments. Tree Riccati and its type-independent ablation use 300 primal training updates. Public-belief PPO and recurrent PPO each use 1,500 updates of simultaneous self-play. The [manifest](assets/navigation.json) records model dimensions, training updates and source checkpoint hashes. The opening round puts the human at least 0.35 world units closer to each landmark. New-round settings also allow P1 to have that head start, put each player within 0.45 units of a different landmark, or draw positions without restriction. Layouts condition the benchmark’s uniform initial-position distribution on public distances. The private goal is drawn independently from the selected prior.
+~~~sh
+npx --yes http-server . -a 127.0.0.1 -p 8000 -c-1
+~~~
 
-The browser uses the MPE2 navigation equations, the released running and terminal costs, and a new policy evaluation on every decision. For navigation, both goal types share the same quadratic matrices and the two axes and players separate. The tree solver therefore uses one scalar Riccati gain per horizon and averages the goal-dependent linear term over descendant edges. The public-action encoding and Bayesian update follow the benchmark. The PPO actors use their exported continuous-action distributions and the recurrent actor carries its GRU state across decisions. As in any client-side game, someone inspecting the runtime can discover a round’s private state.
+Open [the local page](http://127.0.0.1:8000/). In a separate terminal run the tests with Node.js 20 or later.
 
-## Reproduce or update the site
+~~~sh
+node --test scripts/site.test.mjs
+~~~
 
-The `gh-pages` branch serves the static site from its root. Preview it locally with `python -m http.server 8000 --bind 127.0.0.1`, then visit `http://127.0.0.1:8000/`.
+## Research data
 
-To update the navigation policies, use the benchmark Python environment with `oslqg_bench` and MPE2 installed. Set `SEED_DIR` to a completed paper run, for example `runs/simultaneous/paper/navigation/seed-0` in the experiments checkout. Run these commands from the Pages checkout.
+The public source records come from [the research repository at adac516](https://github.com/ghimiremukesh/1sLQG/tree/adac51646f1da5410b1f41a1c5753690cdb0c68a). To refresh the data, pass the path to that checkout as the first argument to each script. Replay conversion requires FFmpeg with libx264.
 
-```bash
-python tools/export_navigation.py "$SEED_DIR/policies"
-python tools/reference_navigation.py "$SEED_DIR" /tmp/navigation-reference.json
-node tools/check_parity.mjs /tmp/navigation-reference.json
-```
+~~~sh
+node scripts/import-data.mjs /path/to/main
+sh scripts/import-replays.sh /path/to/main
+node --test scripts/site.test.mjs
+~~~
 
-The parity check compares every command, public posterior, physical state and final score to native PyTorch/MPE2 rollouts. It covers the six prior/goal combinations and supplies two opponent action sequences per scenario. The two-step opponent’s costs are also checked against the paper’s saved evaluation. The second sequence exercises responses outside the recorded trajectories. Commit the exported manifest and weights together after this check passes.
+- The Hexner illustration reads the two traces in `gallery.json` and `alternatives.json`. Constant-acceleration segments interpolate the recorded states. Beliefs update at completed moves.
+- The videos and still frames come from the six public [LQ animations](https://github.com/ghimiremukesh/1sLQG/blob/main/docs/paired-results.md#animation-data). The conversion keeps their original frame timing.
+- The [paired checkpoint curves](https://github.com/ghimiremukesh/1sLQG#paired-exploitability) show one Hexner run and five P1 seeds for each other game. The import checks the two deviation gains before aggregating. The [timed comparison](https://github.com/ghimiremukesh/1sLQG/blob/main/docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) uses a separate experiment. Its table is set directly in the HTML.
+- The preprint link refers to the [earlier work on P1](https://arxiv.org/abs/2605.03112).
+
+## Sharing preview and fonts
+
+The sharing image is prebuilt. To update it, install the two optional rendering packages outside the site directory.
+
+~~~sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" --no-save --ignore-scripts @resvg/resvg-js@2.6.2 wawoff2@2.0.1
+NODE_PATH="$tools/node_modules" node scripts/preview.mjs
+~~~
+
+[Newsreader](assets/fonts/newsreader-OFL.txt) and [DM Sans](assets/fonts/dm-sans-OFL.txt) use the SIL Open Font License. The Latin variable font files come from Fontsource 5.3.1.
