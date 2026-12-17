@@ -18,6 +18,8 @@ To inspect the exact hypotheses of a theorem in the Lean editor, import the libr
 
 ```lean
 import Signaling
+#check Signaling.Timing.transfer
+#check Signaling.Timing.optimal
 #check Signaling.weak_transfer
 #check Signaling.uniform_one_atomic
 #check Signaling.one_atomic
@@ -35,7 +37,7 @@ import Signaling
 | Theorem 4.2 | [Saddle](Signaling/Saddle.lean), [Closure](Signaling/Closure.lean) | Strict diagonal pivots imply a unique joint saddle. The Schur update gives all three coefficients and posterior averaging preserves quadratic values throughout the tree. |
 | Binary splitting remark | [Splitting](Signaling/Splitting.lean), [BinaryUpdate](Signaling/BinaryUpdate.lean), [BinaryTree](Signaling/BinaryTree.lean) | Derive the scalar excess from the full Riccati update. One schedule of pooling or revelation minimizes the cost over all binary posterior trees for every initial state and prior. |
 | Theorem 6.1 and §8.1 | [Gaps](Signaling/Gaps.lean), [Primal](Signaling/Primal.lean), [BellmanBounds](Signaling/BellmanBounds.lean) | The encoded tree and a common affine opponent bracket the ordered value. The difference bounds the sum of both simultaneous deviation gaps. Feasible numerical responses give a lower estimate of exploitability. |
-| Theorem 8.1 | [Strategy](Signaling/Strategy.lean), [Security](Signaling/Security.lean), [Certificate](Signaling/Certificate.lean) | Strict projected curvature, a finite guarantee and an interior prior give a measurable deterministic maximizer. The two comparison games imply both security hypotheses. |
+| Theorem 8.1 | [Strategy](Signaling/Strategy.lean), [Security](Signaling/Security.lean), [Certificate](Signaling/Certificate.lean), [Timings](Signaling/Timings.lean), [PolicySecurity](Signaling/PolicySecurity.lean) | Strict projected curvature, a finite guarantee and an interior prior give a measurable deterministic maximizer. The two comparison games imply both security hypotheses. |
 | Proposition A.1 | [Comparison](Signaling/Comparison.lean), [Uniform](Signaling/Uniform.lean) | The two diagonal tests give the comparison tower, the edge signs and the inverse bounds throughout any tree. |
 | Proposition A.2 | [Logits](Signaling/Logits.lean), [Approximation](Signaling/Approximation.lean), [CrossTree](Signaling/CrossTree.lean), [Family](Signaling/Family.lean), [Posteriors](Signaling/Posteriors.lean), [Construction](Signaling/Construction.lean) | Continuous feedback from the comparison tower, Bayes consistency, row smoothing, path overlap, boundary continuity, attainment of both minima and the finite-logit error bound. |
 | Proposition A.3 | [Smooth](Signaling/Smooth.lean), [Clipping](Signaling/Clipping.lean), [Descent](Signaling/Descent.lean), [Stationarity](Signaling/Stationarity.lean) | [Domains](Signaling/Domains.lean) supplies the two saddle certificates. [Coordinates](Signaling/Coordinates.lean) matches the coefficient update with Riccati elimination. [Composition](Signaling/Composition.lean) and [SmoothTree](Signaling/SmoothTree.lean) prove regularity. [Optimization](Signaling/Optimization.lean) constructs the backtracking run, bounds the rate and proves stationarity of its subsequential limits. |
@@ -52,6 +54,8 @@ import Signaling
 A causal map on input strings has to agree at time k whenever the two histories agree strictly before k. The random strategy is simulated against each corrected input. The proof takes the mean of those controls and solves the feedback equations to give a policy in the physical inputs. [Moments](Signaling/Moments.lean) proves preservation of square integrability in the strict case.
 
 [Selection](Signaling/Selection.lean), [Viability](Signaling/Viability.lean) and [Attainment](Signaling/Attainment.lean) prove measurable selection, closedness of the viable targets and existence of a maximizer. The upper comparison in `one_atomic` tests randomized policies against fixed corrected plans. Both timings allow those plans. The attaining policy gives a pathwise guarantee for every physical input string, which `adaptive_floor` integrates against arbitrary compatible deviations. These are existence arguments using classical choice.
+
+`Timing.observes` distinguishes the two games. In simultaneous play P1 sees only controls strictly before the current move. In lower play the current P2 control is also visible. P2 sees only completed moves in both. The proof constructs the unique joint play from independent private seeds. `Timing.transfer` uses a single D across types and transfers guarantees against compatible policies. `Timing.optimal` proves that under strict curvature, an interior prior and a finite security floor the same deterministic policy attains the maximin in both games.
 
 ## The four-move counterexample
 
