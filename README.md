@@ -2,7 +2,7 @@
 
 This repository contains the code for the paper *Differentiable Tree Riccati Methods for Games with One-Sided Information*.
 
-[Reproduce the paper](docs/reproduce-paper.md) · [Signaling](#signaling-in-the-lq-games) · [P2 feedback](#one-atomic-feedback-for-p2) · [Exploitability](#paired-exploitability) · [Physical limits](#control-limits-and-nonlinear-dynamics) · [CPU example](#cpu-quick-start)
+[Reproduce the paper](docs/reproduce-paper.md) · [Lean proofs](lean/README.md) · [Signaling](#signaling-in-the-lq-games) · [P2 feedback](#one-atomic-feedback-for-p2) · [Exploitability](#paired-exploitability) · [Physical limits](#control-limits-and-nonlinear-dynamics) · [CPU example](#cpu-quick-start)
 
 ## Signaling in the LQ games
 
