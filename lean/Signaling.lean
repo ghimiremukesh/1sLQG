@@ -10,10 +10,12 @@ import Signaling.Comparison
 import Signaling.Composition
 import Signaling.Construction
 import Signaling.ControlBook
+import Signaling.Coordinates
 import Signaling.Counterexample
 import Signaling.CrossTree
 import Signaling.Decode
 import Signaling.Descent
+import Signaling.Domains
 import Signaling.Dual
 import Signaling.Elimination
 import Signaling.EncodedPlay
@@ -32,6 +34,7 @@ import Signaling.Logits
 import Signaling.Menu
 import Signaling.Moments
 import Signaling.OneAtom
+import Signaling.Optimization
 import Signaling.Orders
 import Signaling.Penalty
 import Signaling.Plans
@@ -42,6 +45,7 @@ import Signaling.Saddle
 import Signaling.Security
 import Signaling.Selection
 import Signaling.Smooth
+import Signaling.SmoothTree
 import Signaling.Splitting
 import Signaling.Stationarity
 import Signaling.Strategy
