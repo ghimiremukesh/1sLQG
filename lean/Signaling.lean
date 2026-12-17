@@ -1,5 +1,6 @@
 import Signaling.Approximation
 import Signaling.Attainment
+import Signaling.BellmanBounds
 import Signaling.Binary
 import Signaling.BinaryTree
 import Signaling.BinaryUpdate
@@ -41,6 +42,7 @@ import Signaling.Orders
 import Signaling.Penalty
 import Signaling.Plans
 import Signaling.Posteriors
+import Signaling.Primal
 import Signaling.PublicResponse
 import Signaling.Response
 import Signaling.Saddle
