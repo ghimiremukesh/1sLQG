@@ -9,12 +9,14 @@ import Signaling.CoinMove
 import Signaling.Comparison
 import Signaling.Composition
 import Signaling.Construction
+import Signaling.ControlBook
 import Signaling.Counterexample
 import Signaling.CrossTree
 import Signaling.Decode
 import Signaling.Descent
 import Signaling.Dual
 import Signaling.Elimination
+import Signaling.EncodedPlay
 import Signaling.Encoding
 import Signaling.Example
 import Signaling.Execution
@@ -34,6 +36,7 @@ import Signaling.Orders
 import Signaling.Penalty
 import Signaling.Plans
 import Signaling.Posteriors
+import Signaling.PublicResponse
 import Signaling.Response
 import Signaling.Saddle
 import Signaling.Security
