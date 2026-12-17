@@ -43,9 +43,17 @@ Here we freeze each P1 checkpoint and compare B with the game value or a fixed l
 
 ![P1 gap and upper bounds over training](assets/p1-gaps.png)
 
-## Selected histories
+## Animation data
 
-The illustrative histories are individual paths. Hexner uses the recorded upper goal. Nominal private-weight homing uses the balanced start. The two disturbed panels use trial 0 of scenario 2 with the same velocity disturbances. The other LQ panels use seed 0, type 2 and the final checkpoint. In CartPole the high-cost type always continues. The posterior conditions on the remaining probability of continuation for the low-cost type. The replay checks the expected cost across all exit histories against the paired checkpoint. In the remaining simulator examples we select the most likely signal given that type, restricting private-weight flight to continuing trained prefixes. Only the viewer sees the goal marker. Positions interpolate between recorded decisions and beliefs update at decision boundaries. The navigation and CartPole simulator replays below the LQ results use separate protocols.
+The [first](../results/simultaneous/alternatives.json) and [second](../results/simultaneous/gallery.json) type files contain physical states and the posterior probability of the true type on each displayed history. The two panels show separate plays. Their probabilities need not add up to one. A selected path does not measure exploitability.
+
+Run `python -m experiments.gallery` and then `python tools/render_gallery.py` from the repository root. The clock counts completed moves. Positions interpolate between recorded states for playback. Beliefs change only at move boundaries. Accelerations and forces show the command applied during the current interval. The final CartPole frame retains the last applied forces.
+
+- Hexner and private-weight homing use the archived paths for both targets at even odds. The disturbed comparison uses the first paired draw of scenario 2 for the upper target.
+- For navigation, landing, flight and TwoArmLift we select the more probable action for the actual type at each step of the final seed-0 policy. In the uniform continuation of private-weight flight we take the unshifted action on ties. CartPole uses the most probable exit time for type 1 and the continuing branch for type 2. We check the expected CartPole cost across all exit times against the paired checkpoint. The top view of TwoArmLift projects the end effectors and object onto the horizontal plane. Link angles are illustrative. These LQ trajectories make no claim about contact in the native simulator.
+- Bounded navigation uses case 1200009, the first held-out start with equal priors. The left column uses seed 0 at update 5,000. Each panel shows a highest-mass leaf conditional on the true goal. The posterior uses all leaves sharing the observed prefix. The costs use all leaves and both goals. The [additional simulator replays](additional-replays.md#held-out-simulator-replays) use separate protocols.
+
+Run `python -m experiments.bounded_replay` to solve both bounded tracking problems with separate simultaneous best responses and check both expected costs against [heldout.json](../results/simultaneous/navigation-control/heldout.json). This uses the [archived leaf probabilities](../results/simultaneous/navigation-control/gallery-signals.json). After training, `python -m experiments.bounded_replay --net runs/bounded-nav/net` re-exports them from the network checkpoint.
 
 ## Replay from saved artifacts
 
@@ -70,7 +78,7 @@ python -m tools.plot_p1_gaps results/simultaneous/p1/traces.json runs/replay/p1.
 python -m experiments.simulator_comparison runs/replay/control.png
 ~~~
 
-The summary starts with Hexner at 0.219653 and ends its row at 9.76798e−6. The replay recomputes the simultaneous responses and pair costs from the [saved Hexner policies](../results/simultaneous/hexner) and checks all 16 paired checkpoints. The trajectory demonstration uses separate [homing arrays](../results/simultaneous/hexner/raw_arrays.npz). The gallery commands rewrite [gallery.json](../results/simultaneous/gallery.json) and the ten GIFs in [assets/gallery](assets/gallery).
+The summary starts with Hexner at 0.219653 and ends its row at 9.76798e−6. The replay recomputes the simultaneous responses and pair costs from the [saved Hexner policies](../results/simultaneous/hexner) and checks all 16 paired checkpoints. The trajectory demonstration uses separate [homing arrays](../results/simultaneous/hexner/raw_arrays.npz). The gallery commands regenerate the [animation data](#animation-data) and the [GIFs](assets/gallery).
 
 The joint command checks 105 rows per game against the archived responses. The neural replay writes 85 CartPole rows and 105 rows for each landing and flight model to `runs/replay`. The `--check` option compares each field against its archived counterpart before writing. It uses the saved independent response searches. The separate refit command below writes new results without requiring a match. Plotters read the published data and write `joint.png`, `hexner.png`, `p1.png` and `control.png` under `runs/replay`. [Additional figure commands](../EXPERIMENTS.md#6-reproducing-the-manuscript-figures) include the two NashConv examples.
 

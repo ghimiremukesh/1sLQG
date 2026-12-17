@@ -1,7 +1,7 @@
 """Freeze archived P1 and neural P2 at the same update on each grid."""
 
-import json
 import argparse
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -22,10 +22,13 @@ from .joint import (
 from .one_policy import command
 
 
-def cart(s, x, p, w, act, *, history=None):
+def cart(s, x, p, w, act, *, history=None, history_type=1):
     a = s.evaluate(x[None], p[None], w[None])
     t = np.r_[np.arange(s.K + 1), s.K]
     mass = np.r_[a.weights[0] * p[0], p[1]]
+    if history is not None:
+        # Type 1 uses its most probable exit time. Type 2 never exits.
+        row = -1 if history_type == 1 else int(np.argmax(mass[:-1]))
     X = np.tile(x, (len(t), 1))
     Z = np.zeros((len(t), 2))
     for k in range(s.K):
@@ -41,7 +44,11 @@ def cart(s, x, p, w, act, *, history=None):
         if history is not None:
             # Type 2 always continues. The other type can still exit later.
             posterior = p[1] / (p[1] + mass[k + 1 : -1].sum())
-            history.append((X[-1].tolist(), float(posterior), [6 * u[-1], 1.5 * v[-1]]))
+            if history_type == 0:
+                posterior = 1.0 if k >= row else 1 - posterior
+            history.append(
+                (X[row].tolist(), float(posterior), [6 * u[row], 1.5 * v[row]])
+            )
     costs = -Z[:, 0].copy()
     costs[-1] = -Z[-1, 1]
     return mass @ (costs + ((X @ s.base[-1]) * X).sum(1) / 2), 0.0
@@ -169,15 +176,23 @@ def evaluate(folder, name, *, check=False):
         if folder.resolve() == path.parent.resolve():
             raise ValueError("Use a separate replay directory")
         compare_rows(rows, json.loads(path.read_text()), name)
-    (folder / f"{name}.json").write_text(json.dumps(rows, indent=2, allow_nan=False) + "\n")
+    (folder / f"{name}.json").write_text(
+        json.dumps(rows, indent=2, allow_nan=False) + "\n"
+    )
 
 
 if __name__ == "__main__":
     torch.set_num_threads(1)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("games", nargs="+", choices=["cartpole", "landing", "flight-landing"])
-    parser.add_argument("--check", action="store_true", help="Compare with the published policies before writing")
+    parser.add_argument(
+        "games", nargs="+", choices=["cartpole", "landing", "flight-landing"]
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Compare with the published policies before writing",
+    )
     args = parser.parse_args()
     for name in args.games:
         evaluate(args.folder, name, check=args.check)

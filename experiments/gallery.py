@@ -73,17 +73,23 @@ def trace(name, seed, typ):
             node = 2 * node + label
         elif name == "flight-landing":
             v = torch.from_numpy(act(k, x.numpy()[None])[0])
-            controls, mass, post = stages[k]
-            # Stay on a trained prefix. Select among continuing children.
-            children = [2 * node, 2 * node + 1]
-            if k + 1 < g.cfg.K:
-                ids = tree.indices[k + 1].tolist()
-                children = [c for c in children if c in ids]
-            child = max(children, key=lambda c: mass[0, c] * post[0, c, typ])
-            assert mass[0, child] * post[0, child, typ] > 0
-            u, p = controls[0, child], post[0, child]
-            if k + 1 < g.cfg.K:
-                node = ids.index(child)
+            if node is None:
+                # Both uniform suffix labels preserve the posterior. Use
+                # label 0 (unshifted) from one_pair.flight on every tie.
+                H = torch.linalg.matrix_power(torch.as_tensor(g.A), g.cfg.K - k)[:3]
+                curvature, q, _ = (p @ tree.terminal).reshape(3, 3).unbind(1)
+                u = (q - curvature * (H @ x)) * (
+                    (tree.h[k] / tree.effort[0]) / (1 + curvature * tree.tail[k, 0])
+                )
+            else:
+                controls, mass, post = stages[k]
+                children = [2 * node, 2 * node + 1]
+                child = max(children, key=lambda c: mass[0, c] * post[0, c, typ])
+                assert mass[0, child] * post[0, child, typ] > 0
+                u, p = controls[0, child], post[0, child]
+                if k + 1 < g.cfg.K:
+                    ids = tree.indices[k + 1].tolist()
+                    node = ids.index(child) if child in ids else None
         else:
             v = policy.act(k, x[None], z[None])[0]
             mean, du, _, _ = stages[-1 - k]
@@ -113,7 +119,7 @@ def trace(name, seed, typ):
     }
 
 
-def cart_history():
+def cart_history(typ=1):
     from .one_pair import OrderedEffort, cart
 
     folder = ROOT.parent / "one"
@@ -135,6 +141,7 @@ def cart_history():
         d["s0"][-1],
         lambda k, X, Z: command(a, ck["w"][-1], k, X, Z),
         history=history,
+        history_type=typ,
     )
     rows = json.loads((folder / "cartpole.json").read_text())
     (ref,) = [r["J"] for r in rows if r["seed"] == 0 and r["step"] == step]
@@ -142,16 +149,46 @@ def cart_history():
     states, beliefs, forces = zip(*history)
     return {
         "x": [x.tolist(), *states],
-        "p": [p[1], *beliefs],
+        "p": [p[typ], *beliefs],
         "forces_N": forces,
-        "type": 2,
+        "type": typ + 1,
         "seed": 0,
         "step": step,
         "dt": g.cfg.tau,
     }
 
 
+def alternatives():
+    """Type 1 traces from the same policies and starts as gallery.json."""
+    out = {}
+    for name, folder, key in [
+        ("hexner", "hexner", "type-1.0"),
+        ("nominal", "nominal", "s0_type0"),
+    ]:
+        with np.load(ROOT.parent / folder / "raw_arrays.npz") as data:
+            out[name] = {
+                "x": data[key + "_x_traj"].tolist(),
+                "p": data[key + "_belief_traj"][:, 0].tolist(),
+                "type": 1,
+                "dt": 0.1,
+            }
+    for name in (
+        "navigation",
+        "manipulation",
+        "flight-bullet",
+        "landing",
+        "flight-landing",
+    ):
+        out[name] = trace(name, 0, 0)
+    out["cartpole"] = cart_history(0)
+    return out
+
+
 if __name__ == "__main__":
+    torch.set_num_threads(1)
+    (ROOT.parent / "alternatives.json").write_text(
+        json.dumps(alternatives(), allow_nan=False, indent=1) + "\n"
+    )
     h = np.load(ROOT.parent / "hexner/raw_arrays.npz")
     out = {
         "hexner": {

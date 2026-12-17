@@ -8,14 +8,17 @@ This repository contains the code for the paper *Differentiable Tree Riccati Met
 
 ### Concealment and partial disclosure
 
-| Hexner’s homing game | Nominal landing |
-| --- | --- |
-| ![P1 conceals the target until halfway through the game](docs/assets/gallery/hexner.gif) | ![P1 partially reveals the landing site with its first acceleration](docs/assets/gallery/landing.gif) |
-| P1 turns toward the target at **0.5 s**. P2 follows one move later. | P1’s **first acceleration** gives P2 some information about the landing site. Both sites remain possible. |
+P1 knows the target. P2 learns about it by observing P1’s accelerations. The two panels show one path for each possible target from the same initial state. Gold identifies the true target for the viewer. The green curve gives the probability P2 assigns to that target after each completed move.
 
-Blue denotes P1 and red denotes P2. Gold identifies the target for the viewer. The green curve tracks the public probability of the true type, starting at 50%. Each clip shows one path through ten moves of 0.1 s. In the Hexner clip P2 averages the replies on the public tree. In simultaneous play the players observe each other’s actions only after both have moved.
+**Hexner’s homing game.** Watch the acceleration arrows. P1 first steers toward the target at **0.5 s**. The players move simultaneously, so P2 first responds at **0.6 s**. In this illustration P2 averages the replies on the public tree.
 
-In Hexner’s game, we recover the analytical solution on the ten-step grid. P1 reveals its target at 0.5 s and P2 responds at 0.6 s. Across five runs, P1’s mean one-sided exploitability fell from 0.435 to 1.3e−5 in 2,000 updates. [Recompute the scores from saved policies](docs/reproduce-paper.md) · [Trajectory demonstration](docs/hexner.md)
+![Both targets give the same initial motion. P1 turns down or up at 0.5 seconds and P2 follows one move later.](docs/assets/gallery/hexner.gif)
+
+We recover the analytical solution on the ten-step grid. Evaluating all paths over five runs, P1’s mean one-sided exploitability fell from 0.435 to 1.3e−5 in 2,000 updates. [Recompute the scores](docs/reproduce-paper.md) · [Analytical trajectories](docs/hexner.md)
+
+**Nominal landing.** The site also determines the tracking weights. On the left, the first acceleration almost completely discloses the site. On the right, P2 assigns the true site **89.1%** probability after the first move. That probability stays near 89.1% through move 7 and exceeds 99.9% on move 8.
+
+![Two landing sites viewed from above. The first acceleration leaves P2 more uncertain on the upper-right trajectory.](docs/assets/gallery/landing.gif)
 
 ### Learning the signaling probabilities
 
@@ -29,23 +32,33 @@ We freeze each P1 policy and compute a fresh simultaneous best response for P2. 
 
 ![Private information and objectives in navigation, CartPole, flight and manipulation](docs/assets/simulator_benchmarks.png)
 
-The following animations use the unrestricted LQ models of these tasks. The private information can be a goal, a cost of exerting effort, or a desired object pose.
+The following replays use the unrestricted LQ models at the final checkpoint of seed 0. Each pair of paths shows the same starting state under two private types. The [paired table](#paired-exploitability) gives the horizon and P2 policy for each game.
 
-| Navigation | CartPole |
-| --- | --- |
-| ![P1 delays disclosing its landmark](docs/assets/gallery/navigation.gif) | ![Cart position, pole angle, forces and belief about effort cost](docs/assets/gallery/cartpole.gif) |
-| P1 conceals its landmark through move 22 of 25. | The first force reveals nearly all the information about the effort cost. |
-| **Coupled flight** | **TwoArmLift** |
-| ![Horizontal position and altitude in coupled flight](docs/assets/gallery/flight-bullet.gif) | ![Translation and yaw of the shared object](docs/assets/gallery/manipulation.gif) |
-| P1 reveals its destination on move 18. | P1 reveals the desired pose on the first move. The LQ model describes object motion. |
+**Navigation.** P2 assigns the true goal only 50.6% probability after 22 moves. On move 23 of 25 the probability rises above 99.9%. [Compare with bounded navigation](#control-limits-and-nonlinear-dynamics).
 
-These four paths and the private-weight flight replay below use seed 0 and type 2 at the final checkpoint. The [paired table](#paired-exploitability) gives their horizons and P2 policies. The curves below average five runs and evaluate P1 against a best response. Subtracting a certified lower bound on the game value from the response cost gives an upper bound on P1’s one-sided exploitability.
+![The two navigation paths stay close until the last few moves. P2 learns which landmark P1 wants on move 23.](docs/assets/gallery/navigation.gif)
+
+**CartPole.** The same force costs P1 four times as much in the right panel as in the left. The first force almost completely reveals that cost. The bars use a common scale. P2’s disturbance is so small that the label gives it in millinewtons.
+
+![The cart and pole move under two simultaneous forces. The same first P2 force faces two different P1 forces.](docs/assets/gallery/cartpole.gif)
+
+**TwoArmLift.** Both players act on one object. P1’s first command reveals which pose it wants. The gold outline shows the desired shift and yaw from above. The height readout shows the lift. The object pose and gripper positions come from the LQ state. The arm links are schematic.
+
+![Two grippers act on a shared object. The two desired poses have opposite shifts and yaw angles.](docs/assets/gallery/manipulation.gif)
+
+**Flight.** Read across each row to compare the same destination. On these paths P2 assigns the true destination over 99% probability on move **18** in coupled flight and move **28** in private-weight flight. Both games use the same dynamics. The second changes the tracking weights and P2’s objective, so the difference cannot be attributed to the weights alone.
+
+![Coupled and private-weight flight on a shared clock, with left destinations above and right destinations below.](docs/assets/gallery/flights.gif)
+
+[Coupled flight](docs/assets/gallery/flight-bullet.gif) · [Private-weight flight](docs/assets/gallery/flight-landing.gif) · [How the paths were selected](docs/paired-results.md#animation-data)
+
+The curves below average five runs and evaluate P1 against a best response. Subtracting a certified lower bound on the game value from the response cost gives an upper bound on P1’s one-sided exploitability.
 
 ![P1 exploitability in Hexner and upper bounds in landing, navigation, CartPole, flight and TwoArmLift](docs/assets/p1-gaps.png)
 
 The CartPole curve measures a single starting state. On [128 held-out starts and priors](results/simultaneous/p1/cartpole-network), immediate disclosure slightly outperformed the policy trained across starts in all five runs.
 
-[Recorded states and beliefs](results/simultaneous/gallery.json) · [P1 traces and evaluation](docs/paired-results.md#p1-training-viewed-separately)
+[Type 1 traces](results/simultaneous/alternatives.json) · [Type 2 traces](results/simultaneous/gallery.json) · [P1 traces and evaluation](docs/paired-results.md#p1-training-viewed-separately)
 
 ### Training time and exploitability on the LQ games
 
@@ -63,12 +76,7 @@ In landing, both CAMS-MPC policies were sensitive to how P1 reacted to P2 deviat
 
 P1 may randomize to influence P2’s beliefs. **In all seven unrestricted LQ games, P2 can preserve its security guarantee with one action at each public history.** That action can change after any observed deviation. A sufficient condition is that the same correction to P1’s controls, using only past P2 actions, makes the payoff concave in P2’s controls for every type. Strict saddles for individual types alone do not suffice. [Matrix test and sufficient conditions](docs/causal-comparison.md)
 
-Flight illustrates the difference between existence and computation. In coupled flight the types share the quadratic terms, and a binary dual recursion gives P2’s feedback. If the target also determines the tracking weights, the one-atom condition still holds. We fit P2’s action with a neural network in this case.
-
-| Private-weight flight | P2 feedback across the seven games |
-| --- | --- |
-| ![Disclosure on move 28 in private-weight flight](docs/assets/gallery/flight-landing.gif) | **Dual recursion** · Hexner, navigation, coupled flight and TwoArmLift. <br><br> **Neural feedback** · CartPole, nominal landing and private-weight flight. |
-| On this path P1 reveals the target on move 28 of 30. | [Training and independent responses](docs/paired-results.md) |
+The flight examples illustrate the difference between existence and computation. In coupled flight the types share the quadratic terms and a binary dual recursion gives P2’s feedback. With private tracking weights the one-atom condition still holds. We fit P2’s action with a neural network in this case. [Training and independent responses](docs/paired-results.md)
 
 ## Paired exploitability
 
@@ -94,7 +102,13 @@ For navigation, coupled flight and TwoArmLift, the total is exact. Sampling 8,19
 
 ## Control limits and nonlinear dynamics
 
-In unrestricted navigation P1 can wait until the last few moves to disclose the goal. With bounded commands, delaying leaves less time to reach it. Learning with the bounds in place led to earlier disclosure and increased P1’s advantage over immediate disclosure by **29.1%** relative to clipping the LQ controls at execution. Each policy faced its own bounded best response.
+**Bounded navigation.** Each row shows the same held-out start and goal under two policies. Each policy faces its own bounded best response. With immediate disclosure P2 can head toward the correct landmark on move 2. On the learned paths P2 remains uncertain until move 20.
+
+![Learned and immediate disclosure with identical control limits. Each row compares the two policies for one goal.](docs/assets/gallery/bounded.gif)
+
+For this start, the expected cost to P1 is **−0.187 with learned signaling** and **−0.031 with immediate disclosure**. Lower is better. These costs average over both types and all paths. We used the first equal-prior start in the held-out set and training seed 0. [Reproduce the comparison](docs/paired-results.md#animation-data).
+
+Across 100 starts and five seeds, learning with bounds increased P1’s advantage over immediate disclosure by **29.1%** relative to clipping the LQ controls at execution.
 
 ![Control limits and disclosure in navigation, and measured cost reductions in CartPole](docs/assets/control.png)
 

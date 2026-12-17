@@ -7,7 +7,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from experiments.gallery import ROOT, cart_history, trace
+from experiments.bounded_replay import replay as bounded_replay
+from experiments.gallery import ROOT, alternatives, cart_history, trace
+from tools.render_gallery import EVENTS, layouts, timeline
 
 records = json.loads((ROOT.parent / "gallery.json").read_text())
 
@@ -49,10 +51,89 @@ def test_history(name):
     n = len(r["p"]) - 1
     assert len(r["x"]) == n + 1
     assert r["p"][0] == pytest.approx(0.1 if name in ("fixed", "resolve") else 0.5)
-    with Image.open(Path("docs/assets/gallery") / f"{name}.gif") as im:
-        assert im.n_frames == 1 + n * (6 if n == 10 else 2)
-        assert im.info["loop"] == 0
-        for k in range(im.n_frames):
-            im.seek(k)
-            im.load()
-            assert im.size == (720, 422)
+
+
+def test_both_types_and_disclosures():
+    other = json.loads((ROOT.parent / "alternatives.json").read_text())
+    assert set(other) == set(records) - {"fixed", "resolve"}
+    for name, computed in alternatives().items():
+        r = other[name]
+        for k in computed:
+            np.testing.assert_allclose(computed[k], r[k], atol=1e-11, rtol=1e-11)
+        assert r["type"] == 1 and records[name]["type"] == 2
+        np.testing.assert_allclose(r["x"][0], records[name]["x"][0], atol=1e-12)
+        assert r["dt"] == records[name]["dt"]
+        assert min(r["p"]) >= 0 and max(r["p"]) <= 1 + 1e-12
+    for name, move in {
+        "navigation": 23,
+        "flight-bullet": 18,
+        "flight-landing": 28,
+        "hexner": 6,
+        "cartpole": 1,
+        "manipulation": 1,
+    }.items():
+        for data in (other, records):
+            assert np.flatnonzero(np.array(data[name]["p"]) > 0.99)[0] == move
+    assert other["landing"]["p"][1] > 0.999
+    assert records["landing"]["p"][1] == pytest.approx(0.8905234)
+    assert np.flatnonzero(np.array(records["landing"]["p"]) > 0.99)[0] == 8
+    assert (
+        other["flight-landing"]["x"][-1][0] < 0 < records["flight-landing"]["x"][-1][0]
+    )
+    assert records["fixed"]["p"][8] == pytest.approx(0.1746424)
+    assert records["resolve"]["p"][8] == pytest.approx(0.4479814)
+    # P2 cannot see P1's force before choosing its own first action.
+    left = other["cartpole"]
+    np.testing.assert_allclose(
+        left["forces_N"][0][1], records["cartpole"]["forces_N"][0][1]
+    )
+    from oslqg_bench.tasks import make_task
+
+    g = make_task("cartpole")
+    x = np.array(left["x"])
+    u, v = np.array(left["forces_N"]).T
+    np.testing.assert_allclose(
+        x[1:],
+        x[:-1] @ g.A.T + (u[:, None] / 6) @ g.B1.T + (v[:, None] / 1.5) @ g.B2.T,
+        atol=1e-13,
+    )
+
+
+def test_navigation_comparison():
+    rows = bounded_replay()
+    for method, move, cost in [
+        ("learned", 20, -0.18667550082),
+        ("immediate", 1, -0.03100587368),
+    ]:
+        for r in rows[method]:
+            assert r["case"] == 1200009
+            assert r["expected_cost"] == pytest.approx(cost, abs=1e-10)
+            assert np.flatnonzero(np.array(r["p"]) > 0.99)[0] == move
+            np.testing.assert_array_equal(r["x"][0], rows["immediate"][0]["x"][0])
+        np.testing.assert_allclose(
+            np.array(rows[method][0]["x"])[1, 4:],
+            np.array(rows[method][1]["x"])[1, 4:],
+            atol=1e-12,
+        )
+
+
+def test_synchronized_gifs():
+    rendered = Path("docs/assets/gallery")
+    games = layouts()
+    assert set(games) == set(EVENTS) == {p.stem for p in rendered.glob("*.gif")}
+    for name, rows in games.items():
+        n = len(rows[0][0][1]["p"]) - 1
+        times = list(timeline(name, n))
+        for row in rows:
+            for _, r, _ in row:
+                assert len(r["p"]) == len(r["x"]) == n + 1
+                assert r["dt"] == rows[0][0][1]["dt"]
+        with Image.open(rendered / f"{name}.gif") as im:
+            assert im.n_frames == len(times) and im.info["loop"] == 0
+            for k, (f, ms) in enumerate(times):
+                im.seek(k)
+                im.load()
+                assert im.size == (960, 134 + 376 * len(rows))
+                assert im.info["duration"] == ms
+                if f in EVENTS[name][1]:
+                    assert ms >= 1000

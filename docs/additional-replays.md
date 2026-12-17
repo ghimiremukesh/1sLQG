@@ -4,11 +4,15 @@ The [main experiments](../README.md#signaling-in-the-lq-games) evaluate full-hor
 
 ## Homing with private weights and disturbances
 
-| Nominal · even odds | Disturbed · fixed tree | Same disturbances · re-solve |
-| --- | --- | --- |
-| ![Nominal private-weight homing](assets/gallery/nominal.gif) | ![Fixed-tree feedback](assets/gallery/fixed.gif) | ![Re-solving after disturbances](assets/gallery/resolve.gif) |
+In the nominal game, P1’s first move leaves P2 more uncertain about the upper target than the lower one. Both panels start at even odds.
 
-Each clip shows ten 0.1 s LQ moves. P2 averages replies on the active public tree. In the disturbed example the true goal starts at 10% probability. The first move raises it to 71%, then it falls below half under both methods. Across 1,600 paired trials, re-solving increased mean P1 cost by 0.381. [Homing results](hexner.md)
+![Private-weight homing for both targets from the same start.](assets/gallery/nominal.gif)
+
+With velocity disturbances, the fixed tree and the re-solved tree produce similar trajectories. Watch the green curves on **move 8**. P2’s probability of the true target drops from about 71% to **17.5%** with the fixed tree and **44.8%** with re-solving. These two executions share the same target, draws and disturbances.
+
+![On move 8 the two beliefs diverge despite similar paths. Both start with a 10% prior on the true goal.](assets/gallery/disturbed.gif)
+
+Each replay covers ten 0.1 s moves. P2 averages replies on the active public tree. Across 1,600 paired trials, re-solving increased mean P1 cost by 0.381. [Homing results](hexner.md)
 
 ## Held-out simulator replays
 
