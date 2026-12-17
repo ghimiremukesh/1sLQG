@@ -33,7 +33,7 @@ import Signaling
 | Paper | Entry points | Checked statements |
 | --- | --- | --- |
 | Theorem 4.2 | [Saddle](Signaling/Saddle.lean), [Closure](Signaling/Closure.lean) | Strict diagonal pivots imply a unique joint saddle. The Schur update gives all three coefficients and posterior averaging preserves quadratic values throughout the tree. |
-| Binary splitting remark | [Splitting](Signaling/Splitting.lean) | The dispersion identity yields a scalar excess cost. Over arbitrary posterior splits with the given prior mean, pooling or revelation attains its minimum. |
+| Binary splitting remark | [Splitting](Signaling/Splitting.lean), [BinaryUpdate](Signaling/BinaryUpdate.lean), [BinaryTree](Signaling/BinaryTree.lean) | Derive the scalar excess from the full Riccati update. One schedule of pooling or revelation minimizes the cost over all binary posterior trees for every initial state and prior. |
 | Theorem 6.1 and §8.1 | [Gaps](Signaling/Gaps.lean), [PublicResponse](Signaling/PublicResponse.lean) | With the strategy embedding and certificates, the ordered value exists in the bracket and the difference bounds the sum of both simultaneous deviation gaps. Feasible numerical responses give a lower estimate of exploitability. |
 | Theorem 8.1 | [Strategy](Signaling/Strategy.lean), [Security](Signaling/Security.lean), [Certificate](Signaling/Certificate.lean) | Strict projected curvature, a finite guarantee and an interior prior give a measurable deterministic maximizer. The two comparison games imply both security hypotheses. |
 | Proposition A.1 | [Comparison](Signaling/Comparison.lean), [Uniform](Signaling/Uniform.lean) | The two diagonal tests give the comparison tower, the edge signs and the inverse bounds throughout any tree. |

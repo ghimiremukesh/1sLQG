@@ -1,6 +1,8 @@
 import Signaling.Approximation
 import Signaling.Attainment
 import Signaling.Binary
+import Signaling.BinaryTree
+import Signaling.BinaryUpdate
 import Signaling.Causality
 import Signaling.Certificate
 import Signaling.Clipping
