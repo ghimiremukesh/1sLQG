@@ -25,11 +25,11 @@ The legacy homing checkpoint and optional simulator replays are used by the addi
 | Paper result | Input and reproduction path |
 | --- | --- |
 | Figure 1 | Ten-step [Hexner](hexner.md) trajectories and five-seed training traces. The paired run is separate. |
-| Figure 2 | Simulator illustrations and the four one-sided P1 bounds. Use the two matching commands below. |
+| Figure 2 | Simulator illustrations and [timing of disclosure](paired-results.md#timing-of-disclosure) from the final P1 checkpoints in [joint](../results/simultaneous/joint). |
 | Figures 3, 7 and 8, Table 1 | [Paired policies](paired-results.md), including initialization, both deviations and half NashConv. Use the summary above and the three paired plotters below. |
-| Figure 4 | [Control comparisons](paired-results.md#planner-comparisons) using saved, matched navigation and CartPole scores. |
+| Figure 4 | [Control comparisons](paired-results.md#planner-comparisons) using matched navigation scores and CartPole costs under learned signaling and immediate disclosure. |
 | Figure 5 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
-| Figure 6 | Separate reference pairs from the four [simulator traces](../results/simultaneous/simulators). |
+| Figure 6 | Top row from [separate reference pairs](../results/simultaneous/simulators). Bottom row from the [P1 training traces](../results/simultaneous/p1) using the same task order. |
 | Figures 9–11 and Tables 2–3 | [CAMS-MPC comparison](cams-comparison.md). Replay 50 P1 endpoints, 60 dual CAMS-MPC endpoints with two or three atoms and 20 Riccati pairs. Time curves use saved evaluations. |
 | Figure 12 | [Three-target homing](../results/simultaneous/three-targets/README.md). Check both exact values and regenerate the figure from all 20 runs. |
 | Table 4 | [Landing dual training](cams-comparison.md#dual-training-in-landing). Replay the 20 fits, including the exact terminal maximum and the paired P2 gap change. |
@@ -42,6 +42,7 @@ D=results/simultaneous
 F=runs/figures
 python -m tools.plot_hexner "$D/hexner/raw_arrays.npz" "$F/hexner_results.pdf" --traces "$D/p1/traces.json"
 python tools/plot_simulators.py "$F/simulator_benchmarks.pdf"
+python -m tools.plot_disclosure "$F/disclosure.pdf"
 python -m tools.plot_p1_gaps "$D/p1/traces.json" "$F" --main-rows --cartpole "$D/p1/private-native.json" "$D/security/cartpole.json"
 python -m experiments.joint_figure "$F/p2_joint.pdf" main
 python -m experiments.simulator_comparison "$F/p1_simulators.pdf"

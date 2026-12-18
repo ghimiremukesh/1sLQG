@@ -43,6 +43,20 @@ Here we freeze each P1 checkpoint and compare B with the game value or a fixed l
 
 ![P1 gap and upper bounds over training](assets/p1-gaps.png)
 
+## Timing of disclosure
+
+Figure 2 uses all histories of each [saved P1 policy](../results/simultaneous/joint) at the final checkpoint. Let $p_k$ be P2’s posterior probability of the first type after move $k$. We plot $1-\mathbb{E}[p_k(1-p_k)]/[p_0(1-p_0)]$ with $p_0=1/2$. The expectation weights each history by its probability. In each of five runs this fraction was below 0.05% before the indicated move and above 99% on that move.
+
+| Game | First move above 99% | Horizon |
+| --- | ---: | ---: |
+| Navigation | 23 | 25 |
+| CartPole | 1 | 50 |
+| Coupled flight | 18 | 30 |
+| Private-weight flight | 28 | 30 |
+| TwoArmLift | 1 | 32 |
+
+[The plotting script](../tools/plot_disclosure.py) also checks the binary primal recursion for navigation, coupled flight and TwoArmLift. Its first positive coefficient in play order predicts each of these three timings. In TwoArmLift both controls enter the pose through the same matrix and P1 pays less for effort. The coefficient stays positive throughout the 32 moves. The optimality argument applies to the unrestricted primal LQ model. CartPole and private-weight flight use type-dependent quadratic costs, so their timings come from the learned policies.
+
 ## Animation data
 
 The [first](../results/simultaneous/alternatives.json) and [second](../results/simultaneous/gallery.json) type files contain physical states and the posterior probability of the true type on each displayed history. The two panels show separate plays. Their probabilities need not add up to one. A selected path does not measure exploitability.
@@ -85,6 +99,8 @@ The joint command checks 105 rows per game against the archived responses. The n
 ## Planner comparisons
 
 The control figure uses [navigation](../results/simultaneous/navigation-control) and [CartPole](../results/simultaneous/cartpole-control) scores. The last command prints the relative increase in advantage over immediate disclosure (29.15%) and the near-upright cost reduction against clipped LQ (0.08325%). Both compare means with shared starts and seeds. Navigation uses a bounded best response. CartPole uses a feasible disturbance search with a common disturbance across current signals.
+
+Figure 4c pairs nonlinear planning with the linearization of the simulator’s discrete dynamics. Both planners use the same signaling policy within each comparison. With the initial angle range increased sixfold, the reduction in mean cost was 0.0405% with learned signaling and 0.0404% with immediate disclosure. Both comparisons use 64 matched starts. The learned policies have five seeds. Immediate disclosure has no trained parameters. The intervals come from paired bootstrap resampling.
 
 The [PyBullet panel](../results/simultaneous/flight-panel.json) compares clipped and bounded linear planners at update 200. Run `python tools/flight_summary.py` to compute clipped minus bounded cost under zero disturbance and the best feasible response found. The latter gives −1.80e−6. Its 95% Student t interval across five seed means includes zero. These records support only the linear planner comparison. The LQ TwoArmLift and nominal landing rows have no corresponding native performance claim.
 

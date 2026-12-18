@@ -32,17 +32,21 @@ We freeze each P1 policy and compute a fresh simultaneous best response for P2. 
 
 ![Private information and objectives in navigation, CartPole, flight and manipulation](docs/assets/simulator_benchmarks.png)
 
+![P2 learns the type on move 23 in navigation, 1 in CartPole, 18 in pursuit (solid blue) or 28 with private tracking weights (dashed red) in flight, and 1 in TwoArmLift.](docs/assets/disclosure.png)
+
+In navigation P2 learns almost nothing for 22 moves. In TwoArmLift and CartPole the first control nearly gives the type away. The curves average over [all public histories](docs/paired-results.md#timing-of-disclosure) at a fixed start and uniform prior. All five runs agree on the first move that removes 99% of P2’s initial uncertainty. In flight, the solid line shows pursuit and the dashed line shows private tracking weights.
+
 The following replays use the unrestricted LQ models at the final checkpoint of seed 0. Each pair of paths shows the same starting state under two private types. The [paired table](#paired-exploitability) gives the horizon and P2 policy for each game.
 
 **Navigation.** P2 assigns the true goal only 50.6% probability after 22 moves. On move 23 of 25 the probability rises above 99.9%. [Compare with bounded navigation](#control-limits-and-nonlinear-dynamics).
 
 ![The two navigation paths stay close until the last few moves. P2 learns which landmark P1 wants on move 23.](docs/assets/gallery/navigation.gif)
 
-**CartPole.** The same force costs P1 four times as much in the right panel as in the left. The first force almost completely reveals that cost. The bars use a common scale. P2’s disturbance is so small that the label gives it in millinewtons.
+**CartPole.** The same force costs P1 four times as much in the right panel as in the left. From the same start, the low-cost type typically pushes with **1.35 N** and the high-cost type with **1.19 N**. This difference almost completely reveals the type. P2’s disturbance is so small that the label gives it in millinewtons.
 
 ![The cart and pole move under two simultaneous forces. The same first P2 force faces two different P1 forces.](docs/assets/gallery/cartpole.gif)
 
-**TwoArmLift.** Both players act on one object. P1’s first command reveals which pose it wants. The gold outline shows the desired shift and yaw from above. The height readout shows the lift. The object pose and gripper positions come from the LQ state. The arm links are schematic.
+**TwoArmLift.** Both arms affect the pot’s pose identically, and P1 pays less for the same command. In this unrestricted primal LQ game, the binary recursion shows that revealing the desired pose immediately is optimal. The gold outline shows the desired shift and yaw from above. The height readout shows the lift. The object pose and gripper positions come from the LQ state. The arm links are schematic.
 
 ![Two grippers act on a shared object. The two desired poses have opposite shifts and yaw angles.](docs/assets/gallery/manipulation.gif)
 
@@ -56,7 +60,7 @@ The curves below average five runs and evaluate P1 against a best response. Subt
 
 ![P1 exploitability in Hexner and upper bounds in landing, navigation, CartPole, flight and TwoArmLift](docs/assets/p1-gaps.png)
 
-The CartPole curve measures a single starting state. On [128 held-out starts and priors](results/simultaneous/p1/cartpole-network), immediate disclosure slightly outperformed the policy trained across starts in all five runs.
+The CartPole curve measures a single starting state. On [128 held-out starts and priors](results/simultaneous/p1/cartpole-network), the mean cost advantage of immediate disclosure over the policy trained across starts was below 1e−8 in all five runs.
 
 [Type 1 traces](results/simultaneous/alternatives.json) · [Type 2 traces](results/simultaneous/gallery.json) · [P1 traces and evaluation](docs/paired-results.md#p1-training-viewed-separately)
 
@@ -112,7 +116,7 @@ Across 100 starts and five seeds, learning with bounds increased P1’s advantag
 
 ![Control limits and disclosure in navigation, and measured cost reductions in CartPole](docs/assets/control.png)
 
-In CartPole near upright, nonlinear planning reduced mean cost by **0.083%** relative to clipped LQ. Matching the simulator’s discrete dynamics in the linearization reduced the remaining improvement below 0.0001%. Both policies faced the same feasible disturbance search. With [six times the initial angle range](docs/cartpole-angle.md), nonlinear planning reduced cost by 0.0405% relative to discrete linearization. Fixing immediate disclosure gave almost the same reduction.
+In CartPole near upright, nonlinear planning reduced mean cost by **0.083%** relative to clipped LQ. Matching the simulator’s discrete dynamics in the linearization reduced the remaining improvement below 0.0001%. Both policies faced the same feasible disturbance search. With [six times the initial angle range](docs/cartpole-angle.md), nonlinear planning reduced cost by 0.0405% relative to discrete linearization. With both planners set to reveal immediately, the reduction was 0.0404%. The small planning benefit persists when the disclosure rule is fixed.
 
 [Navigation data](results/simultaneous/navigation-control) · [CartPole data](results/simultaneous/cartpole-control) · [Planner comparisons](docs/paired-results.md#planner-comparisons)
 

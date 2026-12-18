@@ -183,6 +183,7 @@ Use the paper archives for the figures. The simulator overview uses the three si
 mkdir -p runs/figures
 python tools/plot_hexner.py results/simultaneous/hexner/raw_arrays.npz runs/figures/hexner_discrete.pdf
 python tools/plot_simulators.py runs/figures/simulator_benchmarks.pdf
+python -m tools.plot_disclosure runs/figures/disclosure.pdf
 python tools/plot_homing.py results/simultaneous/disturbed-homing/raw_arrays.npz runs/figures/homing_feedback.pdf
 python tools/plot_navigation_results.py --data docs/results/navigation.json --output runs/figures/navigation_results.pdf
 python experiments/exploitability.py --output runs/figures
