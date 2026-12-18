@@ -5,8 +5,10 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import torch
 
 from experiments.simulator_comparison import cartpole, percent
+from oslqg_bench.full_horizon import FullHorizonPlanner
 from oslqg_bench.lq.ordered_effort import OrderedEffort
 from oslqg_bench.tasks import make_task
 from tools.plot_disclosure import (
@@ -39,6 +41,46 @@ def test_disclosure_over_all_histories(name, move):
         assert np.all(scores[: move - 1] < 0) and scores[move - 1] > 0
     if name == "manipulation":
         assert np.all(scores > 0)
+
+
+def test_two_arm_target_disclosure_and_one_move_delay():
+    """Reproduce Appendix B.3 in the primal LQ game at the nominal start."""
+    task = make_task("manipulation")
+    with np.load(ROOT / "manipulation-p1.npz") as data:
+        x, p = torch.from_numpy(data["x"]), torch.from_numpy(data["p"])
+
+    # The signaling law is prescribed here. No network weights enter the values.
+    planner = FullHorizonPlanner(task, task.steps, width=64, device="cpu")
+    reveal = torch.ones_like(planner.delta)
+    delay = reveal.clone()
+    delay[-1] = 0  # Indexed by the number of moves remaining.
+    opening, _ = planner.commands(x, p, task.steps, reveal[-1])
+    np.testing.assert_allclose(opening[:, 3], [-4 / 17, 4 / 17], atol=1e-13)
+    now = planner.value(x, p, reveal).item()
+    later = planner.value(x, p, delay).item()
+
+    # Check against v = -rho u independently. The resulting tracking problem
+    # has input (1-rho)G and effort weight (1-rho)r. A common opening command
+    # leaves one fewer move to correct the target-dependent part of the error.
+    np.testing.assert_array_equal(task.B1[:6], task.B2[:6])
+    r, s = task.R[0, 0, 0], task.S[0, 0, 0]
+    rho = r / s
+    assert rho == pytest.approx(3 / 16)
+    gain = np.diag(task.B1[:4])
+    terminal = np.diag(task.Q[0])[:4]
+
+    def curvature(moves):
+        return 1 / (1 / terminal + moves * gain**2 * (1 - rho) / (task.dt * r))
+
+    targets = task.targets[:, :4]
+    mean = p.numpy() @ targets
+    variance = p.numpy() @ (targets - mean) ** 2
+    common = (x[:4].numpy() - mean) ** 2
+    full, short = curvature(task.steps), curvature(task.steps - 1)
+    assert now == pytest.approx(full @ (common + variance) / 2, abs=1e-13)
+    assert later == pytest.approx((full @ common + short @ variance) / 2, abs=1e-13)
+    assert later - now == pytest.approx(primal_coefficients(task)[0] / 4, abs=1e-13)
+    assert (round(now, 5), round(later, 5)) == (0.01447, 0.01475)
 
 
 def test_scalar_fraction_matches_explicit_branching():

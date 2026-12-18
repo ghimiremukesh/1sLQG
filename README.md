@@ -50,7 +50,9 @@ The following replays use the unrestricted LQ models at the final checkpoint of 
 
 ![The cart and pole move under two simultaneous forces. The same first P2 force faces two different P1 forces.](docs/assets/gallery/cartpole.gif)
 
-**TwoArmLift.** Both arms affect the pot’s pose identically, and P1 pays less for the same command. In the unrestricted primal LQ game each arm can cancel the other’s command. With P1’s lower effort cost, the optimal binary tree reveals the target immediately. P1’s two opening yaw commands differ by 8/17, so the command itself reveals the target. Reversing the ordering of the effort costs makes concealment optimal. The gold outline shows the desired shift and yaw from above. The height readout shows the lift. The object pose and gripper positions come from the LQ state. The arm links are schematic.
+**TwoArmLift.** The pot moves with the sum of the arms’ commands. In the primal LQ game, P2 sees P1’s command and can oppose it with 3/16 of its magnitude, the ratio of their effort weights. This guarantees P2 the complete-information value for either pose. P1’s optimal opening yaw commands, −4/17 and +4/17, reveal the pose immediately. At the nominal start with equal priors, [hiding the pose for one move](tests/test_disclosure.py) raises the optimal primal cost from 0.01447 to 0.01475.
+
+In the simultaneous replay, P2 sees each command one move later. The gold outline shows the target pose from above. The height readout shows the lift. The object and gripper positions come from the LQ model. The arm links are schematic.
 
 ![Two grippers act on a shared object. The two desired poses have opposite shifts and yaw angles.](docs/assets/gallery/manipulation.gif)
 
