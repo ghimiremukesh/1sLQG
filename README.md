@@ -20,9 +20,9 @@ We recover the analytical solution on the ten-step grid. Evaluating all paths ov
 
 ![Two landing sites viewed from above. The first acceleration leaves P2 more uncertain on the upper-right trajectory.](docs/assets/gallery/landing.gif)
 
-Choosing a time to reveal the site misses the best strategy. Even if that time is random and depends on past controls, the best primal cost is **0.23445**. P1 achieves **0.15191** by revealing only part of what it knows. The last panel shows the cost of each fixed date after optimizing the accelerations. The [proof and numerical checks](docs/landing-match.md#partial-disclosure) also cover adaptive dates.
+Choosing a time to reveal the site misses the best strategy. Even if that time is random and depends on past controls, the best primal cost is **0.23445**. P1 achieves **0.15191** by revealing only part of what it knows. The last panel shows how the primal cost varies with the number of moves P1 hides the site. We optimize the accelerations for each choice. The [proof and numerical checks](docs/landing-match.md#partial-disclosure) also cover disclosure times that depend on past play.
 
-![Hexner matches the analytical solution. In landing, partial disclosure lowers P1's cost below every choice of disclosure date.](docs/assets/landing-disclosure.png)
+![Hexner matches the analytical solution. In landing, partial disclosure lowers P1's cost below every fixed disclosure time.](docs/assets/landing-disclosure.png)
 
 ### Learning the signaling probabilities
 
@@ -56,7 +56,7 @@ In the simultaneous replay, P2 sees each command one move later. The gold outlin
 
 ![Two grippers act on a shared object. The two desired poses have opposite shifts and yaw angles.](docs/assets/gallery/manipulation.gif)
 
-**Flight.** Read across each row to compare the same destination. On these paths P2 assigns the true destination over 99% probability on move **18** in coupled flight and move **28** in private-weight flight. Both games use the same dynamics. The second changes the tracking weights and P2’s objective. We checked all 31 fixed dates in the second game. Revealing on move 28 minimizes cost under both observation rules.
+**Flight.** Read across each row to compare the same destination. On these paths P2 assigns the true destination over 99% probability on move **18** in coupled flight and move **28** in private-weight flight. Both games use the same dynamics. The second changes the tracking weights and P2’s objective. We checked all 31 fixed disclosure times in the second game. Revealing on move 28 minimizes cost under both observation rules.
 
 ![Coupled and private-weight flight on a shared clock, with left destinations above and right destinations below.](docs/assets/gallery/flights.gif)
 

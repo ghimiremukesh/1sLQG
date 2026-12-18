@@ -17,13 +17,13 @@ After training, we also evaluate each frozen P1 against a P2 that sees only past
 
 The ranking reverses because a move of response delay is substantial on this grid. Learning the primal solution more precisely need not improve the simultaneous score. Even in simultaneous play, however, the learned strategy beats every choice of disclosure time that leaves the prior unchanged until full revelation. The best cost in that class lies between −0.274173 and −0.274172.
 
-[The reference pair](../experiments/landing_pair.py) and [the disclosure comparison](../experiments/landing_disclosure.py) use rational arithmetic. The time-dependent lower bound permits private randomization and adaptation to past controls. Appendix B.2 proves that the two sites remain equally likely given the date and the preceding controls. The files check the resulting quadratic inequalities.
+[The reference pair](../experiments/landing_pair.py) and [the disclosure comparison](../experiments/landing_disclosure.py) use rational arithmetic. The time-dependent lower bound permits private randomization and adaptation to past controls. Appendix B.2 proves that the two sites remain equally likely given the disclosure time and the preceding controls. The files check the resulting quadratic inequalities.
 
 ## Learning the controls jointly
 
 ![P1 one-sided exploitability upper bounds by update and update time in ten-move landing, against a simultaneous best response](assets/landing-match.png)
 
-Lines show means and shading spans five seeds. The two Adam curves use the default command step and the best of eight command steps at 20 seconds. The logit step is fixed. For the horizontal lines we solve each tracking problem again. The best fixed disclosure date in simultaneous play is move 7, giving a gap of 0.2636. Smaller values favor P1. We subtract the certified lower endpoint −0.52185453018 from the simultaneous response cost. The value interval is narrower than 1e−8. This measures the informed policy alone.
+Lines show means and shading spans five seeds. The two Adam curves use the default command step and the best of eight command steps at 20 seconds. The logit step is fixed. For the horizontal lines we solve each tracking problem again. Among fixed disclosure times, revealing on move 7 gives the smallest gap in simultaneous play (0.2636). Smaller values favor P1. We subtract the certified lower endpoint −0.52185453018 from the simultaneous response cost. The value interval is narrower than 1e−8. This measures the informed policy alone.
 
 | Method | 2,000 updates | About 20 s | Seconds to 2,000 | Peak process MiB |
 | --- | ---: | ---: | ---: | ---: |

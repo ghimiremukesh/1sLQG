@@ -1,8 +1,8 @@
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.Linarith
 
-/-! A date of full disclosure can depend on the private randomization.
-Balance on successive survival events implies balance given the date
+/-! The time of full disclosure can depend on P1's private randomization.
+Balance on successive survival events implies balance given the disclosure time
 and any test of the preceding controls. Neither a finite space of
 histories nor a deterministic disclosure time is required. -/
 
@@ -14,7 +14,7 @@ variable {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω → ℕ}
 
 /-- Test survival at s and s+1 with the *same* prefix statistic f.
 In the application f is a centered type indicator times that statistic.
-For the final date the second integral is over the empty set. -/
+At the final time the second integral is over the empty set. -/
 theorem at_date (hT : Measurable T) (s : ℕ) {f : Ω → ℝ}
     (hf : IntegrableOn f {w | s ≤ T w} μ)
     (hs : ∫ w in {w | s ≤ T w}, f w ∂μ = 0)
@@ -30,7 +30,7 @@ theorem at_date (hT : Measurable T) (s : ℕ) {f : Ω → ℝ}
     omega
   rw [eq, setIntegral_sdiff hm hf sub, hs, ht, sub_zero]
 
-/-- Integrate over a random date. It is enough to assume integrability of
+/-- Integrate over a random disclosure time. It is enough to assume integrability of
 each statistic on its survival event. -/
 theorem centered_at_date {N : ℕ} (hT : Measurable T) (bound : ∀ w, T w ≤ N)
     (f : ℕ → Ω → ℝ)

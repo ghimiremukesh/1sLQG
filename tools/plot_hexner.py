@@ -74,7 +74,7 @@ def disclosure_panels(fig, axes, starts, root):
            markeredgewidth=0.7, markerfacecolor="white")
     y = summary["riccati"]["ordered"]
     b.axhline(y, color=green, lw=1.35)
-    b.text(0.1, 0.60, "Fixed date", color=INK, size=7)
+    b.text(0.1, 0.68, "Fixed\ndisclosure\ntime", va="top", linespacing=1, color=INK, size=7)
     b.text(10.1, y + 0.022, "Learned", ha="right", color=green, size=7)
     b.set(xlim=(-0.28, 10.28), ylim=(0.10, 0.70), xticks=[0, 2, 4, 6, 8, 10],
           yticks=[.2, .4, .6], xlabel="Moves before disclosure")

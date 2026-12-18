@@ -22,7 +22,7 @@ The legacy homing checkpoint and optional simulator replays are used by the addi
 
 ## Signaling and disclosure
 
-These commands verify the landing inequalities, replay the same P1 with the two observation rules and evaluate fixed disclosure dates for landing, bounded navigation and private-weight flight. The replay uses the archived P1 policies throughout.
+These commands verify the landing inequalities, replay the same P1 with the two observation rules and evaluate fixed disclosure times for landing, bounded navigation and private-weight flight. The replay uses the archived P1 policies throughout.
 
 ~~~bash
 python -m experiments.landing_pair
@@ -41,7 +41,7 @@ See [the landing calculations](landing-match.md) and the [formal proof map](../l
 | Figure 2 | [Bilevel formulation on a belief tree](assets/bilevel.tex). The TikZ diagram uses the two-type example from the introduction and the arrows.meta library. |
 | Figure 3 | Simulator illustrations and [timing of disclosure](paired-results.md#timing-of-disclosure) from the final P1 checkpoints in [joint](../results/simultaneous/joint). |
 | Figures 4, 8 and 9, Table 1 | [Paired policies](paired-results.md), including initialization, both deviations and half NashConv. Use the summary above and the three paired plotters below. |
-| Figure 5 | [Control comparisons](paired-results.md#planner-comparisons) using matched navigation scores, the validation-selected date and CartPole costs under learned signaling and immediate disclosure. |
+| Figure 5 | [Control comparisons](paired-results.md#planner-comparisons) using matched navigation scores, the disclosure time selected on the validation set and CartPole costs under learned signaling and immediate disclosure. |
 | Figure 6 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
 | Figure 7 | Top row from [separate reference pairs](../results/simultaneous/simulators). Bottom row from the [P1 training traces](../results/simultaneous/p1) using the same task order. |
 | Figures 10–12 and Tables 2–3 | [CAMS-MPC comparison](cams-comparison.md). Replay 50 P1 endpoints, 60 dual CAMS-MPC endpoints with two or three atoms and 20 Riccati pairs. The curves use saved evaluations. All joint costs on the two short grids in Table 3 and Figure 12 can also be [summed again from weights](cams-comparison.md#replay-from-saved-weights). |
