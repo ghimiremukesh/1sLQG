@@ -45,7 +45,7 @@ Here we freeze each P1 checkpoint and compare B with the game value or a fixed l
 
 ## Timing of disclosure
 
-Figure 2 uses all histories of each [saved P1 policy](../results/simultaneous/joint) at the final checkpoint. Let $p_k$ be P2’s posterior probability of the first type after move $k$. We plot $1-\mathbb{E}[p_k(1-p_k)]/[p_0(1-p_0)]$ with $p_0=1/2$. The expectation weights each history by its probability. In each of five runs this fraction was below 0.05% before the indicated move and above 99% on that move.
+Figure 3 uses all histories of each [saved P1 policy](../results/simultaneous/joint) at the final checkpoint. Let $p_k$ be P2’s posterior probability of the first type after move $k$. We plot $1-\mathbb{E}[p_k(1-p_k)]/[p_0(1-p_0)]$ with $p_0=1/2$. The expectation weights each history by its probability. In each of five runs this fraction was below 0.05% before the indicated move and above 99% on that move.
 
 | Game | First move above 99% | Horizon |
 | --- | ---: | ---: |
@@ -102,9 +102,9 @@ The joint command checks 105 rows per game against the archived responses. The n
 
 The control figure uses [navigation](../results/simultaneous/navigation-control) and [CartPole](../results/simultaneous/cartpole-control) scores. The last command prints the relative increase in advantage over immediate disclosure (29.15%) and the near-upright cost reduction against clipped LQ (0.08325%). Both compare means with shared starts and seeds. Navigation uses a bounded best response. CartPole uses a feasible disturbance search with a common disturbance across current signals.
 
-The dashed line in Figure 4a fixes one date for all test cases. We searched all 26 possibilities on 300 separate validation starts and priors. The best rule conceals the goal for 20 moves and reveals on move 21. On the 100 held-out cases its mean cost was −0.186, below −0.179 for learned signaling and −0.148 for clipping. Each comparison uses the same bounds and a fresh best response. Run python -m experiments.disclosure_schedule navigation to check the selection and the three test costs.
+The dashed line in Figure 5a fixes one date for all test cases. We searched all 26 possibilities on 300 separate validation starts and priors. The best rule conceals the goal for 20 moves and reveals on move 21. On the 100 held-out cases its mean cost was −0.186, below −0.179 for learned signaling and −0.148 for clipping. Each comparison uses the same bounds and a fresh best response. Run python -m experiments.disclosure_schedule navigation to check the selection and the three test costs.
 
-Figure 4c pairs nonlinear planning with the linearization of the simulator’s discrete dynamics. Both planners use the same signaling policy within each comparison. With the initial angle range increased sixfold, the reduction in mean cost was 0.0405% with learned signaling and 0.0404% with immediate disclosure. Both comparisons use 64 matched starts. The learned policies have five seeds. Immediate disclosure has no trained parameters. The intervals come from paired bootstrap resampling.
+Figure 5c pairs nonlinear planning with the linearization of the simulator’s discrete dynamics. Both planners use the same signaling policy within each comparison. With the initial angle range increased sixfold, the reduction in mean cost was 0.0405% with learned signaling and 0.0404% with immediate disclosure. Both comparisons use 64 matched starts. The learned policies have five seeds. Immediate disclosure has no trained parameters. The intervals come from paired bootstrap resampling.
 
 The [PyBullet panel](../results/simultaneous/flight-panel.json) compares clipped and bounded linear planners at update 200. Run `python tools/flight_summary.py` to compute clipped minus bounded cost under zero disturbance and the best feasible response found. The latter gives −1.80e−6. Its 95% Student t interval across five seed means includes zero. These records support only the linear planner comparison. The LQ TwoArmLift and nominal landing rows have no corresponding native performance claim.
 

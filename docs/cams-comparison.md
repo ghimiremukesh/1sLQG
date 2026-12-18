@@ -34,7 +34,7 @@ We repeated the sampled comparison with the previous public P2 command subtracte
 
 The [five new runs](../results/simultaneous/cams-lq/delayed/records.json) use 20 optimizer seconds per player, 256 sampled paths per update and two dual atoms. The deterministic prefix bounds on B and L use 14 and eight moves respectively. Median exploitability is **at least 0.00369**, versus **at most 1.11e−8** for scalar Riccati. The mean of the selected deviation estimates falls from 0.713 to 0.0659. The final estimated improvements are 0.131 for P1 and 0.000813 for P2. The smaller estimate is sensitive to sampling and selection. These numbers concern the unrestricted LQ model.
 
-Replay the initial and final pairs with `python -m experiments.cams_delayed`. To retrain, set PY, J and CAMS_MPC as below, then run `bash experiments/cams_delayed.sh runs/twoarm-feedback` with a fresh directory. Put the resulting `analysis/delayed` folder next to the other comparison JSON files before rebuilding Figures 10–11 and Table 3.
+Replay the initial and final pairs with `python -m experiments.cams_delayed`. To retrain, set PY, J and CAMS_MPC as below, then run `bash experiments/cams_delayed.sh runs/twoarm-feedback` with a fresh directory. Put the resulting `analysis/delayed` folder next to the other comparison JSON files before rebuilding Figures 11–12 and Table 3.
 
 ## Response evaluation
 
@@ -108,7 +108,7 @@ The recorded confirmation used the test scorer with `--follow` alongside trainin
 
 ## Pair exploitability at the final checkpoint
 
-For Figure 10 and the last column of Table 2, CAMS-MPC uses the informed policy from the primal solve and a two-atom uninformed policy from a separate dual solve. The primal training opponent approximates a best response. We use it to initialize the dual variables and for the landing sensitivity study. For the Riccati rows we compute P2 from the game matrices and prior using our binary dual recursion in Hexner, coupled flight and TwoArmLift. In the separate paired Hexner experiment in Table 1 we learn the initial dual vector. In landing, we fit a one-atom neural dual policy independently for each of the five seeds. We use the timed P1 checkpoints throughout. The value references are used for evaluation only.
+For Figure 11 and the last column of Table 2, CAMS-MPC uses the informed policy from the primal solve and a two-atom uninformed policy from a separate dual solve. The primal training opponent approximates a best response. We use it to initialize the dual variables and for the landing sensitivity study. For the Riccati rows we compute P2 from the game matrices and prior using our binary dual recursion in Hexner, coupled flight and TwoArmLift. In the separate paired Hexner experiment in Table 1 we learn the initial dual vector. In landing, we fit a one-atom neural dual policy independently for each of the five seeds. We use the timed P1 checkpoints throughout. The value references are used for evaluation only.
 
 ![Pair exploitability during dual training](../results/simultaneous/cams-lq/cams_dual.png)
 
@@ -143,7 +143,7 @@ For CAMS-MPC we compare the independent response described below, keeping the or
 
 For Hexner and landing we sum all 4¹⁰ joint paths for every two-atom point in the plot and 6¹⁰ paths for the initial and final three-atom rows in Table 3. This gives the pair cost J and the last-move improvements up to floating point error. The largest feasible improvement gives a lower bound on each best-response gap. We round these CAMS-MPC bounds down. The [240 sums](../results/simultaneous/cams-lq/joint-costs.json) use the policies in the original traces. For the five full landing runs with two atoms and 20 seconds per player, Table 3 uses the same enumerated costs as the independent calculation in Table 4.
 
-For long games and the unplotted intermediate three-atom checkpoints we keep the original sampling estimates. The CSV column 'joint_evaluation' labels each row. Sampling and selecting a deviation can overstate or understate the result. The unbounded TwoArmLift response is analytical. The medians in Table 2 and Figure 10 use bounds independent of J.
+For long games and the unplotted intermediate three-atom checkpoints we keep the original sampling estimates. The CSV column 'joint_evaluation' labels each row. Sampling and selecting a deviation can overstate or understate the result. The unbounded TwoArmLift response is analytical. The medians in Table 2 and Figure 11 use bounds independent of J.
 
 ### Dual training in landing
 
@@ -230,7 +230,7 @@ cp runs/twoarm-feedback/analysis/delayed/records.json "$W/paired/delayed/"
 "$PY" -m experiments.cams_report "$W/paired" --collect "$W" --paired --paper
 ~~~
 
-This checks the paired steps, assembles the CAMS-MPC dual scores, solves the binary duals, evaluates the five new landing policies and generates Figures 9–11 and the rows for Tables 2 and 3. Timings depend on hardware. Both CAMS-MPC variants keep their support size fixed throughout. The adaptive solver that grows from one to at most two atoms on a binary game is a different algorithm and was not benchmarked. The reported P2 times exclude neural setup and initialization. Each binary solve includes its own initialization.
+This checks the paired steps, assembles the CAMS-MPC dual scores, solves the binary duals, evaluates the five new landing policies and generates Figures 10–12 and the rows for Tables 2 and 3. Timings depend on hardware. Both CAMS-MPC variants keep their support size fixed throughout. The adaptive solver that grows from one to at most two atoms on a binary game is a different algorithm and was not benchmarked. The reported P2 times exclude neural setup and initialization. Each binary solve includes its own initialization.
 
 ### Independent responses
 

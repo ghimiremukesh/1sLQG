@@ -1,4 +1,4 @@
-"""Check the disclosed information and control comparisons reported in Figures 2 and 4."""
+"""Check the disclosed information and control comparisons reported in Figures 3 and 5."""
 
 import json
 from types import SimpleNamespace

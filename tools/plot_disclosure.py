@@ -1,4 +1,4 @@
-"""Figure 2. Integrate type uncertainty over all public histories of the saved P1 policies."""
+"""Figure 3. Integrate type uncertainty over all public histories of the saved P1 policies."""
 
 import argparse
 from pathlib import Path
