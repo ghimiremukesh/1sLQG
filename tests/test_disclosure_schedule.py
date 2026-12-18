@@ -24,6 +24,33 @@ def test_landing_all_dates_against_full_tree():
     assert min(result["timing_only_margin"]) > 0.0130
 
 
+def test_one_partial_policy_beats_all_disclosure_times_in_both_games():
+    import torch
+
+    from experiments.landing_disclosure import partial_disclosure, primal_floors, verify
+    from experiments.landing_match import DroneLanding
+    from experiments.landing_study import evaluate
+
+    primal, simultaneous = partial_disclosure()
+    lower, _ = verify()
+    assert primal < min(primal_floors())
+    assert simultaneous < min(lower)
+
+    # Replay the same policy through the full tree. By default both types
+    # take child zero. Only the first move and the two revelations can split.
+    game = DroneLanding()
+    logits = game.A.new_full((2**game.cfg.K - 1, 2, 2), -torch.inf)
+    logits[:, :, 0] = 0
+    logits[0] = game.A.new_tensor([[0.8, 0.2], [0.2, 0.8]]).log()
+    for prefix in ("0", "1000000"):
+        node = 2 ** len(prefix) - 1 + int(prefix, 2)
+        logits[node, 1] = logits[node, 1].flip(0)
+    replay = evaluate(logits)
+    assert replay["site2"] == pytest.approx([0.2, 0.8])
+    assert replay["ordered"] == pytest.approx(float(primal), abs=1e-12)
+    assert replay["B"] == pytest.approx(float(simultaneous), abs=1e-12)
+
+
 def test_ordered_and_simultaneous_scores_of_same_landing_policy():
     from experiments.landing_study import compare
 
