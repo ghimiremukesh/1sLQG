@@ -67,5 +67,4 @@ import Signaling.UninformedTests
 import Signaling.Value
 import Signaling.Viability
 import Signaling.Width
-import Signaling.WidthExample
 import Signaling.Disclosure

@@ -22,10 +22,9 @@ The legacy homing checkpoint and optional simulator replays are used by the addi
 
 ## Signaling and disclosure
 
-The two-move example checks why an ordered tree with two private types can require three labels. The next commands verify the landing inequalities, replay the same P1 with the two observation rules and evaluate fixed disclosure dates for landing, bounded navigation and private-weight flight. The replay uses the archived P1 policies throughout.
+These commands verify the landing inequalities, replay the same P1 with the two observation rules and evaluate fixed disclosure dates for landing, bounded navigation and private-weight flight. The replay uses the archived P1 policies throughout.
 
 ~~~bash
-python -m experiments.tree_width
 python -m experiments.landing_pair
 python -m experiments.landing_disclosure
 python -m experiments.landing_study --grid
