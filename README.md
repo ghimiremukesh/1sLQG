@@ -20,13 +20,17 @@ We recover the analytical solution on the ten-step grid. Evaluating all paths ov
 
 ![Two landing sites viewed from above. The first acceleration leaves P2 more uncertain on the upper-right trajectory.](docs/assets/gallery/landing.gif)
 
+Choosing a time to reveal the site misses the best strategy. Even if that time is random and depends on past controls, the best primal cost is **0.23445**. P1 achieves **0.15191** by revealing only part of what it knows. The last panel shows the cost of each fixed date after optimizing the accelerations. The [proof and numerical checks](docs/landing-match.md#partial-disclosure) also cover adaptive dates.
+
+![Hexner matches the analytical solution. In landing, partial disclosure lowers P1's cost below every choice of disclosure date.](docs/assets/landing-disclosure.png)
+
 ### Learning the signaling probabilities
 
-Landing lets us compare two ways of training on the same ten-move tree. The private information includes the tracking weights. Both methods train in the primal game and start with the same signal probabilities and saddle controls. Tree Riccati recomputes the controls after each change in probabilities. Joint Adam updates the probabilities and controls together and almost completely reveals the site on the first move.
+Landing lets us compare two ways of training on the same ten-move tree. The private information includes the tracking weights. Both methods train in the primal game and start with the same signal probabilities and saddle controls. Tree Riccati recomputes the controls after each change in probabilities. Joint Adam updates the probabilities and controls together. At its default command step of 0.03 it almost completely reveals the site on the first move. Raising that step to 1 leaves a 6.15% chance of guessing the site incorrectly, close to tree Riccati’s 6.28%.
 
 ![Upper bounds on P1 one-sided exploitability by update and elapsed optimizer time in landing](docs/assets/landing-match.png)
 
-We freeze each P1 policy and compute a fresh simultaneous best response for P2. After about 20 seconds of optimizer updates, the mean upper bound on **P1’s one-sided exploitability** was **0.234** with tree Riccati and **0.697** with joint Adam. Riccati took longer per update. [Matched seeds, opening probabilities and timing](docs/landing-match.md)
+With 20 seconds of optimizer updates, **tree Riccati had a lower primal cost on all five seeds**, averaging **0.1527** against **0.1775** for the best of eight Adam command steps. We then freeze each P1 and recompute a simultaneous best response. The mean gaps are closer, **0.2343** and **0.2460**, with Adam ahead on one seed. The default Adam step gives **0.6971**. [Matched seeds, opening probabilities and timing](docs/landing-match.md)
 
 ### Signaling in four simulator-derived models
 
@@ -42,15 +46,15 @@ The following replays use the unrestricted LQ models at the final checkpoint of 
 
 ![The two navigation paths stay close until the last few moves. P2 learns which landmark P1 wants on move 23.](docs/assets/gallery/navigation.gif)
 
-**CartPole.** The same force costs P1 four times as much in the right panel as in the left. From the same start, the low-cost type typically pushes with **1.35 N** and the high-cost type with **1.19 N**. This difference almost completely reveals the type. P2’s disturbance is so small that the label gives it in millinewtons.
+**CartPole.** The same force costs P1 four times as much in the right panel as in the left. From the same start, the low-cost type typically pushes with **1.35 N** and the high-cost type with **1.19 N**. Concealment would require both types to use the same force distribution. Revealing immediately performs just as well as the learned policy to within 1e−8 in mean cost on 128 held-out starts and priors. The small P2 disturbance is given in millinewtons.
 
 ![The cart and pole move under two simultaneous forces. The same first P2 force faces two different P1 forces.](docs/assets/gallery/cartpole.gif)
 
-**TwoArmLift.** Both arms affect the pot’s pose identically, and P1 pays less for the same command. In this unrestricted primal LQ game, the binary recursion shows that revealing the desired pose immediately is optimal. The gold outline shows the desired shift and yaw from above. The height readout shows the lift. The object pose and gripper positions come from the LQ state. The arm links are schematic.
+**TwoArmLift.** Both arms affect the pot’s pose identically, and P1 pays less for the same command. In the unrestricted primal LQ game each arm can cancel the other’s command. With P1’s lower effort cost, the optimal binary tree reveals the target immediately. P1’s two opening yaw commands differ by 8/17, so the command itself reveals the target. Reversing the ordering of the effort costs makes concealment optimal. The gold outline shows the desired shift and yaw from above. The height readout shows the lift. The object pose and gripper positions come from the LQ state. The arm links are schematic.
 
 ![Two grippers act on a shared object. The two desired poses have opposite shifts and yaw angles.](docs/assets/gallery/manipulation.gif)
 
-**Flight.** Read across each row to compare the same destination. On these paths P2 assigns the true destination over 99% probability on move **18** in coupled flight and move **28** in private-weight flight. Both games use the same dynamics. The second changes the tracking weights and P2’s objective, so the difference cannot be attributed to the weights alone.
+**Flight.** Read across each row to compare the same destination. On these paths P2 assigns the true destination over 99% probability on move **18** in coupled flight and move **28** in private-weight flight. Both games use the same dynamics. The second changes the tracking weights and P2’s objective. We checked all 31 fixed dates in the second game. Revealing on move 28 minimizes cost under both observation rules.
 
 ![Coupled and private-weight flight on a shared clock, with left destinations above and right destinations below.](docs/assets/gallery/flights.gif)
 
@@ -112,7 +116,7 @@ For navigation, coupled flight and TwoArmLift, the total is exact. Sampling 8,19
 
 For this start, the expected cost to P1 is **−0.187 with learned signaling** and **−0.031 with immediate disclosure**. Lower is better. These costs average over both types and all paths. We used the first equal-prior start in the held-out set and training seed 0. [Reproduce the comparison](docs/paired-results.md#animation-data).
 
-Across 100 starts and five seeds, learning with bounds increased P1’s advantage over immediate disclosure by **29.1%** relative to clipping the LQ controls at execution.
+Across 100 starts and five seeds, learning with bounds increased P1’s advantage over immediate disclosure by **29.1%** relative to clipping the LQ controls at execution. A simpler rule did best here. Selecting the disclosure time on 300 separate cases gave move 21. Its test cost was **−0.186**, compared with **−0.179** for learned signaling and **−0.148** for clipping.
 
 ![Control limits and disclosure in navigation, and measured cost reductions in CartPole](docs/assets/control.png)
 

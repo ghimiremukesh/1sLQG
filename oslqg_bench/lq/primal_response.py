@@ -17,8 +17,10 @@ from .tree.riccati_tree import riccati_backward
 
 def fixed_tree(game, alpha, prior):
     """Use exact Bayes updates for positive normal probabilities, including tiny ones."""
-    idx = FullIaryTreeIndexer(game.I, game.cfg.K)
-    for p in [prior, *(alpha[k, : game.I**k] for k in range(idx.K))]:
+    if alpha.ndim != 4 or alpha.shape[2] != game.I or prior.shape != (game.I,):
+        raise ValueError("Expected an (stage, node, type, label) tensor and a prior")
+    idx = FullIaryTreeIndexer(alpha.shape[-1], game.cfg.K)
+    for p in [prior, *(alpha[k, : idx.node_count(k)] for k in range(idx.K))]:
         if not (p >= 0).all() or not torch.allclose(
             p.sum(-1), torch.ones_like(p[..., 0]), atol=1e-12, rtol=0
         ):
@@ -27,6 +29,23 @@ def fixed_tree(game, alpha, prior):
     costs = compute_averaged_costs(game, tree)
     solution = riccati_backward(game, tree, costs)
     return tree, costs, solution
+
+
+def _encoding_shifts(raw, delta):
+    """Separate sibling actions for a batch of nodes, for any label count."""
+    shift = torch.zeros_like(raw)
+    encoded = [raw[:, 0]]
+    for j in range(1, raw.shape[1]):
+        earlier = torch.stack(encoded, dim=1)
+        trial = raw[:, j].clone()
+        for _ in range(j):
+            near = (trial[:, None] - earlier).norm(dim=-1).amin(1) <= delta
+            shift[near, j, 0] += 3 * delta
+            trial = raw[:, j] + shift[:, j]
+        if not ((trial[:, None] - earlier).norm(dim=-1) > delta).all():
+            raise ArithmeticError("Failed to separate actions")
+        encoded.append(trial)
+    return shift
 
 
 def _encoded_offsets(game, solution, x, delta):
@@ -44,21 +63,10 @@ def _encoded_offsets(game, solution, x, delta):
         if torch.count_nonzero((gain - gain[:, :1]) @ D[:, None]):
             raise ValueError("Encoder depends on past P2 actions")
         raw = (gain @ base[:, None, :, None]).squeeze(-1) + offset
-        shift = torch.zeros_like(offset)
-        encoded = [raw[:, 0]]
-        for j in range(1, game.I):
-            earlier = torch.stack(encoded, dim=1)
-            trial = raw[:, j].clone()
-            for _ in range(j):
-                near = (trial[:, None] - earlier).norm(dim=-1).amin(1) <= delta
-                shift[near, j, 0] += 3 * delta
-                trial = raw[:, j] + shift[:, j]
-            if not ((trial[:, None] - earlier).norm(dim=-1) > delta).all():
-                raise ArithmeticError("Failed to separate actions")
-            encoded.append(trial)
+        shift = _encoding_shifts(raw, delta)
         offsets.append(offset + shift)
         F = game.A + game.B1 @ gain
-        base = (base @ game.A.T)[:, None] + torch.stack(encoded, 1) @ game.B1.T
+        base = (base @ game.A.T)[:, None] + (raw + shift) @ game.B1.T
         base = base.flatten(0, 1)
         D = torch.cat(
             [(F @ D[:, None]).flatten(0, 1), game.B2.expand(len(base), -1, -1)], -1
@@ -102,7 +110,7 @@ def _affine_response(game, x, tree, costs, sol, offsets):
         torch.cat([K, b.unsqueeze(-1)], -1)
         for K, b in zip(sol.K_u, offsets, strict=True)
     ]
-    n, m = game.dx, game.I
+    n, m = game.dx, tree.indexer.I
     # Homogeneous state z=[x,1], payoff z' P z / 2.
     P = x.new_zeros(len(costs.c_leaf), n + 1, n + 1)
     P[:, :n, :n] = costs.P_leaf
@@ -204,8 +212,8 @@ def response_interval(game, alpha, x, prior, delta=1e-3):
     encoded strategy to get a feasible cost. Independently bound the supremum
     by disclosing the current action and charging the Schur encoding allowance.
     """
-    if game.I != 2 or not 0 < delta < float("inf"):
-        raise ValueError("Expected binary signaling and a finite positive separation")
+    if not 0 < delta < float("inf"):
+        raise ValueError("Expected a finite positive separation")
     tree, costs, sol = fixed_tree(game, alpha, prior)
     raw = _affine_response(game, x, tree, costs, sol, sol.kappa_u)
     tau, U, V = game.cfg.tau, game.B1, game.B2
@@ -217,20 +225,21 @@ def response_interval(game, alpha, x, prior, delta=1e-3):
         z = torch.cat([state, x.new_ones(len(state), 1)], -1)
         u = (u_law @ z[:, None, :, None]).squeeze(-1)
         v = (v_law @ z[..., None]).squeeze(-1)
-        near = (u[:, 0] - u[:, 1]).norm(dim=-1) <= delta
-        u[near, 1, 0] += 3 * delta
-        if not ((u[:, 0] - u[:, 1]).norm(dim=-1) > delta).all():
-            raise ArithmeticError("Undecodable control")
+        u += _encoding_shifts(u, delta)
         max_control = max(max_control, float(u.abs().max()), float(v.abs().max()))
-        P = sol.P_nodes[k + 1][1::2]
-        Huu = tau * costs.R_bar[k][:, 1] + U.T @ P @ U
-        Huv = U.T @ P @ V
-        negative_Hvv = tau * costs.S_bar[k][:, 1] - V.T @ P @ V
-        schur = Huu + Huv @ torch.linalg.solve(negative_Hvv, Huv.mT)
-        # The offset is always parallel to the first control axis.
-        allowance += (
-            0.5 * (3 * delta) ** 2 * (tree.lambda_node[k + 1][1::2] @ schur[:, 0, 0])
-        )
+        width = tree.indexer.I
+        for j in range(1, width):
+            P = sol.P_nodes[k + 1][j::width]
+            Huu = tau * costs.R_bar[k][:, j] + U.T @ P @ U
+            Huv = U.T @ P @ V
+            negative_Hvv = tau * costs.S_bar[k][:, j] - V.T @ P @ V
+            schur = Huu + Huv @ torch.linalg.solve(negative_Hvv, Huv.mT)
+            # Label j moves by at most 3*j*delta in the first coordinate.
+            allowance += (
+                0.5
+                * (3 * j * delta) ** 2
+                * (tree.lambda_node[k + 1][j::width] @ schur[:, 0, 0])
+            )
         stage = ((costs.R_bar[k] @ u[..., None]).squeeze(-1) * u).sum(-1)
         stage -= ((costs.S_bar[k] @ v[:, None, :, None]).squeeze(-1) * v[:, None]).sum(
             -1

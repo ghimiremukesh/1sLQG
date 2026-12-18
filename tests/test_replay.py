@@ -37,12 +37,12 @@ def test_table_includes_initial_and_paired_bounds(tmp_path):
 
     root = DATA / "cams-lq"
     scores = summaries(json.loads((root / "traces.json").read_text()))
-    tables(
-        scores,
-        tmp_path,
-        json.loads((root / "dual.json").read_text()),
-        json.loads((root / "riccati.json").read_text()),
-    )
+    # A partial report without joint costs must not claim full enumeration.
+    dual, own = (json.loads((root / file).read_text()) for file in ("dual.json", "riccati.json"))
+    tables(scores, tmp_path, dual, own)
+    assert "sum every joint path" not in (tmp_path / "README.md").read_text()
+    (tmp_path / "joint-costs.json").write_bytes((root / "joint-costs.json").read_bytes())
+    tables(scores, tmp_path, dual, own)
     for filename in ("README.md", "rows.tex"):
         assert (tmp_path / filename).read_text() == (root / filename).read_text()
     for name in ("flight-bullet", "manipulation"):

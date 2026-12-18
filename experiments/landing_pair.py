@@ -76,11 +76,12 @@ class LandingPair:
         return self.pieces[h].action(history)
 
 
-def upper(mass, paths):
-    """One decision per distinct completed P1 history, with no private labels."""
+def upper(mass, paths, *, observe_current=False):
+    """Use actual histories. Only the ordered diagnostic observes the current action."""
+    lead = int(observe_current)
     nodes = {}
     rows = [
-        [nodes.setdefault(tuple(paths[j, : 3 * t]), len(nodes)) for t in range(10)]
+        [nodes.setdefault(tuple(paths[j, : 3 * (t + lead)]), len(nodes)) for t in range(10)]
         for j in range(4)
     ]
     n = len(nodes)
@@ -107,6 +108,30 @@ def infimum(S, lo, hi):
     elif lo is None or hi is None:
         raise ArithmeticError("Expected strictly convex tails")
     return min(a * x * x + 2 * b * x + c for x in candidates)
+
+
+def ordered_floor(path=PAIR.with_name("landing-primal-bound.json")):
+    """Lower bound when P2 observes the current acceleration, never in simultaneous play."""
+    raw = json.loads(Path(path).read_text())
+    if raw.get("primal_only") is not True:
+        raise ValueError("Expected current-action information")
+    edges = raw["thresholds"]
+    if any(type(a) is not int for a in edges) or sorted(set(edges)) != edges:
+        raise ValueError("Thresholds must be increasing integer numerators")
+    L = np.array(raw["matrices"], dtype=object)
+    if L.shape != (len(edges) + 1, 30, 31) or any(type(a) is not int for a in L.flat):
+        raise ValueError("Invalid matrices")
+    for t in range(10):
+        if L[:, 3 * t : 3 * t + 3, 1 + 3 * (t + 1) :].any():
+            raise ValueError("Future P1 control in bound")
+    cuts = [None, *(sp.Rational(t, SCALE) for t in edges), None]
+    laws = [sp.Matrix(M.tolist()) / SCALE for M in L]
+    costs = [
+        min(infimum(reduced_cost(i, policy), cuts[j], cuts[j + 1])
+            for j, policy in enumerate(laws))
+        for i in range(2)
+    ]
+    return sum(costs) / 2
 
 
 def verify(path=PAIR):

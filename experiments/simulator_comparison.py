@@ -205,13 +205,22 @@ def draw(output, root=ROOT):
         nav["comparisons"]["box_minus_lq"]["mean"],
         atol=1e-12,
     )
+    from experiments.disclosure_schedule import navigation_costs
+
+    cases = [(np.array(x), np.array(p)) for _, x, p, _ in held["cases"]]
+    threshold = navigation_costs(20, cases, replay=True)
+    if (box <= threshold).any():
+        raise ValueError("Check the selected navigation disclosure rule")
+    fixed = immediate.mean() - threshold.mean()
+    cost.axhline(fixed, color="#353d4e", lw=0.95, ls=(0, (4, 2)), zorder=0)
+    cost.text(0.06, fixed + 0.009, "Reveal on move 21", fontsize=7, color="#353d4e")
     ticks = [0, 10, 100, 1000, 5000]
     cost.set(
         xticks=np.log1p(ticks),
         xticklabels=["0", "10", "100", "1k", "5k"],
         xlabel="Training iteration",
         ylabel="Cost reduction",
-        ylim=(-0.026, 0.155),
+        ylim=(-0.026, 0.176),
     )
     cost.axhline(0, lw=0.65, color="#55585a", ls="--")
     info.set(

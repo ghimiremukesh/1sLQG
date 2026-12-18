@@ -13,7 +13,7 @@ python -m experiments.three_targets.report results/simultaneous/three-targets ru
 
 The first command checks the two rational certificates against [exact.json](exact.json). The ordered value is −1980/5989 and the simultaneous value is −2880/6413. The second checks the two deviations and NashConv using [scores.csv](scores.csv) and regenerates the figure and [summary](summary.json). We evaluate the 20 seeds at 12 checkpoints, including initialization. Each seed has an additional final row with a smaller separation distance for sensitivity analysis. Those rows are excluded from the figure.
 
-For ten seeds the largest increase in explained target variance occurs at 0.5 s. In the other ten it occurs at 0.4 s. The median pair exploitability across all seeds falls from 0.222 to 0.0000823. The reported medians of the two unilateral improvements are calculated separately.
+For ten seeds the largest increase in explained target variance occurs at 0.5 s. In the other ten it occurs at 0.4 s. In the two groups the respective median gaps to the primal optimum are 0.0000348 and 0.00660. Moving one step early has less effect in simultaneous play, where the median exploitabilities are 0.00000597 and 0.000111. The median pair exploitability across all seeds falls from 0.222 to 0.0000823. The reported medians of the two unilateral improvements are calculated separately.
 
 ## Retrain and recompute the responses
 

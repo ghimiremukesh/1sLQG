@@ -496,6 +496,13 @@ def tables(summary, output, dual=None, own=None):
                 "Each method computes its own P2. See the [protocol and paired bounds](../../../docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) for the timing conventions and the landing interval.",
             ]
         )
+        if (output / "joint-costs.json").is_file():
+            md.extend(
+                [
+                    "",
+                    "We sum every joint path for Hexner and landing in the table and curves. The CSV marks each joint cost as enumerated or sampled. Enumerating a pair does not make the deviations best responses.",
+                ]
+            )
     (output / "README.md").write_text("\n".join(md) + "\n")
     (output / "rows.tex").write_text("\n".join(table) + "\n")
 
@@ -514,11 +521,26 @@ if __name__ == "__main__":
         action="store_true",
         help="Require the TwoArmLift delayed-feedback runs included in the paper.",
     )
+    p.add_argument(
+        "--paper",
+        action="store_true",
+        help="Require delayed feedback and enumerated joint costs for the short games.",
+    )
     args = p.parse_args()
-    if args.require_delayed and not (args.output / "delayed/records.json").is_file():
-        p.error("Copy delayed/records.json into the report folder for the paper figures")
+    if (args.require_delayed or args.paper) and not (
+        args.output / "delayed/records.json"
+    ).is_file():
+        p.error(
+            "Copy delayed/records.json into the report folder for the paper figures"
+        )
     if args.paired and not args.collect:
         p.error("--paired requires --collect")
+    if args.paper and args.collect and not args.paired:
+        p.error("Fresh paper results require both --collect and --paired")
+    if args.paper and not args.collect:
+        for source in ("joint-costs", "traces", "dual", "dual-three", "riccati"):
+            if not (args.output / f"{source}.json").is_file():
+                p.error(f"Missing {source}.json for the paper figures")
     output = args.output
     output.mkdir(exist_ok=True, parents=True)
     if args.collect:
@@ -534,6 +556,10 @@ if __name__ == "__main__":
             from .cams_collect_pairs import collect_pairs
 
             collect_pairs(args.collect, output, docs)
+            if args.paper:
+                from .cams_enumerate import collect as enumerate_short_games
+
+                enumerate_short_games(args.collect, output)
     docs = json.loads((output / "traces.json").read_text())
     summary = summaries(docs)
     (output / "summary.json").write_text(

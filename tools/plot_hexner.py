@@ -1,6 +1,5 @@
 """Draw the paper figure from the discrete Hexner trajectory archive."""
 import argparse
-import json
 from pathlib import Path
 
 import matplotlib
@@ -26,10 +25,66 @@ STYLES = {
 }
 
 
-def plot(archive, output, *, gap=None):
+def uncertainty_reduced(logits):
+    """Average posterior variance reduction at every depth for a uniform binary prior."""
+    if logits.shape != (1023, 2, 2) or not np.isfinite(logits).all():
+        raise ValueError("Expected the ten-stage binary tree")
+    a = np.exp(logits - logits.max(-1, keepdims=True))
+    a /= a.sum(-1, keepdims=True)
+    joint = np.array([[0.5, 0.5]])
+    info = [0.0]
+    for k in range(10):
+        weights = a[2**k - 1 : 2**(k + 1) - 1]
+        joint = (joint[:, :, None] * weights).transpose(0, 2, 1).reshape(-1, 2)
+        mass = joint.sum(-1)
+        live = mass > 0
+        info.append(1 - 4 * (joint[live].prod(-1) / mass[live]).sum())
+    return np.array(info)
+
+
+def disclosure_panels(fig, axes, starts, root):
+    """Compare what the two games disclose, and the cost of ruling out partial beliefs."""
+    from experiments.disclosure_schedule import landing
+    from experiments.landing_study import compare
+
+    report = landing(root)
+    summary = compare(root / "landing-match")
+    hexner, drone = [], []
+    for i in range(5):
+        with np.load(root / f"hexner/p1-{i}.npz") as h:
+            if h["update"][-1] != 2000:
+                raise ValueError("Incorrect homing horizon")
+            hexner.append(uncertainty_reduced(h["logits"][-1]))
+        with np.load(root / f"landing-match/full/riccati-{i}-2000.npz") as g:
+            drone.append(uncertainty_reduced(g["param0"]))
+    a, b = axes[2:]
+    green = "#006d68"
+    for curves, color, style in [(hexner, INK, "--"), (drone, green, "-")]:
+        mean = np.mean(curves, axis=0)
+        a.step(range(11), mean, where="post", lw=1.25, color=color, ls=style)
+    a.text(1.45, 0.57, "Landing", color=green, size=7.2)
+    a.text(2, 0.11, "Hexner", color=INK, size=7.2)
+    a.set(xlim=(-0.15, 10), ylim=(-0.04, 1.05), xticks=[0, 1, 6, 8, 10],
+          yticks=[0, .5, 1], yticklabels=["0%", "50%", "100%"],
+          xlabel="Completed moves")
+    panel(fig, starts[2], .93, "c", "Uncertainty reduced")
+    curve = report["primal_by_shared"]
+    np.testing.assert_allclose(min(curve), summary["best_primal_date"], rtol=0, atol=1e-12)
+    b.plot(range(11), curve, color=INK, lw=1.0, marker="o", ms=2.7,
+           markeredgewidth=0.7, markerfacecolor="white")
+    y = summary["riccati"]["ordered"]
+    b.axhline(y, color=green, lw=1.35)
+    b.text(0.1, 0.60, "Fixed date", color=INK, size=7)
+    b.text(10.1, y + 0.022, "Learned", ha="right", color=green, size=7)
+    b.set(xlim=(-0.28, 10.28), ylim=(0.10, 0.70), xticks=[0, 2, 4, 6, 8, 10],
+          yticks=[.2, .4, .6], xlabel="Moves before disclosure")
+    panel(fig, starts[3], .93, "d", "Landing cost")
+
+
+def plot(archive, output, *, gap=None, paper_data=None):
     style = {**plt.rcParamsDefault, **STYLE}
     with np.load(archive) as data, plt.rc_context(style):
-        with_gap = gap is not None
+        with_gap = gap is not None or paper_data is not None
         ratios = [1.15, 1.15, 1, 1.1] if with_gap else [1.15, 1.15, 1]
         fig, axes = plt.subplots(1, len(ratios), figsize=(7.05, 1.77 if with_gap else 2.02),
                                 gridspec_kw={'width_ratios': ratios})
@@ -62,17 +117,21 @@ def plot(archive, output, *, gap=None):
             panel(fig, starts[0] if ax is axes[0] else starts[1], .93, 'a' if ax is axes[0] else 'b', f'Target (0, {theta:+.0f})'.replace('-', '−'))
             ax.set(ylim=(-1.12, .12) if theta < 0 else (-.12, 1.12), yticks=[0, theta / 2, theta])
             ax.set_aspect('equal')
-            belief = data[prefix + 'belief_traj'][:, 1]
-            axes[2].step(t, belief, where='post', color=INK, **STYLES[''])
-            upper = belief[-1] > .5
-            axes[2].annotate(rf'$(0,{theta:+.0f})$', xy=(t[-1], belief[-1]),
-                             xytext=(-1, -4 if upper else 4), textcoords='offset points',
-                             ha='right', va='top' if upper else 'bottom', fontsize=7, color=INK)
+            if paper_data is None:
+                belief = data[prefix + 'belief_traj'][:, 1]
+                axes[2].step(t, belief, where='post', color=INK, **STYLES[''])
+                upper = belief[-1] > .5
+                axes[2].annotate(rf'$(0,{theta:+.0f})$', xy=(t[-1], belief[-1]),
+                                 xytext=(-1, -4 if upper else 4), textcoords='offset points',
+                                 ha='right', va='top' if upper else 'bottom', fontsize=7, color=INK)
         axes[0].set_ylabel('Vertical position')
-        axes[2].set(xlim=(-.02, 1.02), ylim=(-.07, 1.07), xticks=[0, .6, 1], yticks=[0, .5, 1],
-                    xlabel='Time (s)', ylabel=r'$P(\theta=+1)$', )
-        panel(fig, starts[2], .93, "c", "P2’s belief")
-        if with_gap:
+        if paper_data is not None:
+            disclosure_panels(fig, axes, starts, paper_data)
+        else:
+            axes[2].set(xlim=(-.02, 1.02), ylim=(-.07, 1.07), xticks=[0, .6, 1], yticks=[0, .5, 1],
+                        xlabel='Time (s)', ylabel=r'$P(\theta=+1)$')
+            panel(fig, starts[2], .93, "c", "P2’s belief")
+        if gap is not None:
             from tools.plot_p1_gaps import plot_gap
             plot_gap(axes[3], 'hexner', gap)
             axes[3].set_xlabel("Training iteration")
@@ -100,7 +159,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path)
     parser.add_argument('output', type=Path)
-    parser.add_argument('--traces', type=Path, help='Include the five-run P1 gap as panel d')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--paper-data', type=Path, help='Simultaneous results for the disclosure comparison')
+    modes.add_argument('--traces', type=Path, help='Include the five-run P1 gap as panel d')
     args = parser.parse_args()
     gap = json.loads(args.traces.read_text())['hexner'] if args.traces else None
-    plot(args.archive, args.output, gap=gap)
+    plot(args.archive, args.output, gap=gap, paper_data=args.paper_data)

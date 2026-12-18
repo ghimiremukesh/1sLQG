@@ -39,9 +39,19 @@ def format_value(v):
     return value
 
 
+def lower_values(values, digits):
+    return [f"{x:.{digits}f}" for x in np.floor(values * 10**digits) / 10**digits]
+
+
 def build(output, own, dual, three):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import LogLocator
+
+    archive = output / "joint-costs.json"
+    if archive.is_file():
+        from .cams_enumerate import apply_records
+
+        dual, three = apply_records(json.loads(archive.read_text()), dual, three)
 
     plt.rcParams["pdf.fonttype"] = 42
     fig, axes = plt.subplots(
@@ -87,6 +97,9 @@ def build(output, own, dual, three):
                             row.get("J", row.get("J_estimate")),
                             row["J_se"],
                             *vals,
+                            "enumerated"
+                            if row.get("joint_enumerated") or (not width and i < 2)
+                            else "sampled",
                         ]
                     )
                 initial = deltas(run["rows"][0], unbounded=unbounded)
@@ -96,7 +109,12 @@ def build(output, own, dual, three):
                 title if width == 0 else "",
                 label,
                 str(width or 1),
-                *map(format_value, avg),
+                # Round feasible deviations down, as in the landing stress test.
+                *(
+                    lower_values(avg, 3 if game == "hexner" else 2)
+                    if width and runs[0]["rows"][-1].get("joint_enumerated")
+                    else map(format_value, avg)
+                ),
             ]
             lines.append(" & ".join(cells) + r" \\")
             if width == 3:
@@ -193,6 +211,7 @@ def build(output, own, dual, three):
                 "delta2",
                 "nashconv",
                 "exploitability",
+                "joint_evaluation",
             ]
         )
         writer.writerows(cases)

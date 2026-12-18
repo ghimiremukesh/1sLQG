@@ -73,7 +73,7 @@ class PublicTreeHistory:
         parent, branch = matches.nonzero(as_tuple=True)
         self.weights = self.mass[parent, branch]
         self.weights = self.weights / self.weights.sum()
-        self.nodes = self.nodes[parent] * self.tree.I + branch
+        self.nodes = self.nodes[parent] * self.tree.indexer.I + branch
         belief = self.weights @ self.tree.beliefs[k + 1][self.nodes]
         return command, belief
 
@@ -106,7 +106,7 @@ def rollout_trajectory(
         RiccatiSolution providing feedback gains K_u, kappa_u, K_v,
         kappa_v on each edge.
     alpha:
-        Tensor of shape (K, max_nodes, I, I) with belief-splitting
+        Tensor of shape (K, max_nodes, I, width) with belief-splitting
         parameters α_{k,ω,i}^a (already softmax-normalized in the
         α-parameter module).
     x0:
@@ -128,7 +128,8 @@ def rollout_trajectory(
         State, control, belief, and prototype index trajectories.
     """
     K = indexer.K
-    I = indexer.I
+    I = game.I
+    width = indexer.I
 
     dx = game.dx
     du = game.du
@@ -143,10 +144,10 @@ def rollout_trajectory(
         raise ValueError(f"rollout_trajectory: type_index={type_index} out of range [0, {I})")
 
     max_nodes = indexer.max_nodes_per_depth
-    if alpha.shape != (K, max_nodes, I, I):
+    if alpha.shape != (K, max_nodes, I, width):
         raise ValueError(
             "rollout_trajectory: alpha shape mismatch, expected "
-            f"({K}, {max_nodes}, {I}, {I}), got {tuple(alpha.shape)}"
+            f"({K}, {max_nodes}, {I}, {width}), got {tuple(alpha.shape)}"
         )
 
     x_traj = torch.empty(K + 1, dx, device=device, dtype=dtype)
@@ -175,7 +176,7 @@ def rollout_trajectory(
         v = public.controls(k, x, riccati_sol, action_space)
 
         # P1 prototype selection for this type
-        alpha_row = alpha[k, node_idx, type_index]  # (I,)
+        alpha_row = alpha[k, node_idx, type_index]  # (width,)
         if sample_actions:
             # Sample according to α_{k,ω,type}^a
             a = torch.multinomial(alpha_row, 1, generator=generator).squeeze(0)

@@ -14,23 +14,37 @@ python -m experiments.causal_comparison
 python -m pytest -q
 ~~~
 
-The summary checks arithmetic. The replay recomputes 405 Hexner response costs (Figure 1d), all 16 Hexner pairs (Figure 7) and the joint costs of 295 neural pairs. It checks each against the archive, including initialization. The neural replay uses the stored independent deviations and bounds. See [fresh response searches](paired-results.md#retraining-and-optional-simulators) to recompute those too. The joint command verifies the three fixed-P2 games and recomputes B for the 295 learned P1 checkpoints. Only B carries over from the older affine pairs to the neural P2 evaluation.
+The summary checks arithmetic. The replay recomputes 405 Hexner response costs, all 16 Hexner pairs (Figure 7) and the joint costs of 295 neural pairs. It checks each against the archive, including initialization. The neural replay uses the stored independent deviations and bounds. See [fresh response searches](paired-results.md#retraining-and-optional-simulators) to recompute those too. The joint command verifies the three fixed-P2 games and recomputes B for the 295 learned P1 checkpoints. Only B carries over from the older affine pairs to the neural P2 evaluation.
 
 The first and last exploitability columns in the summary average the two deviation gaps at initialization and the final update. The last three columns report the final individual gaps and NashConv. Each row is checked before averaging across seeds. The three neural rows give lower bounds on NashConv and exploitability. Sampling affects the individual gaps in the three fixed-P2 games and private-weight flight.
 
 The legacy homing checkpoint and optional simulator replays are used by the additional examples and tests. The paired replay itself needs only the data in `results/simultaneous`. The older disturbance experiments in `results/reproduction` do not supply the paper figures.
 
+## Signaling and disclosure
+
+The two-move example checks why an ordered tree with two private types can require three labels. The next commands verify the landing inequalities, replay the same P1 with the two observation rules and evaluate fixed disclosure dates for landing, bounded navigation and private-weight flight. The replay uses the archived P1 policies throughout.
+
+~~~bash
+python -m experiments.tree_width
+python -m experiments.landing_pair
+python -m experiments.landing_disclosure
+python -m experiments.landing_study --grid
+python -m experiments.disclosure_schedule all
+~~~
+
+See [the landing calculations](landing-match.md) and the [formal proof map](../lean/README.md#proof-map) for the distinction between algebraic checks, computational evaluation and the general statements proved in the paper.
+
 ## Figures and tables
 
 | Paper result | Input and reproduction path |
 | --- | --- |
-| Figure 1 | Ten-step [Hexner](hexner.md) trajectories and five-seed training traces. The paired run is separate. |
+| Figure 1 | [Hexner](hexner.md) trajectories, five-run changes in posterior variance, and [landing costs](landing-match.md#partial-disclosure) at every fixed disclosure date. |
 | Figure 2 | Simulator illustrations and [timing of disclosure](paired-results.md#timing-of-disclosure) from the final P1 checkpoints in [joint](../results/simultaneous/joint). |
 | Figures 3, 7 and 8, Table 1 | [Paired policies](paired-results.md), including initialization, both deviations and half NashConv. Use the summary above and the three paired plotters below. |
-| Figure 4 | [Control comparisons](paired-results.md#planner-comparisons) using matched navigation scores and CartPole costs under learned signaling and immediate disclosure. |
+| Figure 4 | [Control comparisons](paired-results.md#planner-comparisons) using matched navigation scores, the validation-selected date and CartPole costs under learned signaling and immediate disclosure. |
 | Figure 5 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
 | Figure 6 | Top row from [separate reference pairs](../results/simultaneous/simulators). Bottom row from the [P1 training traces](../results/simultaneous/p1) using the same task order. |
-| Figures 9–11 and Tables 2–3 | [CAMS-MPC comparison](cams-comparison.md). Replay 50 P1 endpoints, 60 dual CAMS-MPC endpoints with two or three atoms and 20 Riccati pairs. Time curves use saved evaluations. |
+| Figures 9–11 and Tables 2–3 | [CAMS-MPC comparison](cams-comparison.md). Replay 50 P1 endpoints, 60 dual CAMS-MPC endpoints with two or three atoms and 20 Riccati pairs. The curves use saved evaluations. All joint costs on the two short grids in Table 3 and Figure 11 can also be [summed again from weights](cams-comparison.md#replay-from-saved-weights). |
 | Figure 12 | [Three-target homing](../results/simultaneous/three-targets/README.md). Check both exact values and regenerate the figure from all 20 runs. |
 | Table 4 | [Landing dual training](cams-comparison.md#dual-training-in-landing). Replay the 20 fits, including the exact terminal maximum and the paired P2 gap change. |
 | Table 5 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the table from saved scores or rerun the screening and confirmation fits. |
@@ -40,7 +54,7 @@ export MPLBACKEND=Agg
 mkdir -p runs/figures
 D=results/simultaneous
 F=runs/figures
-python -m tools.plot_hexner "$D/hexner/raw_arrays.npz" "$F/hexner_results.pdf" --traces "$D/p1/traces.json"
+python -m tools.plot_hexner "$D/hexner/raw_arrays.npz" "$F/hexner_results.pdf" --paper-data "$D"
 python tools/plot_simulators.py "$F/simulator_benchmarks.pdf"
 python -m tools.plot_disclosure "$F/disclosure.pdf"
 python -m tools.plot_p1_gaps "$D/p1/traces.json" "$F" --main-rows --cartpole "$D/p1/private-native.json" "$D/security/cartpole.json"
@@ -54,7 +68,7 @@ mkdir -p "$F/cams/delayed" "$F/landing"
 cp "$D/cams-lq/"*.json "$F/cams/"
 cp "$D/cams-lq/delayed/records.json" "$F/cams/delayed/"
 cp -R "$D/landing-sensitivity/." "$F/landing/"
-python -m experiments.cams_report "$F/cams" --require-delayed
+python -m experiments.cams_report "$F/cams" --paper
 python -m experiments.landing_sensitivity "$F/landing"
 python -m experiments.cams_pairs runs/endpoints --rescore
 python -m experiments.cams_dual_score runs/dual-replay --check
