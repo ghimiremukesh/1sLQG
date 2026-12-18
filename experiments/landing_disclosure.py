@@ -144,6 +144,48 @@ def two_dates(player):
     return value
 
 
+def partial_disclosure():
+    """One policy, two observation rules, and exact costs for Proposition 7.1.
+
+    P1 picks opening A with probability 4/5 at site 1 and 1/5 at site 2.
+    It reveals on move 2 after A and move 8 after B. Only P2's response
+    changes when it sees each command one move later.
+    """
+
+    def tracking_cost(player, delay):
+        # In simultaneous play, P2's first command is shared by all four paths.
+        # Each opening then has its own common prefix until the site is known.
+        n = delay
+        paths = []
+        for shared, weights in ((1, (4, 1)), (7, (1, 4))):
+            prefix = [*range(delay), *range(n, n + shared)]
+            n += shared
+            tail = K - len(prefix)
+            for site, weight in enumerate(weights):
+                cols = [*prefix, *range(n, n + tail)]
+                paths.append((site, sp.Rational(weight, 10), cols))
+                n += tail
+        identity = sp.eye(n + 1)
+        value = sp.S.Zero
+        for axis in range(3):
+            H = sp.zeros(n + 1)
+            for site, mass, cols in paths:
+                W = identity[[*cols, n], :]
+                H += mass * W.T * tracking(site, player, axis) * W
+            value += eliminate(H, n)[0, 0]
+            if player == 0 and axis == 0:
+                u = -H[:n, :n].inv(method="DM") * H[:n, n]
+                # Check physical separation on the x-axis at all three splits.
+                a1, a2, b1, b2 = [cols for _, _, cols in paths]
+                splits = [(a1[0], b1[0]), (a1[1], a2[1]), (b1[7], b2[7])]
+                if any(u[j] == u[k] for j, k in splits):
+                    raise ValueError("Indistinguishable landing commands")
+        return value
+
+    p1 = tracking_cost(0, 0)
+    return p1 - tracking_cost(1, 0), p1 - tracking_cost(1, 1)
+
+
 def verify(path=CERT):
     lower = floors(read_rule(path))
     upper = two_dates(0) - two_dates(1)
@@ -154,10 +196,16 @@ def verify(path=CERT):
 
 if __name__ == "__main__":
     print("Primal game, P2 responds on the revealing move")
-    for s, cost in enumerate(primal_floors()):
+    primal_bounds = primal_floors()
+    for s, cost in enumerate(primal_bounds):
         print(f"{s:2d} shared moves   {float(cost): .10f}")
     print("Simultaneous play, P2 responds one move later")
     lower, upper = verify()
     for s, cost in enumerate(lower):
         print(f"{s:2d} shared moves   {float(cost): .10f}")
     print(f"Lower {float(min(lower)):.10f}   Upper {float(upper):.10f}")
+    primal, simultaneous = partial_disclosure()
+    if primal >= min(primal_bounds) or simultaneous >= min(lower):
+        raise ArithmeticError("Partial disclosure failed to improve on both bounds")
+    print("Same partially revealing P1 policy in both games")
+    print(f"Primal {float(primal):.10f}   Simultaneous {float(simultaneous):.10f}")
