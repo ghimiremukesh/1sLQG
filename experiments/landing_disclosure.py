@@ -145,7 +145,7 @@ def two_dates(player):
 
 
 def partial_disclosure():
-    """One policy, two observation rules, and exact costs for Proposition 7.1.
+    """Compute the exact costs of a four-path policy under both observation rules.
 
     P1 picks opening A with probability 4/5 at site 1 and 1/5 at site 2.
     It reveals on move 2 after A and move 8 after B. Only P2's response

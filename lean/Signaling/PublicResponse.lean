@@ -44,7 +44,7 @@ def PublicStep.against (g : PublicStep X W Y) (τ : ℝ) (e : Effort W Y) :
 def fixedOpponent (ρ : List (PublicStep X W Y)) (τ : ℝ) (e : I → Effort W Y) (i : I) :=
   ρ.map (fun g => g.against τ (e i))
 
-/-- Proposition A.6. Index I may be restricted to the prior support.
+/-- Affine response in Appendix A.4. Index I may be restricted to the prior support.
 A seeded informed policy has a realized control path for every type.
 The optimum is already attained by one such path per type. -/
 theorem shared_response (ρ : List (PublicStep X W Y)) (τ : ℝ) (e : I → Effort W Y)

@@ -187,7 +187,7 @@ if __name__ == "__main__":
         help="Plot the four separately fitted LQ pairs for the appendix",
     )
     parser.add_argument(
-        "--reference-dir", type=Path, help="Read Figure 7 LQ scores from a fresh refit"
+        "--reference-dir", type=Path, help="Read the LQ reference scores from a fresh refit"
     )
     args = parser.parse_args()
     if args.reference_dir and (not args.benchmark_row or args.collect):

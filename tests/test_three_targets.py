@@ -1,4 +1,4 @@
-"""Appendix F uses two exact saddle certificates and all twenty runs."""
+"""Check two exact saddle certificates and all twenty three-target runs."""
 
 import csv
 import json

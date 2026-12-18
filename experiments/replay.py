@@ -1,4 +1,4 @@
-"""Replay Hexner responses, the pairs in Figure 8 and the neural rows of Table 1."""
+"""Replay Hexner responses and the Hexner and neural pairs in Table 1."""
 
 import argparse
 import json

@@ -141,7 +141,7 @@ variable {X W : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
     [FiniteDimensional ℝ X] [Fintype J] [Nonempty A] {s : Players W}
 
-/-- Proposition A.2 with the compact belief domain and every signaling
+/-- Finite-logit approximation with the compact belief domain and every signaling
 row made explicit. J indexes complete paths including their private type. -/
 theorem finite_logits (n : ℕ) (typeOf : J → I) (path : J → ℕ → A)
     {d : Parts s} {q : compatible (A := A) p → Quad X}

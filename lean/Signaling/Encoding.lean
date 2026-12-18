@@ -44,7 +44,7 @@ theorem first_offset {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hd : 0 < δ)
   by_contra! fail
   exact Nat.find_min ok hk ⟨by omega,fail⟩
 
-/-- Lemma A.4. Each offset is the first passing the separation test. -/
+/-- Lemma A.2. Each offset is the first passing the separation test. -/
 theorem encode {e : E} (he : ‖e‖ = 1) {δ : ℝ} (hd : 0 < δ)
     {n : ℕ} (x : Fin n → E) :
     ∃ y : Fin n → E, (∀ i j, i < j → δ < dist (y j) (y i)) ∧
