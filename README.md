@@ -16,13 +16,13 @@ P1 knows the target. P2 learns about it by observing P1’s accelerations. The t
 
 We recover the analytical solution on the ten-step grid. Evaluating all paths over five runs, P1’s mean one-sided exploitability fell from 0.435 to 1.3e−5 in 2,000 updates. [Recompute the scores](docs/reproduce-paper.md) · [Analytical trajectories](docs/hexner.md)
 
-**Nominal landing.** The site also determines the tracking weights. On the left, the first acceleration almost completely discloses the site. On the right, P2 assigns the true site **89.1%** probability after the first move. That probability stays near 89.1% through move 7 and exceeds 99.9% on move 8.
+**Drone landing.** In this three-dimensional variant of Hexner’s game, only P1 knows the landing site. At A the same position error costs 20 times as much along y as along x. At B the weights are reversed. A downward opening almost identifies A. A rightward opening is possible at either site. P2 then assigns **89.1%** probability to B and learns little more until move 8.
 
 ![Two landing sites viewed from above. The first acceleration leaves P2 more uncertain on the upper-right trajectory.](docs/assets/gallery/landing.gif)
 
-Choosing a time to reveal the site misses the best strategy. Even if that time is random and depends on past controls, the best primal cost is **0.23445**. P1 achieves **0.15191** by revealing only part of what it knows. The last panel shows how the primal cost varies with the number of moves P1 hides the site. We optimize the accelerations for each choice. The [proof and numerical checks](docs/landing-match.md#partial-disclosure) also cover disclosure times that depend on past play.
+P1 starts right in **12.3%** of plays at A and almost always at B. In panel b the dashed path shows how P1 can start right and still turn down to reduce the more costly y error at A. Panel c groups plays by the first acceleration. The circles in panel d give the primal cost for each fixed disclosure time after optimizing the controls. The diamond gives the learned policy’s mean cost, **0.15191**. Even allowing P1 to choose when to reveal based on past play, [the best cost under concealment until full disclosure](docs/landing-match.md#partial-disclosure) is **0.23445**.
 
-![Hexner matches the analytical solution. In landing, partial disclosure lowers P1's cost below every fixed disclosure time.](docs/assets/landing-disclosure.png)
+![Hexner paths match the analytical solution. In landing, P2 learns more from a downward opening than from a rightward one. The learned policy costs less than every fixed disclosure time.](docs/assets/landing-disclosure.png)
 
 ### Learning the signaling probabilities
 

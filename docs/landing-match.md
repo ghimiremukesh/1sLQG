@@ -6,6 +6,18 @@ We use the ten-move nominal landing game with two private targets, type-dependen
 
 An informed drone can head toward its site immediately, wait until a fixed move, or choose when to disclose based on what has happened so far. In all these cases the uninformed drone starts with an equal chance of either site and learns nothing until it can identify the site. The optimal such rule in the primal game reveals immediately. Its cost is 0.234449. Partial disclosure gives a lower cost, 0.151912 averaged over the five encoded tree policies at 2,000 updates. A separate response certifies that the primal optimum is at least 0.15186889.
 
+### Reading Figure 1
+
+[The top view](assets/landing-disclosure.png) shows horizontal motion. Site A is at (−1, −1) and site B at (1, 1). The ellipses show equal costs for horizontal position error. At A the y error has 20 times the weight of the x error. B reverses the weights.
+
+We group histories by the actual first acceleration because the two branch labels can switch between runs. For each site and opening, panel b averages P1’s path over all 512 continuations with their conditional probabilities, then over the five seeds. We omit the downward opening at B from panel b because its probability given B is below 0.00014 in every run. Panel c includes both sites for each opening.
+
+With equal priors, the probability of B after a rightward opening is 89.1%. Panel c measures a different quantity. It shows the fraction of the prior variance removed, averaged within each opening. A rightward opening removes 61% of the variance. This stays near 61% through move 7 and reaches 89.4% on move 8. A downward opening removes over 99.9% on the first move. Weighting the two curves by their opening probabilities in each seed recovers the average over all histories.
+
+Panel d counts concealed moves. Zero means immediate disclosure and ten means the site stays hidden. The diamond shares the cost axis but has no fixed disclosure time.
+
+### Comparison with all disclosure times
+
 Proposition 7.1 has a direct proof independent of training. P1 chooses the first of two opening accelerations with probability 4/5 at site 1 and 1/5 at site 2. It reveals the site on move 2 after the first acceleration and on move 8 after the other. Run `python -m experiments.landing_disclosure` to verify both strict inequalities at the nominal weights using rational arithmetic. The same strategy costs 0.225760 in the primal game and −0.288279 in simultaneous play. The [full-tree replay](../tests/test_disclosure_schedule.py) checks both costs with the observed accelerations. Appendix B.2 proves that this policy still beats the entire class when the tracking and effort weights change sufficiently little.
 
 After training, we also evaluate each frozen P1 against a P2 that sees only past controls. The following table uses raw costs in both columns. A lower cost favors P1.

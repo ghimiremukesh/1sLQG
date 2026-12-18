@@ -37,7 +37,7 @@ See [the landing calculations](landing-match.md) and the [formal proof map](../l
 
 | Paper result | Input and reproduction path |
 | --- | --- |
-| Figure 1 | [Hexner](hexner.md) trajectories, five-run changes in posterior variance, and [landing costs](landing-match.md#partial-disclosure) at every fixed disclosure time. |
+| Figure 1 | [Hexner](hexner.md) trajectories, [landing paths and belief changes by first move](../experiments/landing_openings.py), and [primal costs](landing-match.md#partial-disclosure) for each fixed disclosure time and the learned policy. |
 | Figure 2 | [Bilevel formulation on a belief tree](assets/bilevel.tex). The TikZ diagram uses the two-type example from the introduction and the arrows.meta library. |
 | Figure 3 | Simulator illustrations and [timing of disclosure](paired-results.md#timing-of-disclosure) from the final P1 checkpoints in [joint](../results/simultaneous/joint). |
 | Figures 4, 8 and 9, Table 1 | [Paired policies](paired-results.md), including initialization, both deviations and half NashConv. Use the summary above and the three paired plotters below. |
