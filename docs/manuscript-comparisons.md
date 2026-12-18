@@ -7,13 +7,15 @@ The figure scripts read saved data and do not launch training or simulator jobs.
 mkdir -p runs/figures
 python -m tools.plot_hexner results/simultaneous/hexner/raw_arrays.npz runs/figures/hexner_results.pdf --traces results/simultaneous/p1/traces.json
 python tools/plot_simulators.py runs/figures/simulator_benchmarks.pdf
+python -m tools.plot_disclosure runs/figures/disclosure.pdf
+python -m experiments.joint_figure runs/figures/p2_joint.pdf main
 python -m tools.plot_p1_gaps results/simultaneous/p1/traces.json runs/figures --main-rows --cartpole results/simultaneous/p1/private-native.json results/simultaneous/security/cartpole.json
 python -m tools.plot_simulator_curves runs/figures --benchmark-row
 python -m experiments.simulator_comparison runs/figures/p1_simulators.pdf
 python -m experiments.hexner_pair_figure results/simultaneous/hexner/paired-initialization.json runs/figures/hexner_pair.pdf
 ```
 
-Figure 1 shows the Hexner trajectories, posterior and P1 gap. The separate 3D landing curve belongs in Appendix B.2. Figure 2 places the four [P1 training curves](p1-gaps.md) beneath the corresponding simulator illustrations. The appendix shows exploitability for separately fitted reference pairs in the same task order. For the P1 trajectories, compute the remaining fraction of the initial mean gap using the same value or lower bound at both endpoints.
+Figure 1 shows the Hexner trajectories, posterior and P1 gap. The separate 3D landing curve belongs in Appendix B.2. [Figure 2](assets/disclosure.png) shows the reduction in expected posterior variance over all histories at the final P1 checkpoint. The script checks the binary primal prediction for navigation, coupled flight and TwoArmLift. Figure 3 shows both deviation gaps and paired exploitability. [Figure 4c](assets/control.png) compares nonlinear planning with discrete linearization under learned signaling and immediate disclosure. Figure 6 shows the separately fitted reference pairs above the four [P1 training curves](p1-gaps.md). For the P1 trajectories, compute the remaining fraction of the initial mean gap using the same value or lower bound at both endpoints.
 
 ```python
 import json

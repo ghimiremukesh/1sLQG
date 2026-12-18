@@ -36,17 +36,21 @@ CARTPOLE_MODELS = ("lq", "original", "tangent", "native")
 def cartpole(path, protocol):
     costs = {}
     contexts = {}
+    immediate = {}
     with path.open() as stream:
         for r in csv.DictReader(stream):
-            if r["kind"] != "net" or r["arm"] not in CARTPOLE_MODELS:
+            if r["kind"] not in ("net", "immediate") or r["arm"] not in CARTPOLE_MODELS:
                 continue
             for k, v in protocol.items():
                 if float(r[k]) != v:
                     raise ValueError("CartPole evaluation settings differ")
             i, j = int(r["seed"]), int(r["case"])
+            if (r["kind"] == "immediate") != (i == -1):
+                raise ValueError("An immediate disclosure policy has no fitted seed")
+            target = immediate if i == -1 else costs
             key = r["arm"], i, j
             state = tuple(float(r[k]) for k in ("x0", "x1", "x2", "x3", "p0"))
-            if key in costs or contexts.setdefault(j, state) != state:
+            if key in target or contexts.setdefault(j, state) != state:
                 raise ValueError("Unpaired CartPole data")
             trial = [float(r[f"cost_{t}"]) for t in range(2)]
             if (
@@ -60,7 +64,7 @@ def cartpole(path, protocol):
                 or any(not 0 <= float(r[k]) <= 1 for k in ("peak_u", "peak_v"))
             ):
                 raise ValueError("Invalid CartPole response or evaluation budget")
-            costs[key] = float(r["cost"])
+            target[key] = float(r["cost"])
     if set(costs) != {
         (a, i, j) for a in CARTPOLE_MODELS for i in range(5) for j in range(64)
     }:
@@ -69,10 +73,16 @@ def cartpole(path, protocol):
         arm: np.array([[costs[arm, i, j] for j in range(64)] for i in range(5)])
         for arm in CARTPOLE_MODELS
     }
-    # Figure 3c uses one marker for two models only if the individual costs agree.
+    # The clipped and box-constrained original models coincide on these starts.
     if not np.allclose(paired["lq"], paired["original"], atol=1e-14, rtol=0):
         raise ValueError("Show the bounded original LQ model separately")
-    return paired
+    if set(immediate) != {(a, -1, j) for a in CARTPOLE_MODELS for j in range(64)}:
+        raise ValueError("Incomplete immediate disclosure data")
+    fixed = {
+        arm: np.array([[immediate[arm, -1, j] for j in range(64)]])
+        for arm in CARTPOLE_MODELS
+    }
+    return paired, fixed
 
 
 def check_training(path):
@@ -214,7 +224,8 @@ def draw(output, root=ROOT):
     )
     info.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
     check_training(root / "cartpole-control/training.csv")
-    for idx, (key, scale) in enumerate([("test", 1), ("triple", 3)]):
+    results = {"net": [], "immediate": []}
+    for key, scale in [("test", 1), ("triple", 3)]:
         data = json.loads((root / "cartpole-control" / f"{key}.json").read_text())
         if (
             data["protocol"]
@@ -222,11 +233,10 @@ def draw(output, root=ROOT):
             or data["replay"]["max_cost_error"] > 1e-11
         ):
             raise ValueError("Inconsistent CartPole protocol")
-        costs = cartpole(root / "cartpole-control" / f"{key}.csv", data["protocol"])
-        for name, offset, color, sym, label in [
-            ("lq", -0.085, brown, "s", "Clipped LQ"),
-            ("tangent", 0.085, "#465b83", "D", "Discrete LQ"),
-        ]:
+        costs, fixed = cartpole(
+            root / "cartpole-control" / f"{key}.csv", data["protocol"]
+        )
+        for name in ("lq", "tangent"):
             rec = data["native_minus_" + name]
             lo, hi = -np.array(rec["interval"])[::-1]
             avg = -rec["mean"]
@@ -244,26 +254,49 @@ def draw(output, root=ROOT):
             if not 0 < lo <= avg <= hi:
                 raise ValueError("Relative log scale requires positive endpoints")
             print("CartPole reduction (%)", key, name, avg, lo, hi)
-            cart.errorbar(
-                idx + offset,
-                avg,
-                yerr=[[avg - lo], [hi - avg]],
-                fmt=sym,
-                color=color,
-                capsize=3.5,
-                ms=3,
-                lw=1,
-                label=label if idx == 0 else None,
+            if name == "tangent":
+                results["net"].append((avg, lo, hi))
+        results["immediate"].append(
+            percent(fixed["tangent"] - fixed["native"], fixed["tangent"])
+        )
+
+    from experiments.cartpole_angle import summarize
+
+    large = summarize(root / "cartpole-control" / "angle.csv")
+    for kind, offset, color, sym, label in [
+        ("net", -0.13, brown, "s", "Learned"),
+        ("immediate", 0.13, "#465b83", "D", "Immediate"),
+    ]:
+        results[kind].append(
+            (
+                large[kind]["reduction_percent"],
+                *large[kind]["paired_95_percent_interval"],
             )
+        )
+        avg, lo, hi = np.array(results[kind]).T
+        if not np.all((0 < lo) & (lo <= avg) & (avg <= hi)):
+            raise ValueError("Relative log scale requires positive endpoints")
+        print("CartPole vs discrete LQ (%),", kind, avg, lo, hi)
+        cart.errorbar(
+            np.arange(3) + offset,
+            avg,
+            yerr=[avg - lo, hi - avg],
+            fmt=sym,
+            color=color,
+            capsize=3.5,
+            ms=3.4,
+            lw=1,
+            label=label,
+        )
     cart.set(
         yscale="log",
-        xticks=[0, 1],
-        xticklabels=["Original", "Tripled"],
-        xlabel="Initial displacement",
-        xlim=(-0.42, 1.42),
-        ylim=(1e-5, 0.24),
+        xticks=[0, 1, 2],
+        xticklabels=["Original", "All ×3", "Angle ×6"],
+        xlabel="Initial state range",
+        xlim=(-0.43, 2.5),
+        ylim=(1e-5, 0.12),
         yticks=[1e-5, 1e-4, 1e-3, 1e-2, 1e-1],
-        ylabel="Reduction (%)",
+        ylabel="Cost reduction (%)",
     )
     for ax, anchor in [(cost, (0.325, 0.91)), (cart, (0.851, 0.91))]:
         h, l = ax.get_legend_handles_labels()
@@ -280,7 +313,11 @@ def draw(output, root=ROOT):
             handletextpad=0.38,
             fontsize=7.3,
         )
-    fig.savefig(output, dpi=200, metadata={"Creator": "Matplotlib"})
+    fig.savefig(
+        output,
+        dpi=200,
+        metadata={"CreationDate": None} if Path(output).suffix == ".pdf" else None,
+    )
     plt.close(fig)
 
 

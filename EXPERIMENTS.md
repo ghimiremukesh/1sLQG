@@ -430,7 +430,7 @@ For Hexner and the coupled game, take a P1 step at every accepted P2 affine secu
 
 ## 6. Reproducing the manuscript figures
 
-Use the [manuscript figure commands](docs/manuscript-comparisons.md) with the archived data. Figure 1 combines the Hexner trajectories with P1's one-sided exploitability. Figure 2 shows the LQ training curves beneath the four simulator illustrations. Figure 3 compares navigation and CartPole policies. The appendix contains the 3D landing result, separately fitted simulator reference pairs and a paired Hexner run.
+Use the [manuscript figure commands](docs/manuscript-comparisons.md) with the archived data. Figure 1 combines the Hexner trajectories with P1's one-sided exploitability. Figure 2 shows when P2 learns the type across the simulator-derived LQ games. Figure 3 shows paired exploitability. Figure 4 compares navigation and CartPole policies. The appendix contains the 3D landing result, separately fitted simulator reference pairs, P1 training curves and a paired Hexner run.
 
 For new figures, use `tools/paper_style.py` to keep type sizes, panel headings, axes and colors consistent at the final printed width. Use blue for P1 and red for P2 when identifying players. Include a distinct marker, line pattern or direct label alongside color. Export vector PDFs with embedded fonts. The plots prefer Arial and fall back to Liberation Sans or DejaVu Sans.
 
