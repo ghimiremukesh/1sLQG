@@ -16,13 +16,15 @@ Set the horizon K and total duration T. The step size is τ = T/K. Supply discre
 
 ## Scope of the implementation
 
-The tree indexer, belief updates and conditional Riccati recursion accept a general number of types. The published benchmarks use two types. Their logit packing, scalar reduction, binary dual feedback and several response routines assume that width. Changing the number of types in a benchmark configuration alone will not generalize those routines.
+The dense primal solver accepts `I` private types and `W` control labels per node. The [width example](../experiments/tree_width.py) uses two types and three labels. The [three-target game](../results/simultaneous/three-targets/README.md) uses three of each. The binary logit packing in this example, the scalar reduction and the binary dual recursion are specific to two types.
 
-For the upper bound, the binary encoder shifts only the first control coordinate. The implementation uses the Schur complement in that direction, which is bounded above by the largest eigenvalue in the paper. For the lower bound, fixing a feasible P2 policy lets each type minimize against it. State feedback gives the Riccati calculation in Section 6. The simulator comparison in Appendix B.4 also uses feedback affine in completed P1 controls and minimizes a stacked quadratic. Neither calculation assumes an optimal affine P2.
+In [fixed_tree](../oslqg_bench/lq/primal_response.py), `game.I` counts types and `tree.indexer.I` counts labels. The last dimension of the probability array sets the width. Run `python -m experiments.tree_width` to compare pooling, full disclosure and a three-label strategy on the same game.
+
+For the upper bound, the encoder separates nearby controls by shifting only the first coordinate. The implementation uses the Schur complement in that direction, which is bounded above by the largest eigenvalue in the paper. For the lower bound, fixing a feasible P2 policy lets each type minimize against it. State feedback gives the Riccati calculation in Section 6. The simulator comparison in Appendix B.4 also uses feedback affine in completed P1 controls and minimizes a stacked quadratic. Neither calculation assumes an optimal affine P2.
 
 ## Train and evaluate
 
-1. The example converts binary logits to a dense probability array indexed by time, public node, type and signal. The full shape is (K, I^K, I, I), with I^k live nodes at time k. This representation grows exponentially.
+1. The example converts binary logits to a dense probability array indexed by time, public node, type and signal. The dense array has shape `(K, W**K, I, W)`, with `W**k` live nodes at step `k`. Here `I = W = 2`. Memory grows exponentially with the horizon.
 2. [fixed_tree](../oslqg_bench/lq/primal_response.py) propagates beliefs and checks the minimizing and maximizing Hessian blocks. Only impossible signals inherit the parent belief. A failed pivot or underflow of a supported conditional probability raises an error. Gradients of the root value train the logits. The primal response observes the current signal.
 3. [best_response](../oslqg_bench/lq/primal_response.py) freezes P1, separates nearby actions and optimizes a simultaneous P2 response using completed histories. It rejects cases where P2 can change which encoder region is active. Do not read a failed solve as evidence of equilibrium.
 4. [PurePolicy](../oslqg_bench/lq/dual_pure.py) computes deterministic P2 feedback for two types sharing Q, R and S under the binary recursion's pivot conditions. The example checks that the informed player attains both dual floors before printing the gaps. A different game can fail these checks. [One-atom existence](causal-comparison.md) alone does not supply this recursion.
