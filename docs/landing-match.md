@@ -20,22 +20,20 @@ Panel d counts concealed moves. Zero means immediate disclosure and ten means th
 
 Proposition 7.1 has a direct proof independent of training. P1 chooses the first of two opening accelerations with probability 4/5 at site 1 and 1/5 at site 2. It reveals the site on move 2 after the first acceleration and on move 8 after the other. Run `python -m experiments.landing_disclosure` to verify both strict inequalities at the nominal weights using rational arithmetic. The same strategy costs 0.225760 in the primal game and −0.288279 in simultaneous play. The [full-tree replay](../tests/test_disclosure_schedule.py) checks both costs with the observed accelerations. Appendix B.2 proves that this policy still beats the entire class when the tracking and effort weights change sufficiently little.
 
-After training, we also evaluate each frozen P1 against a P2 that sees only past controls. The following table uses raw costs in both columns. A lower cost favors P1.
+We freeze each learned P1 policy at update 2,000 and compute a fresh best response under each observation rule. The first row gives mean costs over five runs. The second row optimizes the time of disclosure separately for each rule and allows P1 to randomize and adapt to past play. Lower costs favor P1.
 
-| P1 | P2 sees the current action | P2 sees past actions only |
+| P1 strategy | Primal cost | Simultaneous cost |
 | --- | ---: | ---: |
-| Tree Riccati, 2,000 updates | 0.151912 | −0.289081 |
-| Reference used to bound the simultaneous value | 0.394741 | −0.521855 |
+| Tree Riccati | 0.151912 | −0.289081 |
+| Best concealment until full disclosure | 0.234449 | −0.274172 |
 
-The ranking reverses because a move of response delay is substantial on this grid. Learning the primal solution more precisely need not improve the simultaneous score. Even in simultaneous play, however, the learned strategy beats every choice of disclosure time that leaves the prior unchanged until full revelation. The best cost in that class lies between −0.274173 and −0.274172.
-
-[The reference pair](../experiments/landing_pair.py) and [the disclosure comparison](../experiments/landing_disclosure.py) use rational arithmetic. The time-dependent lower bound permits private randomization and adaptation to past controls. Appendix B.2 proves that the two sites remain equally likely given the disclosure time and the preceding controls. The files check the resulting quadratic inequalities.
+In every run, the primal cost is below 0.152 and the simultaneous cost is below −0.289. Each learned policy therefore beats every strategy that keeps the prior unchanged until full disclosure, under both observation rules. The [disclosure calculation](../experiments/landing_disclosure.py) verifies the bounds for that class.
 
 ## Learning the controls jointly
 
 ![P1 one-sided exploitability upper bounds by update and update time in ten-move landing, against a simultaneous best response](assets/landing-match.png)
 
-Lines show means and shading spans five seeds. The two Adam curves use the default command step and the best of eight command steps at 20 seconds. The logit step is fixed. For the horizontal lines we solve each tracking problem again. Among fixed disclosure times, revealing on move 7 gives the smallest gap in simultaneous play (0.2636). Smaller values favor P1. We subtract the certified lower endpoint −0.52185453018 from the simultaneous response cost. The value interval is narrower than 1e−8. This measures the informed policy alone.
+Lines show means and shading spans five seeds. The two Adam curves use the default command step and the best of eight command steps at 20 seconds. The logit step is fixed. For the horizontal lines we solve each tracking problem again. Among fixed disclosure times, revealing on move 7 gives the smallest gap in simultaneous play (0.2636). Smaller values favor P1. The [value bounds](../experiments/landing_pair.py) give the same offset for every method. Across the five runs, mean P1 exploitability falls from 1.108 at initialization to 0.249 after 100 updates and 0.233 after 2,000.
 
 | Method | 2,000 updates | About 20 s | Seconds to 2,000 | Peak process MiB |
 | --- | ---: | ---: | ---: | ---: |
