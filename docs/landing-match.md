@@ -1,6 +1,6 @@
 # Learning the signaling probabilities in nominal landing
 
-We use the ten-move nominal landing game with two private targets, type-dependent terminal weights and unrestricted accelerations. Both methods use the same 1,024 paths and the same five initial logit arrays. The joint optimizer starts at the Riccati saddle commands for each array. Both train in the ordered game, in which P2 sees the current branch. In evaluation a fresh P2 best response must choose one action per completed history.
+We extend Hexner’s game to three dimensions, with a different terminal penalty matrix for each target. The ten moves and unrestricted accelerations are fixed. Figure 1 tests whether optimizing the disclosure time suffices. A separate [optimizer check](#learning-the-controls-jointly) keeps the signaling tree and initialization fixed.
 
 ## Partial disclosure
 
@@ -31,6 +31,10 @@ In every run, the primal cost is below 0.152 and the simultaneous cost is below 
 
 ## Learning the controls jointly
 
+Appendix D.2 compares two ways of optimizing **the same primal game**. We performed this check only on the ten-move game with private terminal weights. Both methods use all 1,024 paths and start from the same five logit arrays. Joint Adam starts at the Riccati saddle controls. We freeze each P1 after 20 seconds and recompute a primal best response, where P2 observes the current action. The mean costs are **0.1527** for tree Riccati and **0.1775** for joint Adam with its best tested control step.
+
+The additional plot below uses a different evaluation. P2 acts before seeing P1’s current action and uses one control per completed history. Each curve gives an upper bound on **P1’s individual exploitability in simultaneous play**. For the two independently computed strategies see [pair exploitability](cams-comparison.md#pair-exploitability-at-the-final-checkpoint).
+
 ![P1 one-sided exploitability upper bounds by update and update time in ten-move landing, against a simultaneous best response](assets/landing-match.png)
 
 Lines show means and shading spans five seeds. The two Adam curves use the default command step and the best of eight command steps at 20 seconds. The logit step is fixed. For the horizontal lines we solve each tracking problem again. Among fixed disclosure times, revealing on move 7 gives the smallest gap in simultaneous play (0.2636). Smaller values favor P1. The [value bounds](../experiments/landing_pair.py) give the same offset for every method. Across the five runs, mean P1 exploitability falls from 1.108 at initialization to 0.249 after 100 updates and 0.233 after 2,000.
@@ -57,11 +61,11 @@ Varying Adam's command step while keeping its logit step fixed gives the followi
 | 1 | 0.1775 | 0.2460 |
 | 3 | 0.6426 | 0.8200 |
 
-We selected the command step on these same five seeds. At step size 1, joint Adam reached a mean primal cost of 0.1775 in 20 seconds. Tree Riccati cost less on every seed and averaged 0.1527. Under simultaneous evaluation the two means are closer. Adam gave a lower gap on one seed at step size 1 and two seeds at step size 0.3. For the separate CAMS-MPC experiments see [the paired comparison](cams-comparison.md).
+The control step was selected on these same five seeds. Tree Riccati gave the lower primal cost on every seed. Under simultaneous evaluation the two means are closer. Adam gave a lower gap on one seed at step size 1 and two seeds at step size 0.3. For the separate CAMS-MPC experiments see [the paired comparison](cams-comparison.md).
 
 At the last time sample, a best guess of the type from the first action has mean error 6.28% for tree Riccati, 0.000169% for default joint Adam and 6.15% for joint Adam with command step 1. With the uniform prior this is half the sum over signals of the smaller of the two type-conditional probabilities. The saved opening distributions are in each row's `opening` field.
 
-The players drive separate vehicles, so the trained P1 controls can be tabulated along each label path independently of P2. Both methods separate nearby actions with the same encoder. Tree feedback can correct for past encoding shifts. Executing its commands as a table instead changed the score by at most 0.000029 across the saved checkpoints.
+The two players move independently, so the trained P1 controls can be tabulated along each label path independently of P2. Both methods separate nearby actions with the same encoder. Tree feedback can correct for past encoding shifts. Executing its commands as a table instead changed the score by at most 0.000029 across the saved checkpoints.
 
 Measurements use an Apple M1 Pro with five concurrent single-threaded seed processes. Each seed alternates which primary method runs first by seed parity. The clock sums wall time inside optimizer updates, excluding initialization, checkpoint copies and scoring. Each time marker uses the first completed update at or above the target. The final observations occurred between 20 and 20.075 seconds. Reported memory is the process high-water mark before scoring. The result concerns this game and optimization protocol.
 
