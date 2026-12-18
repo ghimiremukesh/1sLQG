@@ -6,7 +6,7 @@ Q = sp.Rational
 
 
 def coupled():
-    # Three-stage example of certified_lq_demo.py. Controls have no hard bounds.
+    # Three-stage coupled example with unrestricted controls.
     prior = sp.Matrix([Q(9, 20), Q(11, 20)])
     r = [Q(13, 10), Q(17, 10)]
     s = [Q(5, 2), Q(3)]
@@ -79,7 +79,7 @@ def coupled():
 
 
 def hexner():
-    # Balanced vertical game from ICML Appendix D, with effort r_j*tau (no half).
+    # Vertical component of the balanced Hexner game, with effort r_j*tau (no half).
     K, step = 10, Q(1, 10)
     b = [(K - k - Q(1, 2)) * step**2 for k in range(K)]
 

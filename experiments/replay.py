@@ -1,4 +1,4 @@
-"""Recompute Figure 1d, Figure 7 and the neural rows of Table 1 from saved policies."""
+"""Replay Hexner responses, the pairs in Figure 7 and the neural rows of Table 1."""
 
 import argparse
 import json
