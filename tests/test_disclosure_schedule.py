@@ -10,6 +10,63 @@ from experiments.disclosure_schedule import DATA, landing, navigation_costs
 from oslqg_bench.tasks import make_task
 
 
+def test_landing_uncertainty_conditioned_on_first_action():
+    import torch
+
+    from experiments.landing_openings import landing_openings
+    from tools.plot_hexner import uncertainty_reduced
+
+    reductions = []
+    for seed in range(5):
+        file = DATA / f"landing-match/full/riccati-{seed}-2000.npz"
+        with np.load(file) as archive:
+            logits = archive["param0"]
+        run = landing_openings(torch.from_numpy(logits))
+        # The denominator is the prior variance, including for the very
+        # first move. Recover the unconditional result before averaging seeds.
+        mass = run.probability.mean(0)
+        post_b = run.probability[1] / (2 * mass)
+        np.testing.assert_allclose(run.reduction[:, 1], (2 * post_b - 1) ** 2, atol=1e-12)
+        np.testing.assert_allclose(
+            mass @ run.reduction, uncertainty_reduced(logits), atol=1e-12, rtol=0
+        )
+        assert run.probability[1, 0] < 0.00014
+        assert run.probability[0, 1] == pytest.approx(0.123, abs=0.0001)
+        assert run.paths[0, 0, 1, 1] < 0
+        assert run.paths[0, 1, 1, 0] > run.paths[0, 1, 0, 0]
+        # The two paths starting right only diverge visibly on move 8.
+        a, b = run.paths[:, 1, :, :2]
+        np.testing.assert_allclose(a[:8], b[:8], atol=0.001, rtol=0)
+        assert a[8, 1] < 0 < b[8, 1]
+        reductions.append(run.reduction)
+    down, right = np.mean(reductions, axis=0)
+    assert np.all(down[1:] > 0.999)
+    np.testing.assert_allclose(right[1:8], 0.61, atol=0.0002)
+    assert right[8] == pytest.approx(0.894, abs=0.0001)
+
+
+def test_landing_openings_invariant_to_root_label_swap():
+    import torch
+
+    from experiments.landing_openings import landing_openings
+
+    with np.load(DATA / "landing-match/full/riccati-0-2000.npz") as archive:
+        z = torch.from_numpy(archive["param0"])
+    # Swap both the first labels and the corresponding descendant subtrees.
+    swapped = z.clone()
+    swapped[0] = z[0].flip(-1)
+    for level in range(1, 10):
+        n = 2**level
+        nodes = slice(n - 1, 2 * n - 1)
+        swapped[nodes] = z[nodes].roll(n // 2, dims=0)
+
+    a, b = landing_openings(z), landing_openings(swapped)
+    for field in ("probability", "paths", "reduction"):
+        np.testing.assert_allclose(
+            getattr(a, field), getattr(b, field), rtol=0, atol=1e-12
+        )
+
+
 def test_landing_all_dates_against_full_tree():
     result = landing()
     assert min(result["primal_by_shared"]) == result["primal_timing_only"]
