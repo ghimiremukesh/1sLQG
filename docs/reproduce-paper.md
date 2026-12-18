@@ -37,13 +37,13 @@ See [the landing calculations](landing-match.md) and the [formal proof map](../l
 
 | Paper result | Input and reproduction path |
 | --- | --- |
-| Figure 1 | [Hexner](hexner.md) trajectories, [landing paths and belief changes by first move](../experiments/landing_openings.py), and [primal costs](landing-match.md#partial-disclosure) for each fixed disclosure time and the learned policy. |
-| Figure 2 | [Bilevel formulation on a belief tree](assets/bilevel.tex). The TikZ diagram uses the two-type example from the introduction and the arrows.meta library. |
-| Figure 3 | Simulator illustrations and [timing of disclosure](paired-results.md#timing-of-disclosure) from the final P1 checkpoints in [joint](../results/simultaneous/joint). |
-| Figure 4 and Table 1 | [Paired policies](paired-results.md) at initialization and matched updates. The summary reports both deviations, NashConv and exploitability. |
-| Figure 5 | [Control comparisons](paired-results.md#planner-comparisons) using matched navigation scores, the disclosure time selected on the validation set and CartPole costs under learned signaling and immediate disclosure. |
-| Tables 2 and 3 | [CAMS-MPC comparison](cams-comparison.md). Table 2 reports median bounds at a matched time budget. Table 3 reports mean unilateral gaps for the same pairs. The two short games allow [enumeration of joint costs](cams-comparison.md#replay-from-saved-weights). |
-| Appendix B.2 and the matched initialization comparison in Appendix E | [Homing with target-dependent weights](landing-match.md), including the timing calculation and the comparison with joint Adam. |
+| Figure 1 and Appendix B.2 | Check [Hexner’s analytical trajectories](hexner.md), then compare [partial disclosure](landing-match.md#partial-disclosure) with optimizing the disclosure time. The [opening controls](../experiments/landing_openings.py) determine the groups in the plot. |
+| Figure 2 | Follow the forward belief update and backward control solve in the [bilevel algorithm](assets/bilevel.tex). The TikZ diagram uses the two-type example from the introduction and the arrows.meta library. |
+| Figure 3 | Compare [when the private type is revealed](paired-results.md#timing-of-disclosure) as the dynamics and costs vary. The plot uses final P1 checkpoints from the [simulator-derived LQ games](../results/simultaneous/joint). |
+| Figure 4 and Table 1 | Measure [both deviation gaps and pair exploitability](paired-results.md#paired-evaluation) in simultaneous play at initialization and during training. |
+| Section 8.1 and Tables 2 and 3 | Compare [the two solvers under a common time budget](cams-comparison.md#pair-exploitability-at-the-final-checkpoint). Table 2 gives median bounds. Table 3 reports mean unilateral gaps for the same pairs. The two short games allow [enumeration of joint costs](cams-comparison.md#replay-from-saved-weights). |
+| Appendix D.2 | Check the effect of [eliminating the controls](landing-match.md#learning-the-controls-jointly) on one primal tree with matched initializations. The paper reports the 20-second primal costs. |
+| Figure 5 | Check [control limits and nonlinear dynamics](paired-results.md#planner-comparisons). Navigation compares training under bounds with clipping and a fixed disclosure time. CartPole compares the nonlinear model with its discrete linearization. |
 
 ~~~bash
 export MPLBACKEND=Agg
@@ -68,7 +68,7 @@ For training from scratch see [paired refitting](paired-results.md#retraining-an
 
 ## Additional checks and archived plots
 
-The following commands use the same environment and shell variables as above. The extra plots, the three-atom comparison and the sensitivity studies are available for further analysis. The paper reports the two-atom CAMS-MPC comparison.
+Use the environment and shell variables above. The [joint Adam plot](landing-match.md#learning-the-controls-jointly) and [P1 curves](paired-results.md#p1-training-viewed-separately) evaluate P1 alone. Figure 4 and the two-atom CAMS-MPC comparison evaluate pairs. The three-atom comparison and the sensitivity studies are additional checks.
 
 ~~~bash
 python -m tools.plot_p1_gaps "$D/p1/traces.json" "$F" --main-rows --cartpole "$D/p1/private-native.json" "$D/security/cartpole.json"
