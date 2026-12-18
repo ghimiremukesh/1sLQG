@@ -1,4 +1,4 @@
-"""Compare signaling with a fixed date for full disclosure in decoupled tracking games.
+"""Compare signaling with a fixed time for full disclosure in decoupled tracking games.
 
 The index s counts the initial moves on which the type is hidden. If s<K,
 P1 first uses a type-dependent command on move s+1 and the simultaneous P2
@@ -238,7 +238,7 @@ def flight_tracker(game, start, prior, player, shared):
 
 @torch.no_grad()
 def flight(root=DATA):
-    """Check all fixed dates and replay the five final sparse signaling trees."""
+    """Check all fixed disclosure times and replay the five final sparse signaling trees."""
     from oslqg_bench.lq.flight_tree import FlightTree, initialization
     from oslqg_bench.tasks import make_task
 

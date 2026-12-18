@@ -148,7 +148,7 @@ The native simulator comparison in Table 1 has its own training protocol.
 ### Coupled flight over three seconds
 
 We use the five saved 30-move policies for both the LQ calculation
-and the headless PyBullet test. For every date, condense the effect
+and the headless PyBullet test. For each move, condense the effect
 of a posterior innovation into a terminal control problem. Under
 simultaneous play, the response of P2 to that innovation starts one
 move later. The final entry in each coefficient vector corresponds
@@ -473,7 +473,7 @@ the second column minus the first. Intervals resample training seeds.
   the training quadratic on the unit sphere. At deployment the feedback still
   uses physical units. This option is limited to homogeneous CartPole LQ planners.
 - Evaluating with `--mode guarded` compares the learned tree with all fixed
-  revelation dates and full pooling at each public state. At depth four this
+  disclosure times and full pooling at each public state. At depth four this
   requires six tree solves. Each candidate uses the same prior and the
   decision is independent of the realized type. Re-solving may postpone
   revelation repeatedly. This only bounds the unconstrained planning objective

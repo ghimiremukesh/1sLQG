@@ -4,7 +4,7 @@
 
 Suppose there are two types, with positive prior $(p_0,p_1)$. Controls are unconstrained, dynamics are type-independent and linear, and we have strict edge saddles for every public signaling tree. The realized type costs satisfy $J_1(U,V)=J_0(U,V)+\Delta(U,V)$ with $\Delta$ jointly convex in the control sequences. The CartPole LQ game has $\Delta=\tau(R_1-R_0)\sum_t u_t^2/2$.
 
-There exists a primal optimum in the following class. Type 1 always takes the continuing branch. At each move type 0 may continue or separate. After separating, the complete-information strategy for type 0 is used. No date or probability of separation is prescribed. This is a claim about the **primal** order, where P2 sees the current P1 action. It makes no statement that a P2 acting first may see this action.
+There exists a primal optimum in the following class. Type 1 always takes the continuing branch. At each move type 0 may continue or separate. After separating, the complete-information strategy for type 0 is used. Neither the time nor the probability of separation is prescribed. This is a claim about the **primal** order, where P2 sees the current P1 action. It makes no statement that a P2 acting first may see this action.
 
 ## Proof
 
@@ -52,7 +52,7 @@ $$
 $$
 The conditional expectation is computed by reverse recursion, including at limiting probabilities. A small logit gradient can arise just from saturation. The independent lower bound checks the objective itself. At any interior prior the continuing node has positive mass even when $r_t$ vanishes. Updating the cached complete-information solution with one continuing solve at each of $K$ times takes linear time for fixed dimensions. The numerical witness separately solves a dense $K$-dimensional system.
 
-For homogeneous costs the value at fixed signaling probabilities is quadratic in the initial state. Along with normalized state $d=x/\|x\|$ and prior, the optional augmented network receives the entries of $4dd^\top$ in four dimensions. This preserves all original inputs and exposes the quadratic features to the first layer. Both versions use one conditional logit per continuing history. No disclosure date is supplied. Direct optimization has no network.
+For homogeneous costs the value at fixed signaling probabilities is quadratic in the initial state. Along with normalized state $d=x/\|x\|$ and prior, the optional augmented network receives the entries of $4dd^\top$ in four dimensions. This preserves all original inputs and exposes the quadratic features to the first layer. Both versions use one conditional logit per continuing history. No disclosure time is supplied. Direct optimization has no network.
 
 ## Simultaneous response
 

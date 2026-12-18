@@ -1,6 +1,6 @@
 """Exact evaluation of the primal tree from *joint* signal-path and type masses.
 
-No tree-width budget or choice of disclosure dates enters evaluation. Equal
+No tree-width budget or choice of disclosure times enters evaluation. Equal
 prefixes share the same branch controls. Work scales with the actual support.
 Prices apply to the unencoded primal objective, not simultaneous security.
 """

@@ -15,7 +15,7 @@ from .timing import bound, corrections, terms
 
 
 def innovation_costs(task, simultaneous):
-    """Condense the terminal response to one posterior innovation at each date.
+    """Condense the terminal response to one posterior innovation at each move.
 
     The innovation is orthogonal to earlier observations. Under simultaneous
     timing P2 cannot react until the next stage. All responses to that single

@@ -1,6 +1,6 @@
 """Exact check of the cost of concealing a site until full disclosure.
 
-The stopping date may be randomized and depend on public play. For the
+The disclosure time may be randomized and depend on public play. For the
 lower bound we follow a fixed, strictly causal affine law until the first
 revealing action. Knowing P1's policy, P2 can then track the known site.
 For the upper bound P1 randomizes between disclosing on moves 7 and 8.

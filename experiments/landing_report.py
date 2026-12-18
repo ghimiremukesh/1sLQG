@@ -87,7 +87,7 @@ def report(folder, output):
 
     torch.set_num_threads(1)
     plt.rcParams["pdf.fonttype"] = 42
-    best_date = min(replay_landing(s) for s in range(11)) - LOWER
+    best_fixed_gap = min(replay_landing(s) for s in range(11)) - LOWER
     styles = {
         ("full", "riccati"): ("#006c85", "Tree Riccati", "o"),
         ("full", "joint"): ("#b54d1b", "Joint Adam (0.03)", "s"),
@@ -145,7 +145,7 @@ def report(folder, output):
         for level, style, label in [
             (fixed["pooling"]["gap_upper"], ":", "Pooling"),
             (fixed["immediate"]["gap_upper"], "--", "Immediate disclosure"),
-            (best_date, "-.", "Best fixed date"),
+            (best_fixed_gap, "-.", "Best fixed disclosure time"),
         ]:
             axis.axhline(level, color="#454b54", ls=style, lw=1, label=label, zorder=0)
         axis.spines[["top", "right"]].set_visible(False)
