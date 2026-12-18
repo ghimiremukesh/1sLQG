@@ -20,7 +20,7 @@ The dense primal solver accepts `I` private types and `W` candidate controls per
 
 In [fixed_tree](../oslqg_bench/lq/primal_response.py), `game.I` counts types and `tree.indexer.I` counts branches. The last dimension of the probability array sets the width. The binary logit packing in this example, the scalar reduction and the binary dual recursion are specific to two types.
 
-For the upper bound, the encoder separates nearby controls by shifting only the first coordinate. The implementation uses the Schur complement in that direction, which is bounded above by the largest eigenvalue in the paper. For the lower bound, fixing a feasible P2 policy lets each type minimize against it. State feedback gives the Riccati calculation in Section 6. The simulator comparison in Appendix B.4 also uses feedback affine in completed P1 controls and minimizes a stacked quadratic. Neither calculation assumes an optimal affine P2.
+For the upper bound, the encoder separates nearby controls by shifting only the first coordinate. The implementation uses the Schur complement in that direction, which is bounded above by the largest eigenvalue in the paper. For the lower bound, fixing a feasible P2 policy lets each type minimize against it. State feedback gives the Riccati calculation in Section 6. The long-horizon comparison in Appendix E.1 also uses feedback affine in completed P1 controls and minimizes a stacked quadratic. Neither calculation assumes an optimal affine P2.
 
 ## Train and evaluate
 

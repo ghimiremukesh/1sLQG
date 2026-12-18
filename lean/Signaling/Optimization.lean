@@ -77,7 +77,7 @@ theorem optimize (c : 0 < C) (e : 0 < η) (p : 0 < β) (u : β < 1)
   exact fun a inc y limit => (run (f z) (fun _ hy => low hy)).stationary
     (compact_cube C) cg inc limit
 
-/-- A.3 with a concrete finite tree objective. The comparison and
+/-- Projected backtracking with a concrete finite tree objective. The comparison and
 separable constructions both supply the same domain interface. -/
 theorem tree_backtracking {X W I A : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     [FiniteDimensional ℝ X] [NormedAddCommGroup W] [InnerProductSpace ℝ W]

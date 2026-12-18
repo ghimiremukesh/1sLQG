@@ -1,8 +1,8 @@
 # Three possible targets
 
-Appendix F uses ten simultaneous moves of 0.1 s each. The targets form an equilateral triangle with a uniform prior. P1 learns a distribution over three actions per type and public history in the primal game. For evaluation we pair it with the same deterministic analytical P2 strategy at each update. The private penalty for acceleration perpendicular to the target vanishes on the optimal path. This symmetry permits an exact reference even though the quadratic effort costs depend on type.
+This additional example uses ten simultaneous moves of 0.1 s each. The targets form an equilateral triangle with a uniform prior. P1 learns a distribution over three actions per type and public history in the primal game. For evaluation we pair it with the same deterministic analytical P2 strategy at each update. The private penalty for acceleration perpendicular to the target vanishes on the optimal path. This symmetry permits an exact reference even though the quadratic effort costs depend on type.
 
-## Reproduce Figure 13
+## Reproduce the three-target plot
 
 From the repository root, run the following commands in the project environment. SymPy is included with PyTorch.
 

@@ -14,7 +14,7 @@ python -m experiments.causal_comparison
 python -m pytest -q
 ~~~
 
-The summary checks arithmetic. The replay recomputes 405 Hexner response costs, all 16 Hexner pairs (Figure 8) and the joint costs of 295 neural pairs. It checks each against the archive, including initialization. The neural replay uses the stored independent deviations and bounds. See [fresh response searches](paired-results.md#retraining-and-optional-simulators) to recompute those too. The joint command verifies the three fixed-P2 games and recomputes B for the 295 learned P1 checkpoints. Only B carries over from the older affine pairs to the neural P2 evaluation.
+The summary checks arithmetic. The replay recomputes 405 Hexner response costs, all 16 Hexner pairs (Table 1) and the joint costs of 295 neural pairs. It checks each against the archive, including initialization. The neural replay uses the stored independent deviations and bounds. See [fresh response searches](paired-results.md#retraining-and-optional-simulators) to recompute those too. The joint command verifies the three fixed-P2 games and recomputes B for the 295 learned P1 checkpoints. Only B carries over from the older affine pairs to the neural P2 evaluation.
 
 The first and last exploitability columns in the summary average the two deviation gaps at initialization and the final update. The last three columns report the final individual gaps and NashConv. Each row is checked before averaging across seeds. The three neural rows give lower bounds on NashConv and exploitability. Sampling affects the individual gaps in the three fixed-P2 games and private-weight flight.
 
@@ -40,14 +40,10 @@ See [the landing calculations](landing-match.md) and the [formal proof map](../l
 | Figure 1 | [Hexner](hexner.md) trajectories, [landing paths and belief changes by first move](../experiments/landing_openings.py), and [primal costs](landing-match.md#partial-disclosure) for each fixed disclosure time and the learned policy. |
 | Figure 2 | [Bilevel formulation on a belief tree](assets/bilevel.tex). The TikZ diagram uses the two-type example from the introduction and the arrows.meta library. |
 | Figure 3 | Simulator illustrations and [timing of disclosure](paired-results.md#timing-of-disclosure) from the final P1 checkpoints in [joint](../results/simultaneous/joint). |
-| Figures 4, 8 and 9, Table 1 | [Paired policies](paired-results.md), including initialization, both deviations and half NashConv. Use the summary above and the three paired plotters below. |
+| Figure 4 and Table 1 | [Paired policies](paired-results.md) at initialization and matched updates. The summary reports both deviations, NashConv and exploitability. |
 | Figure 5 | [Control comparisons](paired-results.md#planner-comparisons) using matched navigation scores, the disclosure time selected on the validation set and CartPole costs under learned signaling and immediate disclosure. |
-| Figure 6 | [Landing](landing-match.md) with matched optimizer budgets and seeds. |
-| Figure 7 | Top row from [separate reference pairs](../results/simultaneous/simulators). Bottom row from the [P1 training traces](../results/simultaneous/p1) using the same task order. |
-| Figures 10–12 and Tables 2–3 | [CAMS-MPC comparison](cams-comparison.md). Replay 50 P1 endpoints, 60 dual CAMS-MPC endpoints with two or three atoms and 20 Riccati pairs. The curves use saved evaluations. All joint costs on the two short grids in Table 3 and Figure 12 can also be [summed again from weights](cams-comparison.md#replay-from-saved-weights). |
-| Figure 13 | [Three-target homing](../results/simultaneous/three-targets/README.md). Check both exact values and regenerate the figure from all 20 runs. |
-| Table 4 | [Landing dual training](cams-comparison.md#dual-training-in-landing). Replay the 20 fits, including the exact terminal maximum and the paired P2 gap change. |
-| Table 5 | [Landing sensitivity](cams-comparison.md#landing-sensitivity). Rebuild the table from saved scores or rerun the screening and confirmation fits. |
+| Tables 2 and 3 | [CAMS-MPC comparison](cams-comparison.md). Table 2 reports median bounds at a matched time budget. Table 3 reports mean unilateral gaps for the same pairs. The two short games allow [enumeration of joint costs](cams-comparison.md#replay-from-saved-weights). |
+| Appendix B.2 and the matched initialization comparison in Appendix E | [Homing with target-dependent weights](landing-match.md), including the timing calculation and the comparison with joint Adam. |
 
 ~~~bash
 export MPLBACKEND=Agg
@@ -57,30 +53,40 @@ F=runs/figures
 python -m tools.plot_hexner "$D/hexner/raw_arrays.npz" "$F/hexner_results.pdf" --paper-data "$D"
 python tools/plot_simulators.py "$F/simulator_benchmarks.pdf"
 python -m tools.plot_disclosure "$F/disclosure.pdf"
-python -m tools.plot_p1_gaps "$D/p1/traces.json" "$F" --main-rows --cartpole "$D/p1/private-native.json" "$D/security/cartpole.json"
 python -m experiments.joint_figure "$F/p2_joint.pdf" main
 python -m experiments.simulator_comparison "$F/p1_simulators.pdf"
-python -m experiments.landing_report "$D/landing-match" "$F/landing_match.pdf"
-python -m tools.plot_simulator_curves "$F" --benchmark-row
-python -m experiments.hexner_pair_figure "$D/hexner/paired-initialization.json" "$F/hexner_pair.pdf"
-python -m experiments.joint_figure "$F/p2_landing.pdf" appendix
-mkdir -p "$F/cams/delayed" "$F/landing"
+mkdir -p "$F/cams/delayed"
 cp "$D/cams-lq/"*.json "$F/cams/"
 cp "$D/cams-lq/delayed/records.json" "$F/cams/delayed/"
-cp -R "$D/landing-sensitivity/." "$F/landing/"
 python -m experiments.cams_report "$F/cams" --paper
-python -m experiments.landing_sensitivity "$F/landing"
 python -m experiments.cams_pairs runs/endpoints --rescore
 python -m experiments.cams_dual_score runs/dual-replay --check
 python -m experiments.cams_riccati runs/riccati.json --check
-python -m experiments.cams_landing_stress runs/dual-replay
 ~~~
 
 For training from scratch see [paired refitting](paired-results.md#retraining-and-optional-simulators) and [CAMS-MPC training](cams-comparison.md#reproduction). The latter needs the external ICLR solver and a separate JAX environment. The saved endpoint audit above runs in PyTorch. Wall-clock checkpoints depend on the processor.
 
-## Reference pairs for Figure 7
+## Additional checks and archived plots
 
-The plot command above uses saved scores. To fit the four LQ reference pairs from their initial states and verify both responses on the original dynamics, run the following commands. The CartPole check solves the response quadratics at 40-digit precision. The optimizer may accept a different number of updates on other machines. Each fit checks the initial and final costs against the archive. These reference curves are separate from the policies evaluated in Figure 4.
+The following commands use the same environment and shell variables as above. The extra plots, the three-atom comparison and the sensitivity studies are available for further analysis. The paper reports the two-atom CAMS-MPC comparison.
+
+~~~bash
+python -m tools.plot_p1_gaps "$D/p1/traces.json" "$F" --main-rows --cartpole "$D/p1/private-native.json" "$D/security/cartpole.json"
+python -m experiments.landing_report "$D/landing-match" "$F/landing_match.pdf"
+python -m tools.plot_simulator_curves "$F" --benchmark-row
+python -m experiments.hexner_pair_figure "$D/hexner/paired-initialization.json" "$F/hexner_pair.pdf"
+python -m experiments.joint_figure "$F/p2_landing.pdf" appendix
+mkdir -p "$F/landing"
+cp -R "$D/landing-sensitivity/." "$F/landing/"
+python -m experiments.landing_sensitivity "$F/landing"
+python -m experiments.cams_landing_stress runs/dual-replay
+~~~
+
+See also [three-target homing](../results/simultaneous/three-targets/README.md), [alternative dual training](cams-comparison.md#dual-training-in-landing), and [command sensitivity](cams-comparison.md#landing-sensitivity).
+
+### Reference pairs
+
+The simulator plot command above uses saved scores. To fit the four LQ reference pairs from their initial states and verify both responses on the original dynamics, run the following commands. The CartPole check solves the response quadratics at 40-digit precision. The optimizer may accept a different number of updates on other machines. Each fit checks the initial and final costs against the archive. These reference curves are separate from the policies evaluated in Figure 4.
 
 ~~~bash
 python -m experiments.reference_curves runs/reference
