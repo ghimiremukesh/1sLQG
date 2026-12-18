@@ -214,10 +214,12 @@ Use a fresh output directory for a new sweep. The trainer skips completed fits. 
 
 ### Rebuild the paired comparison from fresh runs
 
-After both sets of dual runs and the primal replay, use a separate output directory.
+After both sets of dual runs, the primal replay and the [delayed-feedback run](../experiments/cams_delayed.sh), use a separate output directory. The following commands assume that the delayed-feedback run was saved to `runs/twoarm-feedback` as above.
 
 ~~~sh
-"$PY" -m experiments.cams_report "$W/paired" --collect "$W" --paired
+mkdir -p "$W/paired/delayed"
+cp runs/twoarm-feedback/analysis/delayed/records.json "$W/paired/delayed/"
+"$PY" -m experiments.cams_report "$W/paired" --collect "$W" --paired --require-delayed
 ~~~
 
 This checks the paired steps, assembles the CAMS-MPC dual scores, solves the binary duals, evaluates the five new landing policies and generates Figures 9–11 and the rows for Tables 2 and 3. Timings depend on hardware. Both CAMS-MPC variants keep their support size fixed throughout. The adaptive solver that grows from one to at most two atoms on a binary game is a different algorithm and was not benchmarked. The reported P2 times exclude neural setup and initialization. Each binary solve includes its own initialization.

@@ -408,3 +408,15 @@ def test_delayed_feedback_uses_only_previous_move(tmp_path):
     np.testing.assert_allclose(
         curvature(game, g["x"].numpy()), [-0.02218] * 2, rtol=1e-13
     )
+
+def test_incomplete_paper_replay_fails(tmp_path):
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "-m", "experiments.cams_report", str(tmp_path), "--require-delayed"],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2
+    assert "delayed/records.json" in result.stderr
+    assert not (tmp_path / "cams_dual.pdf").exists()

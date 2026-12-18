@@ -50,10 +50,11 @@ python -m experiments.landing_report "$D/landing-match" "$F/landing_match.pdf"
 python -m tools.plot_simulator_curves "$F" --benchmark-row
 python -m experiments.hexner_pair_figure "$D/hexner/paired-initialization.json" "$F/hexner_pair.pdf"
 python -m experiments.joint_figure "$F/p2_landing.pdf" appendix
-mkdir -p "$F/cams" "$F/landing"
+mkdir -p "$F/cams/delayed" "$F/landing"
 cp "$D/cams-lq/"*.json "$F/cams/"
+cp "$D/cams-lq/delayed/records.json" "$F/cams/delayed/"
 cp -R "$D/landing-sensitivity/." "$F/landing/"
-python -m experiments.cams_report "$F/cams"
+python -m experiments.cams_report "$F/cams" --require-delayed
 python -m experiments.landing_sensitivity "$F/landing"
 python -m experiments.cams_pairs runs/endpoints --rescore
 python -m experiments.cams_dual_score runs/dual-replay --check
