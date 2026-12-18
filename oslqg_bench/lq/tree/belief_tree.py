@@ -18,7 +18,7 @@ class BeliefTree:
     Attributes
     ----------
     indexer:
-        Tree indexer describing the full I-ary structure.
+        Tree indexer describing the full tree with width W = indexer.I.
     beliefs:
         List of length K+1. beliefs[k] has shape (num_nodes_k, I) and
         stores the public belief p_{k,ω} at each node (k, ω).
@@ -28,7 +28,7 @@ class BeliefTree:
         This is not needed by the Riccati recursion itself but is
         useful for diagnostics and for reconstructing global costs.
     lambda_edge:
-        List of length K. lambda_edge[k] has shape (num_nodes_k, I)
+        List of length K. lambda_edge[k] has shape (num_nodes_k, W)
         and stores λ_{k,ω}^a, the conditional probability (given node)
         that P1 selects prototype a at node (k, ω).
     """
@@ -69,9 +69,9 @@ def build_belief_tree(
     Parameters
     ----------
     alpha:
-        Tensor of shape (K, max_nodes_per_depth, I, I) where:
+        Tensor of shape (K, max_nodes_per_depth, I, W) where:
             - alpha[k, node_idx, i, a] is α_{k,ω,i}^a,
-            - I is the number of payoff types and prototypes,
+            - I is the number of types and W is the number of prototypes,
             - only the first num_nodes_per_depth[k] entries along node_idx
               are used at each depth; unused entries can be arbitrary.
         Each row alpha[k, node_idx, i, :] is interpreted as a probability
@@ -94,23 +94,22 @@ def build_belief_tree(
         raise ValueError("Expected a nonnegative mass threshold")
     minimum = max(torch.finfo(alpha.dtype).tiny, eps)
     K = indexer.K
-    I = indexer.I
+    width = indexer.I
+    if p0.ndim != 1 or p0.numel() == 0:
+        raise ValueError("build_belief_tree: p0 must be a nonempty vector")
+    I = p0.numel()
     max_nodes = indexer.max_nodes_per_depth
 
     if alpha.ndim != 4 or alpha.shape[0] != K or alpha.shape[1] != max_nodes:
         raise ValueError(
             "build_belief_tree: expected alpha shape "
-            f"(K={K}, max_nodes={max_nodes}, I={I}, I={I}), "
+            f"(K={K}, max_nodes={max_nodes}, I={I}, width={width}), "
             f"got {tuple(alpha.shape)}"
         )
-    if alpha.shape[2] != I or alpha.shape[3] != I:
+    if alpha.shape[2] != I or alpha.shape[3] != width:
         raise ValueError(
-            f"build_belief_tree: alpha's last two dims must be (I={I}, I={I}), "
+            f"build_belief_tree: alpha's last two dims must be (I={I}, width={width}), "
             f"got {tuple(alpha.shape[2:])}"
-        )
-    if p0.shape != (I,):
-        raise ValueError(
-            f"build_belief_tree: p0 must have shape ({I},), got {tuple(p0.shape)}"
         )
 
     device = alpha.device
@@ -128,32 +127,32 @@ def build_belief_tree(
     for k in range(K):
         num_nodes = indexer.node_count(k)
         num_nodes_next = indexer.node_count(k + 1)
-        if num_nodes_next != num_nodes * I:
+        if num_nodes_next != num_nodes * width:
             raise RuntimeError(
-                "build_belief_tree expects a full I-ary layout with "
-                f"num_nodes_next={num_nodes_next} == num_nodes*I={num_nodes * I}"
+                "build_belief_tree expects a full uniform-width layout with "
+                f"num_nodes_next={num_nodes_next} == num_nodes*width={num_nodes * width}"
             )
 
         b_k = beliefs[k]            # (num_nodes, I)
         lam_node_k = lambda_node[k] # (num_nodes,)
 
         # Only active nodes at this depth are used.
-        alpha_k = alpha[k, :num_nodes]  # (num_nodes, I(type), I(action))
+        alpha_k = alpha[k, :num_nodes]  # (num_nodes, I(type), W(action))
 
         # Edge probabilities λ_{k,ω}^a = Σ_i α_{k,ω,i}^a p_{k,ω}[i]
-        # Shapes: (num_nodes, I)
+        # Shapes: (num_nodes, W)
         lam_edge_k = torch.einsum("ni, nia -> na", b_k, alpha_k)
 
         # Path mass to children:
         # λ_{k+1,ωa} = λ_{k,ω} * λ_{k,ω}^a
-        lam_child = lam_node_k.unsqueeze(-1) * lam_edge_k  # (num_nodes, I)
-        # child_index(k, node, a) = node * I + a, which matches row-major flatten.
+        lam_child = lam_node_k.unsqueeze(-1) * lam_edge_k  # (num_nodes, W)
+        # child_index(k, node, a) = node * W + a, which matches row-major flatten.
         lam_node_next = lam_child.reshape(num_nodes_next)
 
         # Posterior beliefs for each child edge:
         # p_{k+1,ωa}[i] ∝ α_{k,ω,i}^a * p_{k,ω}[i]
-        numer = alpha_k * b_k.unsqueeze(-1)        # (num_nodes, I(type), I(action))
-        numer = numer.permute(0, 2, 1)             # (num_nodes, I(action), I(type))
+        numer = alpha_k * b_k.unsqueeze(-1)        # (num_nodes, I(type), W(action))
+        numer = numer.permute(0, 2, 1)             # (num_nodes, W(action), I(type))
 
         # Bayes' rule applies even when a revealing signal is very rare.
         # Select a safe denominator before dividing so zero edges have finite gradients.

@@ -52,3 +52,5 @@ Number of CAMS runs whose P1 gap lower bound exceeded each tolerance at every sa
 [Per-seed deviations, NashConv and exploitability](deviations.csv) · [Interpretation of the estimates](../../../docs/cams-comparison.md#unilateral-deviations)
 
 Each method computes its own P2. See the [protocol and paired bounds](../../../docs/cams-comparison.md#pair-exploitability-at-the-final-checkpoint) for the timing conventions and the landing interval.
+
+We sum every joint path for Hexner and landing in the table and curves. The CSV marks each joint cost as enumerated or sampled. Enumerating a pair does not make the deviations best responses.

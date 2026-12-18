@@ -12,7 +12,7 @@ for seed in 0 1 2 3 4; do
         for arm in "${arms[@]}"; do
             python -m experiments.landing_match "$arm" "$seed" "$out/full"
         done
-        for lr in 0.01 0.003; do
+        for lr in 0.01 0.003 0.1 0.3 0.5 1 3; do
             python -m experiments.landing_match joint "$seed" "$out/rate-$lr" --lr "$lr"
         done
     ) >"$out/seed-$seed.log" 2>&1 &

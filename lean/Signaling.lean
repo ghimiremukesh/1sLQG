@@ -57,6 +57,7 @@ import Signaling.Selection
 import Signaling.Smooth
 import Signaling.SmoothTree
 import Signaling.Splitting
+import Signaling.SharedInput
 import Signaling.Stationarity
 import Signaling.Strategy
 import Signaling.Timings
@@ -65,3 +66,6 @@ import Signaling.Uniform
 import Signaling.UninformedTests
 import Signaling.Value
 import Signaling.Viability
+import Signaling.Width
+import Signaling.WidthExample
+import Signaling.Disclosure

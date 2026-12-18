@@ -15,16 +15,16 @@ from oslqg_bench.lq.tree.indexing import FullIaryTreeIndexer
 @dataclass
 class AveragedCostData:
     """
-    Belief-averaged running and terminal cost data on the tree.
+    Belief-averaged running and terminal cost data on the tree of width W.
 
     Attributes
     ----------
     R_bar:
-        List of length K. R_bar[k] has shape (num_nodes_k, I, du, du) and
+        List of length K. R_bar[k] has shape (num_nodes_k, W, du, du) and
         stores the belief-averaged P1 running-cost matrices R̄_{k,ω}^a on
         each edge (k, ω, a).
     S_bar:
-        List of length K. S_bar[k] has shape (num_nodes_k, I, dv, dv) and
+        List of length K. S_bar[k] has shape (num_nodes_k, W, dv, dv) and
         stores the belief-averaged P2 running-cost matrices S̄_{k,ω}^a.
     P_leaf:
         Tensor of shape (num_nodes_K, dx, dx) with terminal quadratic
@@ -64,6 +64,9 @@ def compute_averaged_costs(
     indexer: FullIaryTreeIndexer = belief_tree.indexer
     K = indexer.K
     I = game.I
+    width = indexer.I
+    if belief_tree.I != game.I:
+        raise ValueError("Prior size must equal the number of payoff types")
     du = game.du
     dv = game.dv
     dx = game.dx
@@ -78,15 +81,15 @@ def compute_averaged_costs(
     for k in range(K):
         num_nodes = indexer.node_count(k)
         num_nodes_next = indexer.node_count(k + 1)
-        if num_nodes_next != num_nodes * I:
+        if num_nodes_next != num_nodes * width:
             raise RuntimeError(
-                "compute_averaged_costs expects full I-ary indexing with "
-                f"num_nodes_next={num_nodes_next} == num_nodes*I={num_nodes * I}"
+                "compute_averaged_costs expects uniform branching with "
+                f"num_nodes_next={num_nodes_next} == num_nodes*width={num_nodes * width}"
             )
 
-        # child_index(k, node, a) = node * I + a, so row-major reshape gives
+        # child_index(k, node, a) = node * width + a, so row-major reshape gives
         # beliefs per edge (node, action, type).
-        p_next = belief_tree.beliefs[k + 1].reshape(num_nodes, I, I)  # (node, action, type)
+        p_next = belief_tree.beliefs[k + 1].reshape(num_nodes, width, I)  # (node, action, type)
 
         # Belief-averaged running costs on all edges at once:
         # (node, action, type) x (type, du, du) -> (node, action, du, du)
