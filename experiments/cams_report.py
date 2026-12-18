@@ -509,7 +509,14 @@ if __name__ == "__main__":
         action="store_true",
         help="Include the fresh dual runs from --collect",
     )
+    p.add_argument(
+        "--require-delayed",
+        action="store_true",
+        help="Require the TwoArmLift delayed-feedback runs included in the paper.",
+    )
     args = p.parse_args()
+    if args.require_delayed and not (args.output / "delayed/records.json").is_file():
+        p.error("Copy delayed/records.json into the report folder for the paper figures")
     if args.paired and not args.collect:
         p.error("--paired requires --collect")
     output = args.output
