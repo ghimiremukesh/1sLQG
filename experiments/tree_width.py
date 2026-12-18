@@ -1,4 +1,4 @@
-"""The two-move example in the fixed-tree width theorem.
+"""Standalone two-move test of the tree solver with variable width.
 
 Use W prototype labels for two payoff types. The example stores the last
 two P2 commands and the final P1 command in a linear shift register.
