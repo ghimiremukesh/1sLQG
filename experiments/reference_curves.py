@@ -1,4 +1,4 @@
-"""Refit the simultaneous LQ reference curves in Figure 6 from their starts."""
+"""Refit the simultaneous LQ reference curves in Figure 7 from their starts."""
 
 import argparse
 import json
